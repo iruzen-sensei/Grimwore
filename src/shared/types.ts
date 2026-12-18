@@ -215,16 +215,37 @@ export interface DownloadedSubtitle {
 /**
  * The other files of a downloaded episode whose stream was more than one file: the separate audio
  * track, and the fMP4 init segment each stream's fragments need in front of them.
+ *
+ * `videoSpans`/`audioSpans` remember where each source segment landed inside its concatenated
+ * media file - the exact byte range and duration of every segment that was appended. Playback
+ * turns them into a multi-fragment `#EXT-X-BYTERANGE` playlist so hls.js loads a downloaded
+ * episode in segment-sized pieces instead of one whole-file fragment (a multi-GB movie would
+ * otherwise have to fit into WebView memory at once). Absent on episodes downloaded before spans
+ * were recorded, which fall back to fixed-size chunking (see lib/downloadSpans.ts).
  */
 export interface DownloadedParts {
   videoInit?: string;
   audio?: string;
   audioInit?: string;
+  videoSpans?: MediaSpan[];
+  audioSpans?: MediaSpan[];
+}
+
+/** One source segment's place in the concatenated media file: `[byteOffset, byteLength)` plus its
+ * `#EXTINF` duration, as milliseconds for playlist building. */
+export interface MediaSpan {
+  byteOffset: number;
+  byteLength: number;
+  durationMs: number;
 }
 
 /** What playback needs to know about a downloaded episode. */
 export interface DownloadedEpisodeFile {
   filePath: string;
+  /** The media files' current sizes on disk, probed where the row is read - what the legacy
+   * fixed-chunk fallback of lib/downloadSpans.ts needs when no spans were recorded. The main
+   * file by its path; a separate audio part under "audio". */
+  fileSizes: Record<string, number>;
   durationMs: number | null;
   quality: string | null;
   subtitles: DownloadedSubtitle[];

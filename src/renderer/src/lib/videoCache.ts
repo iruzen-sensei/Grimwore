@@ -50,9 +50,12 @@ type LoaderInstance = Loader<LoaderContext> & {
   destroy(): void;
 };
 
-/** A media segment, not a playlist or an encryption key; a byte range is part of its identity. */
+/** A media segment, not a playlist or an encryption key; a byte range is part of its identity.
+ * Same-origin URLs are the app's own already-on-disk files (a downloaded episode's byte-range
+ * fragments on Android) - caching a copy of what is permanently on disk would only double it. */
 export function segmentKey(context: LoaderContext): string | null {
   if (context.type !== "media-fragment" || !/^https?:/i.test(context.url)) return null;
+  if (typeof location !== "undefined" && context.url.startsWith(`${location.origin}/`)) return null;
   const range = context.rangeStart !== undefined || context.rangeEnd !== undefined ? `#${context.rangeStart ?? 0}-${context.rangeEnd ?? ""}` : "";
   return context.url + range;
 }

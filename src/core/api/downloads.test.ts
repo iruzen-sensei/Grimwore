@@ -128,10 +128,21 @@ describe("HLS downloads with separate audio", () => {
     expect(requested.find((r) => r.url.endsWith("a1.aac"))?.headers).toEqual({ Referer: "https://audio.test/" });
     expect(await api.getForEpisode("src", "a1", "e1")).toEqual({
       filePath: "dl/Title/Episode 1.ts",
+      fileSizes: { "dl/Title/Episode 1.ts": 4, "dl/Title/Episode 1.audio.aac": 4 },
       durationMs: 7000,
       quality: null,
       subtitles: [],
-      parts: { audio: "dl/Title/Episode 1.audio.aac" },
+      parts: {
+        audio: "dl/Title/Episode 1.audio.aac",
+        videoSpans: [
+          { byteOffset: 0, byteLength: 2, durationMs: 4000 },
+          { byteOffset: 2, byteLength: 2, durationMs: 3000 },
+        ],
+        audioSpans: [
+          { byteOffset: 0, byteLength: 2, durationMs: 4000 },
+          { byteOffset: 2, byteLength: 2, durationMs: 3000 },
+        ],
+      },
     });
     expect((await api.list())[0].fileSizeBytes).toBe(8);
 
@@ -168,6 +179,11 @@ describe("HLS downloads with separate audio", () => {
       videoInit: "dl/Title/Episode 1.init.mp4",
       audio: "dl/Title/Episode 1.audio.m4s",
       audioInit: "dl/Title/Episode 1.audio.init.mp4",
+      videoSpans: [
+        { byteOffset: 0, byteLength: 2, durationMs: 5000 },
+        { byteOffset: 2, byteLength: 2, durationMs: 5000 },
+      ],
+      audioSpans: [{ byteOffset: 0, byteLength: 2, durationMs: 10000 }],
     });
   });
 });

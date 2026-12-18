@@ -1586,6 +1586,11 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
           // A rendition taller than the player shows is downloaded for nothing: in a small window
           // or picture-in-picture, hls.js stays at the one that fits (device pixels included).
           capLevelToPlayerSize: true,
+          // Downloaded episodes play through fixed-size byte-range fragments (lib/downloadSpans.ts);
+          // a downloaded fMP4 file chunked without its segment boundaries can end mid-box, and only
+          // the progressive demuxer holds such a jagged edge back until the rest arrives. Live
+          // streams keep hls.js's own default (off) - their fragments are always whole.
+          ...(offlinePlayback ? { progressive: true } : {}),
           // Outermost: a renewed token's directory has to be in place before the request is counted
           // or sent through the proxy.
           // Inside it, segments already on disk (lib/videoCache.ts) are answered without a request.

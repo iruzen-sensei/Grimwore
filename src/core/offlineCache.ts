@@ -1,5 +1,5 @@
 import { eq, and, or } from "drizzle-orm";
-import type { AnimeTitle, CachedAnimeEntry, CachedPlaybackGroupsEntry, DownloadedEpisode, DownloadedEpisodeFile, DownloadedParts, DownloadedSubtitle, PlaybackGroup } from "@shared/types";
+import type { AnimeTitle, CachedAnimeEntry, CachedPlaybackGroupsEntry, DownloadedEpisode, DownloadedEpisodeFile, DownloadedParts, DownloadedSubtitle, MediaSpan, PlaybackGroup } from "@shared/types";
 import { getPlatform } from "./platform";
 import { cachedAnime, cachedPlaybackGroups, downloadedEpisodes } from "./db/schema";
 import { chronologicalGroups } from "./extensions/episodeOrder";
@@ -164,7 +164,8 @@ function parseSubtitles(raw: string | null): DownloadedSubtitle[] {
   }
 }
 
-/** The stored extra files; anything unreadable is none, leaving the episode its main file. */
+/** The stored extra files and playback spans; anything unreadable is none, leaving the episode
+ * its main file. */
 function parseParts(raw: string | null): DownloadedParts {
   if (!raw) return {};
   try {
@@ -174,6 +175,14 @@ function parseParts(raw: string | null): DownloadedParts {
     for (const key of ["videoInit", "audio", "audioInit"] as const) {
       const value = (parsed as Record<string, unknown>)[key];
       if (typeof value === "string") parts[key] = value;
+    }
+    for (const key of ["videoSpans", "audioSpans"] as const) {
+      const value = (parsed as Record<string, unknown>)[key];
+      if (Array.isArray(value)) {
+        const spans = value.filter((span): span is MediaSpan =>
+          typeof span === "object" && span != null && typeof (span as MediaSpan).byteOffset === "number" && typeof (span as MediaSpan).byteLength === "number" && typeof (span as MediaSpan).durationMs === "number");
+        if (spans.length > 0) parts[key] = spans;
+      }
     }
     return parts;
   } catch {
@@ -187,7 +196,18 @@ export async function getDownloadedEpisode(sourceId: string, animeId: string, ep
     .from(downloadedEpisodes)
     .where(and(eq(downloadedEpisodes.sourceId, sourceId), eq(downloadedEpisodes.animeId, animeId), eq(downloadedEpisodes.episodeId, episodeId)))
     .get();
-  return row ? { ...row, subtitles: parseSubtitles(row.subtitles), parts: parseParts(row.parts) } : null;
+  if (!row) return null;
+  // Probed here (main side) rather than trusting the row's recorded size: a resume-append or a
+  // file replaced on disk leaves the column stale, and the spans' byte ranges are validated
+  // against the file as it actually is before any playlist is built from them. Every media file
+  // gets its own probe, so a legacy episode's separate audio can be chunked too.
+  const parsedParts = parseParts(row.parts);
+  const fileSizes: Record<string, number> = {};
+  for (const filePath of [row.filePath, parsedParts.audio].filter((value): value is string => typeof value === "string")) {
+    const stat = await getPlatform().files.stat(filePath);
+    if (stat) fileSizes[filePath] = stat.size;
+  }
+  return { ...row, fileSizes, subtitles: parseSubtitles(row.subtitles), parts: parsedParts };
 }
 
 export async function deleteDownloadedEpisodeRow(sourceId: string, animeId: string, episodeId: string): Promise<void> {

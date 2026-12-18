@@ -2,7 +2,7 @@ import type { HibikiApi } from "@shared/hibikiApi";
 import { IPC } from "@shared/ipc";
 import { downloadKeyId, downloadKeyOf } from "@shared/downloadKey";
 import { subtitleTextToVtt } from "@shared/subtitles";
-import type { ActiveDownload, DownloadedParts, DownloadedSubtitle, DownloadProgress, DownloadRequest, PlayerLink } from "@shared/types";
+import type { ActiveDownload, DownloadedParts, DownloadedSubtitle, DownloadProgress, DownloadRequest, MediaSpan, PlayerLink } from "@shared/types";
 import type { ExtensionRuntime } from "../extensions/runtime";
 import {
   cacheAnime,
@@ -95,6 +95,13 @@ interface HlsTrack {
   init?: { uri: string; filePath: string; done: boolean };
   segmentUris: string[];
   nextIndex: number;
+  /** Each segment's own #EXTINF duration, in milliseconds, in segment order - what a recorded
+   * span's fragment is labelled with in the playback playlist. */
+  segmentDurationMs: number[];
+  /** Where each already-saved segment landed in `filePath`: its byte range and duration. Recorded
+   * as segments are appended so playback can load the file in segment-sized pieces instead of one
+   * whole-file fragment (see lib/downloadSpans.ts). */
+  spans: MediaSpan[];
 }
 
 /** An attribute of an HLS tag line (`NAME="value"` or `NAME=value`), unquoted. */
@@ -128,11 +135,13 @@ async function resolveMediaPlaylist(url: string, headers: Headers, signal: Abort
   return { url: currentUrl, text, audioUrl };
 }
 
-/** The segments of a media playlist, its fMP4 init segment and its total #EXTINF duration. */
-function parseMediaPlaylist(text: string): { segmentUris: string[]; initUri?: string; durationSeconds: number } {
+/** The segments of a media playlist, its fMP4 init segment, its total #EXTINF duration and that
+ * duration split per segment (rounded to whole milliseconds, in segment order). */
+function parseMediaPlaylist(text: string): { segmentUris: string[]; initUri?: string; durationSeconds: number; segmentDurationMs: number[] } {
   if (/#EXT-X-KEY:METHOD=(?!NONE)/i.test(text)) throw new Error("an encrypted stream isn't supported");
   if (/#EXT-X-BYTERANGE/i.test(text)) throw new Error("a byte-range playlist isn't supported");
   const segmentUris: string[] = [];
+  const segmentDurationMs: number[] = [];
   let initUri: string | undefined;
   let durationSeconds = 0;
   let pendingExtinf = 0;
@@ -152,10 +161,11 @@ function parseMediaPlaylist(text: string): { segmentUris: string[]; initUri?: st
     if (!line || line.startsWith("#")) continue;
     segmentUris.push(line);
     durationSeconds += pendingExtinf;
+    segmentDurationMs.push(Math.round(pendingExtinf * 1000));
     pendingExtinf = 0;
   }
   if (segmentUris.length === 0) throw new Error("the playlist has no segments");
-  return { segmentUris, initUri, durationSeconds };
+  return { segmentUris, initUri, durationSeconds, segmentDurationMs };
 }
 
 /** Resolves one stream and decides the files it lands in: `<base><suffix>.<ext>`, plus an
@@ -175,8 +185,10 @@ async function prepareHlsTrack(kind: HlsTrack["kind"], url: string, headers: Hea
     init: media.initUri ? { uri: media.initUri, filePath: `${base}${suffix}.init.mp4`, done: false } : undefined,
     segmentUris: media.segmentUris,
     nextIndex: 0,
+    segmentDurationMs: media.segmentDurationMs,
+    spans: [],
   };
-  return { track, durationSeconds: media.durationSeconds, audioUrl: resolved.audioUrl };
+  return { track, durationSeconds: media.durationSeconds, audioUrl: resolved.audioUrl, segmentDurationMs: media.segmentDurationMs };
 }
 
 /** Downloads whatever's left of an HLS stream (from each track's `nextIndex` on - 0 for a fresh
@@ -197,13 +209,13 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
     const video = await prepareHlsTrack("video", link.url, link.headers, base, controller.signal);
     const tracks = [video.track];
     const audioUrl = link.audioUrl ?? video.audioUrl;
-    if (audioUrl) tracks.push((await prepareHlsTrack("audio", audioUrl, link.audioHeaders ?? link.headers, base, controller.signal)).track);
-    const audio = tracks.find((track) => track.kind === "audio");
+    const audio = audioUrl ? await prepareHlsTrack("audio", audioUrl, link.audioHeaders ?? link.headers, base, controller.signal) : undefined;
+    if (audio) tracks.push(audio.track);
     state.outFile = video.track.filePath;
     state.parts = {
       ...(video.track.init ? { videoInit: video.track.init.filePath } : {}),
-      ...(audio ? { audio: audio.filePath } : {}),
-      ...(audio?.init ? { audioInit: audio.init.filePath } : {}),
+      ...(audio ? { audio: audio.track.filePath } : {}),
+      ...(audio?.track.init ? { audioInit: audio.track.init.filePath } : {}),
     };
     state.hlsTracks = tracks;
     // #EXTINF is mandatory per segment in the HLS spec, so this is normally an exact total: only
@@ -221,7 +233,7 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
   for (const track of tracks) {
     const fetchPiece = async (uri: string, filePath: string, append: boolean, what: string) => {
       try {
-        await getPlatform().downloads.fetchToFile({
+        return await getPlatform().downloads.fetchToFile({
           url: new URL(uri, track.playlistUrl).toString(),
           headers: track.headers ?? undefined,
           filePath,
@@ -239,17 +251,27 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
       track.init.done = true;
       reportProgress();
     }
-    // A fresh start replaces whatever file is there; a resume continues it.
+    // A fresh start replaces whatever file is there; a resume continues it. Either way, a segment
+    // just appended extends the span of the one before it - recorded right here, so playback can
+    // load this file in segment-sized fragments (see lib/downloadSpans.ts).
+    let offset = track.spans.reduce((sum, span) => sum + span.byteLength, 0);
     for (let i = track.nextIndex; i < track.segmentUris.length; i++) {
-      await fetchPiece(track.segmentUris[i], track.filePath, i > 0, `segment ${i + 1}/${track.segmentUris.length}`);
+      const { bytesWritten } = await fetchPiece(track.segmentUris[i], track.filePath, i > 0, `segment ${i + 1}/${track.segmentUris.length}`);
+      track.spans.push({ byteOffset: offset, byteLength: bytesWritten, durationMs: track.segmentDurationMs[i] ?? 0 });
+      offset += bytesWritten;
       track.nextIndex = i + 1;
       reportProgress();
     }
   }
+  state.parts = { ...state.parts, videoSpans: tracks[0].spans, ...(tracks[1] ? { audioSpans: tracks[1].spans } : {}) };
 }
 
-/** Every file a download writes: the main one and the parts beside it. */
-const downloadFiles = (state: { outFile: string; parts: DownloadedParts }) => [state.outFile, ...Object.values(state.parts)];
+/** Every file a download writes: the main one and the parts beside it (the span arrays parts also
+ * carries describe files, they are not files themselves). */
+const downloadFiles = (state: { outFile: string; parts: DownloadedParts }) => [
+  state.outFile,
+  ...Object.values(state.parts).filter((value): value is string => typeof value === "string"),
+];
 
 /** A plain progressive download (DIRECT_MP4), resumed via an HTTP Range request when
  * `state.bytesReceived > 0`. If the server doesn't actually honor the range (some don't, and just
