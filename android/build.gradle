@@ -22,6 +22,9 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Maven Central's own host rate-limits this build network (HTTP 429 under Gradle's
+        // parallel fetches); Google's mirror serves the same artifacts and does not.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
         mavenCentral()
         // Injekt, which Aniyomi extensions resolve their dependencies through.
         maven { url 'https://jitpack.io' }
