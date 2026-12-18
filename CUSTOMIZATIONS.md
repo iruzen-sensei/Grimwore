@@ -1,0 +1,99 @@
+# Your hibiki fork — customizations and updates
+
+This is your own copy of [hibiki](https://github.com/akkirrai1337/hibiki) with
+your changes, set up so the developer's future releases can be pulled in
+without losing them.
+
+## How it is set up
+
+| Branch / remote | What it is |
+| --- | --- |
+| `custom` | **your** branch — every change you make is a commit here |
+| `main` | a mirror of the developer's repository (never commit here) |
+| tags `v3.4.0` … | the developer's releases |
+| remote `upstream` | `github.com/akkirrai1337/hibiki` |
+
+Your zip of v3.4.0 was byte-identical to the developer's `v3.4.0` git tag, so
+this repository starts from that exact release, with the developer's full
+commit history underneath — that history is what makes updates merge cleanly.
+
+## Making changes
+
+- Work on `custom` only: `git checkout custom`, edit, `git add -A`,
+  `git commit`. (Ask your assistant to make changes — they will be committed
+  to `custom` too.)
+- Keep commits small and focused, one topic per commit: small commits are far
+  easier to carry across updates than one big one.
+- Prefer adding new files over editing upstream files where you can — a new
+  file can never conflict. When you must edit, keep the edits tight.
+- `changelog.txt` describes what each release changed, handy when you want to
+  know if an update touches an area you modified.
+
+## Your changes so far
+
+| Commit | What it does |
+| --- | --- |
+| `3c92286` | **Android: downloaded episodes now play offline.** New `android/…/LocalFiles.java` serves the app's own files (`/_capacitor_file_/…`) with correct `206 Partial Content` answers and extension-based MIME types, ahead of Capacitor's own handler, whose misaligned Range responses and stream-consuming MIME sniffing broke offline playback (MP4 seeks got misaligned bytes; `.ts` files lost their first bytes to MIME detection). Falls through to Capacitor for anything outside the app's private storage. |
+| *(latest)* | **Downloaded episodes over 2 GB now play.** Two walls sat at the 32-bit boundary: Capacitor's old file server measured file sizes with a 32-bit `int` (2 GB max), and downloaded `.ts`/`.m4s` episodes played as one whole-file hls.js fragment that had to fit into WebView memory at once. Downloads now record each segment's byte range and duration (`videoSpans`/`audioSpans` in the DB row's `parts`), and playback builds a multi-fragment `#EXT-X-BYTERANGE` playlist from them (new `src/renderer/src/lib/downloadSpans.ts`), so a 3 GB movie streams in segment-sized pieces instead. Episodes downloaded before this change have no spans and fall back to fixed 8 MB chunks (safe: hls.js's TS demuxer re-syncs at any byte boundary; the player turns on hls.js's progressive demuxing for downloaded files so fMP4 chunks split mid-box also reassemble). The disk video cache also no longer caches a second copy of already-downloaded local files. Files changed: `src/shared/types.ts`, `src/core/api/downloads.ts`, `src/core/offlineCache.ts`, `src/renderer/src/lib/downloadSpans.ts` (new), the watch route's playlist builder, `VideoPlayer.tsx` (progressive), `lib/videoCache.ts`. |
+
+After merging a future update, run `npm run android:apk` and reinstall —
+the LocalFiles fix lives in the Android shell (Java), which the in-app
+updater does not replace on its own.
+
+## Updating to the developer's next release
+
+```sh
+tools/update-from-upstream.sh              # newest stable release
+tools/update-from-upstream.sh v3.5.0       # a specific release
+tools/update-from-upstream.sh main         # the developer's latest code
+tools/update-from-upstream.sh --rebase     # rebase instead of merge
+```
+
+The script fetches the developer's repository, shows the incoming commits and
+warns when any of them touch files you changed, then merges the release into
+`custom`. If you and the developer changed the same lines of the same file,
+git stops and lists those files — resolve them (`git add <file>` then
+`git commit`), or back out with `git merge --abort`. Afterwards:
+
+```sh
+npm install        # pick up new dependencies, if any
+npm run build      # desktop build  (npm run android:apk for the Android app)
+```
+
+### Merge or rebase?
+
+The default (merge) is the safest for a long-lived fork: a conflict you
+resolve once stays resolved in later updates. `--rebase` keeps the history
+linear but replays your commits on top of every new release, so the same
+conflict can come back. Either way, git's `rerere` is enabled in this
+repository — it remembers your conflict resolutions and re-applies them
+automatically next time.
+
+## Where things live in the code
+
+| Path | What |
+| --- | --- |
+| `src/renderer/src` | the UI (React + Tailwind): pages, components, stores |
+| `src/main` | desktop backend (Electron main process): db, downloads, sync |
+| `src/core` | logic shared by desktop and Android: sources, updates, library |
+| `src/shared` | the contract between UI and backend (IPC types, API URLs) |
+| `src/platform` | platform glue (electron / android) |
+| `android/` | the Android app shell (Capacitor, Java plugins) |
+
+`npm run dev` runs the app from source while you edit — the fastest way to
+see a change.
+
+## The in-app updater (read this once)
+
+hibiki checks GitHub for new releases of the **official** app and offers to
+install them. On a machine running your custom build, accepting would replace
+it with the official build — your changes would be gone from that install
+(they of course stay safe in this repository). So: treat the in-app prompt as
+a plain notification, and update with `tools/update-from-upstream.sh` instead
+— or have the updater disabled or redirected as one of your custom changes.
+
+## License note
+
+hibiki is GPL-3.0. A private modified copy is entirely fine. If you ever give
+your build to others, GPL-3.0 requires sharing its source as well — this
+repository is exactly that.
