@@ -30,6 +30,39 @@ export function spansToPlaylistLines(spans: MediaSpan[]): { extinf: string; byte
  * 6-second 1080p segment whole while a 3 GB movie still loads in ~400 pieces. */
 export const LEGACY_CHUNK_BYTES = 8 * 1024 * 1024;
 
+/** No playlist fragment larger than this. hls.js materializes a whole fragment in memory before
+ * its first frame, so a source that serves an entire movie as a single HLS segment (common for
+ * movie links) would otherwise produce a single-fragment playlist demanding the whole file in
+ * the heap at once - the exact scale where a downloaded episode still plays and a downloaded
+ * 1.6 GB movie never starts. Segment-sized pieces behave like any other fragment; the same
+ * boundary tolerance as legacyChunkSpans applies (TS anywhere, fMP4 mid-box in progressive mode).
+ * At least as large as LEGACY_CHUNK_BYTES, so the fallback chunks are never re-split. */
+export const MAX_FRAGMENT_BYTES = Math.max(32 * 1024 * 1024, LEGACY_CHUNK_BYTES);
+
+/** `spans` with any too-large span cut into segment-sized pieces, duration split by bytes.
+ * Small spans pass through untouched; the result always tiles the same byte range. */
+function splitOversizedSpans(spans: MediaSpan[]): MediaSpan[] {
+  if (spans.every((span) => span.byteLength <= MAX_FRAGMENT_BYTES)) return spans;
+  const pieces: MediaSpan[] = [];
+  for (const span of spans) {
+    if (span.byteLength <= MAX_FRAGMENT_BYTES) {
+      pieces.push(span);
+      continue;
+    }
+    const count = Math.ceil(span.byteLength / MAX_FRAGMENT_BYTES);
+    const pieceBytes = Math.ceil(span.byteLength / count);
+    for (let i = 0; i < count; i++) {
+      const byteLength = Math.min(pieceBytes, span.byteLength - i * pieceBytes);
+      pieces.push({
+        byteOffset: span.byteOffset + i * pieceBytes,
+        byteLength,
+        durationMs: Math.round((span.durationMs * byteLength) / span.byteLength),
+      });
+    }
+  }
+  return pieces;
+}
+
 /** Fixed-size spans over `size` bytes, `totalDurationMs` spread proportionally by length. */
 export function legacyChunkSpans(size: number, totalDurationMs: number, chunkBytes = LEGACY_CHUNK_BYTES): MediaSpan[] {
   if (size <= 0) return [];
@@ -55,10 +88,11 @@ export function spansAreUsable(spans: MediaSpan[] | undefined, fileSizeBytes: nu
 }
 
 /** The spans an episode's media file should be played in: its own recorded ones when they are
- * intact, else fixed-size chunks over a known size. `null` when neither is available - the one
- * case with no safe fragmentation, where the caller falls back to a whole-file fragment. */
+ * intact (with any oversized span split - see MAX_FRAGMENT_BYTES), else fixed-size chunks over a
+ * known size. `null` when neither is available - the one case with no safe fragmentation, where
+ * the caller falls back to a whole-file fragment. */
 export function playbackSpans(spans: MediaSpan[] | undefined, fileSizeBytes: number | null, totalDurationMs: number | null): MediaSpan[] | null {
-  if (spansAreUsable(spans, fileSizeBytes)) return spans;
+  if (spansAreUsable(spans, fileSizeBytes)) return splitOversizedSpans(spans);
   if (fileSizeBytes != null && fileSizeBytes > 0) return legacyChunkSpans(fileSizeBytes, totalDurationMs ?? 0);
   return null;
 }

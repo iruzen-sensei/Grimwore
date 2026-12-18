@@ -266,12 +266,20 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
   state.parts = { ...state.parts, videoSpans: tracks[0].spans, ...(tracks[1] ? { audioSpans: tracks[1].spans } : {}) };
 }
 
-/** Every file a download writes: the main one and the parts beside it (the span arrays parts also
- * carries describe files, they are not files themselves). */
+/** Every media file a download writes: the main one and the parts beside it (the span arrays
+ * parts also carries describe files, they are not files themselves). */
 const downloadFiles = (state: { outFile: string; parts: DownloadedParts }) => [
   state.outFile,
   ...Object.values(state.parts).filter((value): value is string => typeof value === "string"),
 ];
+
+/** downloadFiles plus the transient spools a partial segment download can leave next to them
+ * (HibikiDownloadsPlugin's buffered path names a spool "<file>.part"): everything that should be
+ * gone when a download is cancelled or deleted, but nothing whose absence means a broken file. */
+const downloadFilesAndSpools = (state: { outFile: string; parts: DownloadedParts }) => {
+  const named = downloadFiles(state);
+  return [...named, ...named.map((filePath) => `${filePath}.part`)];
+};
 
 /** A plain progressive download (DIRECT_MP4), resumed via an HTTP Range request when
  * `state.bytesReceived > 0`. If the server doesn't actually honor the range (some don't, and just
@@ -360,7 +368,7 @@ async function cacheForOffline(state: DownloadState, subtitles: DownloadedSubtit
 }
 
 const removeQuietly = (filePath: string) => getPlatform().files.remove(filePath).catch(() => {});
-const removeDownloadFiles = (state: { outFile: string; parts: DownloadedParts }) => Promise.all(downloadFiles(state).map(removeQuietly));
+const removeDownloadFiles = (state: { outFile: string; parts: DownloadedParts }) => Promise.all(downloadFilesAndSpools(state).map(removeQuietly));
 
 /** The bytes on disk across every file of a download; null when one of them is missing. */
 async function downloadedSize(state: { outFile: string; parts: DownloadedParts }): Promise<number | null> {

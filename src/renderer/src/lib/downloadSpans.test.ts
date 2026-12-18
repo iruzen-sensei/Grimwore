@@ -1,7 +1,7 @@
 // Byte-range chunking of a downloaded episode's media file (lib/downloadSpans.ts): when recorded
 // per-segment spans are used as-is, when they are rejected, and the fixed-size fallback.
 import { describe, expect, it } from "vitest";
-import { LEGACY_CHUNK_BYTES, legacyChunkSpans, playbackSpans, spansAreUsable, spansToPlaylistLines } from "./downloadSpans";
+import { LEGACY_CHUNK_BYTES, MAX_FRAGMENT_BYTES, legacyChunkSpans, playbackSpans, spansAreUsable, spansToPlaylistLines } from "./downloadSpans";
 import type { MediaSpan } from "@shared/types";
 
 const span = (byteOffset: number, byteLength: number, durationMs = 6000): MediaSpan => ({ byteOffset, byteLength, durationMs });
@@ -77,6 +77,70 @@ describe("playbackSpans", () => {
 
   it("yields null only when neither spans nor a size exist", () => {
     expect(playbackSpans(undefined, null, 7_200_000)).toBeNull();
+  });
+});
+
+describe("oversized spans (a movie served as one HLS segment)", () => {
+  // A 1.63 GB movie, one span: the download's own recording of a source that serves the whole
+  // file as a single segment. spansAreUsable accepts it - it tiles the file exactly - but one
+  // 1.63 GB playlist fragment would have to be held whole in the player's heap.
+  const movieBytes = 1_630_000_000;
+  const singleGiant = [span(0, movieBytes, 7_200_000)];
+
+  it("the single giant span is exactly what the downloader records", () => {
+    expect(spansAreUsable(singleGiant, movieBytes)).toBe(true);
+  });
+
+  it("splits it into pieces no larger than MAX_FRAGMENT_BYTES", () => {
+    const pieces = playbackSpans(singleGiant, movieBytes, 7_200_000)!;
+    expect(pieces.length).toBeGreaterThan(1);
+    for (const piece of pieces) expect(piece.byteLength).toBeLessThanOrEqual(MAX_FRAGMENT_BYTES);
+  });
+
+  it("the pieces still tile the file exactly, in order, with no gap or overlap", () => {
+    const pieces = playbackSpans(singleGiant, movieBytes, 7_200_000)!;
+    let offset = 0;
+    for (const piece of pieces) {
+      expect(piece.byteOffset).toBe(offset);
+      expect(piece.byteLength).toBeGreaterThan(0);
+      offset += piece.byteLength;
+    }
+    expect(offset).toBe(movieBytes);
+  });
+
+  it("durations split proportionally, keeping the movie's total", () => {
+    const pieces = playbackSpans(singleGiant, movieBytes, 7_200_000)!;
+    const total = pieces.reduce((sum, piece) => sum + piece.durationMs, 0);
+    expect(Math.abs(total - 7_200_000)).toBeLessThanOrEqual(pieces.length);
+  });
+
+  it("keeps byte offsets exact past the 32-bit boundary while splitting", () => {
+    // A 3.1 GB movie: splitting must survive offsets beyond the 32-bit int range.
+    const giantBytes = 3_100_000_000;
+    const pieces = playbackSpans([span(0, giantBytes, 10_800_000)], giantBytes, 10_800_000)!;
+    const past32Bits = pieces.filter((piece) => piece.byteOffset >= 2_147_483_648);
+    expect(past32Bits.length).toBeGreaterThan(0);
+    let offset = 0;
+    for (const piece of pieces) {
+      expect(piece.byteOffset).toBe(offset);
+      offset += piece.byteLength;
+    }
+    expect(offset).toBe(giantBytes);
+  });
+
+  it("leaves normal-sized spans untouched (same values, no re-splitting)", () => {
+    const recorded = [span(0, 4), span(4, 6)];
+    expect(playbackSpans(recorded, 10, 10_000)).toBe(recorded);
+  });
+
+  it("a playlist of the pieces stays a valid EXT-X-BYTERANGE sequence", () => {
+    const pieces = playbackSpans(singleGiant, movieBytes, 7_200_000)!;
+    const lines = spansToPlaylistLines(pieces);
+    expect(lines).toHaveLength(pieces.length);
+    expect(lines[0].byterange).toBe(`#EXT-X-BYTERANGE:${pieces[0].byteLength}@0`);
+    expect(lines[lines.length - 1].byterange).toBe(
+      `#EXT-X-BYTERANGE:${pieces[pieces.length - 1].byteLength}@${pieces[pieces.length - 1].byteOffset}`,
+    );
   });
 });
 

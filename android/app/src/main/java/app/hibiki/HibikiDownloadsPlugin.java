@@ -6,7 +6,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -75,13 +75,40 @@ public class HibikiDownloadsPlugin extends Plugin {
                 byte[] chunk = new byte[64 * 1024];
                 try (InputStream in = response.body().byteStream()) {
                     if (buffered) {
-                        ByteArrayOutputStream memory = new ByteArrayOutputStream();
-                        int n;
-                        while ((n = in.read(chunk)) != -1) memory.write(chunk, 0, n);
-                        try (FileOutputStream out = new FileOutputStream(filePath, append)) {
-                            memory.writeTo(out);
+                        // "Write only once the segment has fully arrived" - but never by holding it
+                        // all in the heap: a movie link that serves its whole file as one segment
+                        // would otherwise demand a 1+ GB ByteArrayOutputStream. The body spools to
+                        // a temporary file instead (same all-or-nothing guarantee: an interrupted
+                        // segment leaves the target untouched, so a resume restarts it whole) and
+                        // is appended to the target only after the last byte arrived.
+                        File target = new File(filePath);
+                        // The spool's name is the target's plus ".part" - deterministic, so a
+                        // cancelled download's cleanup (downloads.ts's downloadFiles) can remove
+                        // it by name. Safe to reuse across segments: writes to one target are
+                        // strictly sequential (the download loop awaits each piece).
+                        File spool = new File(target.getParentFile(), target.getName() + ".part");
+                        try {
+                            try (FileOutputStream out = new FileOutputStream(spool, false)) {
+                                int n;
+                                while ((n = in.read(chunk)) != -1) {
+                                    out.write(chunk, 0, n);
+                                    written += n;
+                                    long now = System.currentTimeMillis();
+                                    if (now - lastReport >= 200) {
+                                        lastReport = now;
+                                        progress(id, written);
+                                    }
+                                }
+                            }
+                            try (FileOutputStream out = new FileOutputStream(target, append);
+                                 InputStream spoolIn = new java.io.FileInputStream(spool)) {
+                                int n;
+                                while ((n = spoolIn.read(chunk)) != -1) out.write(chunk, 0, n);
+                            }
+                        } finally {
+                            //noinspection ResultOfMethodCallIgnored
+                            spool.delete();
                         }
-                        written = memory.size();
                         progress(id, written);
                     } else {
                         try (FileOutputStream out = new FileOutputStream(filePath, append)) {
