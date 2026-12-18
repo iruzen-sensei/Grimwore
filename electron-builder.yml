@@ -1,0 +1,64 @@
+appId: com.hibiki.desktop
+productName: hibiki
+directories:
+  output: release
+files:
+  - dist
+  - dist-electron
+extraResources:
+  # The APK source host (apk-host/): its jars and a trimmed Java to run them, one build per architecture
+  # (`gradlew bundle -PbundleName=<arch>`, see release.yml). Absent in a build made without it, which
+  # leaves the app without APK sources instead of failing.
+  - from: apk-host/build/bundle-${arch}
+    to: apk-host
+  - from: src/core/db/migrations
+    to: migrations
+# Lets the installer itself register the "hibiki://" scheme (a Discord Rich Presence "Watch"
+# button opens one - see main/deepLink.ts) instead of relying only on the runtime
+# app.setAsDefaultProtocolClient call in main/index.ts, which a packaged NSIS/AppImage/dmg install
+# doesn't always have the right permissions or timing to do reliably on its own.
+protocols:
+  name: hibiki-watch
+  schemes:
+    - hibiki
+win:
+  target: nsis
+  icon: electron-builder-resources/hibiki.ico
+nsis:
+  # Overrides the default "${productName} Setup ${version}.exe". Two reasons: a space-separated
+  # filename reads badly as a download and has to be quoted in every script that touches it, and
+  # release.yml has to *find* this file afterwards - globbing for any .exe in the output
+  # directory would also match the uninstaller electron-builder writes there while building. A
+  # fixed, predictable name makes that lookup exact instead of a guess.
+  artifactName: ${productName}-v${version}-setup.${ext}
+  # Windows' own "Apps & features" list already shows the version, publisher, and install date as
+  # separate fields (see the second line under the app name) - electron-builder's own default for
+  # this title is "${productName} ${version}", which just repeats the version a second time right
+  # next to those. Plain productName here keeps the title itself clean.
+  uninstallDisplayName: ${productName}
+mac:
+  # Two builds, one per Mac architecture: the dmg is what a person downloads for a first install, the
+  # zip is what the app updates itself from (see scripts/make-update-manifest.mjs). The name carries
+  # the architecture so the update manifest can tell them apart.
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: ${productName}-v${version}-mac-${arch}.${ext}
+  # A 1024x1024 PNG rather than an .icns - electron-builder converts it itself, and it's the one
+  # format both this and the Linux target below can share (the Windows .ico above can't be reused:
+  # it tops out at 256px, under the 512px minimum a mac icon needs).
+  icon: electron-builder-resources/hibiki.png
+  category: public.app-category.entertainment
+# No Developer ID certificate: the app is ad-hoc signed by scripts/afterPack.cjs instead.
+afterPack: scripts/afterPack.cjs
+linux:
+  # x64 only for now; the name is spelled out because electron-builder's own ${arch} for an AppImage
+  # is x86_64, and the update manifest keys on the name (scripts/make-update-manifest.mjs).
+  target:
+    - target: AppImage
+      arch: x64
+  artifactName: ${productName}-v${version}-linux-x64.${ext}
+  icon: electron-builder-resources/hibiki.png
+  category: AudioVideo

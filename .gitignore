@@ -1,0 +1,39 @@
+# Dependencies and generated application builds
+node_modules/
+dist/
+dist-electron/
+dist-android/
+release/
+# Staging directory the Windows release workflow copies the renamed installer into.
+dist-release/
+
+# Local configuration, secrets, and personal agent notes
+.env
+.env.*
+!.env.example
+*.local
+AGENTS.md
+.claude
+
+# Tooling output
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
+
+tests
+.tanstack
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+.codex*
+
+docs/*.md
+# Downloads and scratch files (APKs, sources to compare, etc.)
+.tmp/
+apk-host/build/
+apk-host/.gradle/
