@@ -17,7 +17,9 @@ data class InstalledApkExtension(
     val name: String,
     val versionName: String,
     val versionCode: Long,
-    /** Aniyomi's extension API major version: the first component of versionName (14 in 14.10). */
+    /** Which media the extension serves: Aniyomi anime ("tachiyomi.animeextension") or Mihon manga ("tachiyomi.extension"). */
+    val kind: ApkExtensionKind,
+    /** The extension API major version: the first component of versionName (14 in 14.10, 1 in 1.6.28). */
     val apiVersion: Int?,
     /** The entry point declared by tachiyomi.animeextension.class. */
     val sourceClassName: String?,
@@ -34,17 +36,25 @@ data class InstalledApkExtension(
  * person has agreed to trust. No system package installer is involved, so no "install unknown
  * apps" permission and nothing in the phone's app list; loading is ApkSourceRegistry's job.
  */
+enum class ApkExtensionKind { ANIME, MANGA }
+
 object ApkExtensionStore {
     private const val DIRECTORY = "exts"
     private const val EXTENSION = "ext"
     private const val ANIME_EXTENSION_FEATURE = "tachiyomi.animeextension"
-    private const val METADATA_SOURCE_CLASS = "tachiyomi.animeextension.class"
-    private const val METADATA_NSFW = "tachiyomi.animeextension.nsfw"
+    private const val ANIME_METADATA_SOURCE_CLASS = "tachiyomi.animeextension.class"
+    private const val ANIME_METADATA_NSFW = "tachiyomi.animeextension.nsfw"
+    private const val MANGA_EXTENSION_FEATURE = "tachiyomi.extension"
+    private const val MANGA_METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
+    private const val MANGA_METADATA_NSFW = "tachiyomi.extension.nsfw"
     private const val TRUST_PREFS = "hibiki-apk-trust"
     private val PACKAGE_NAME_PATTERN = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
     /** extensions-lib v14 through v17 (hosters, seasons and related titles arrived in 16; 17 adds JsonObject extras to Video and Hoster). */
     val SUPPORTED_API_VERSIONS = 14..17
+
+    /** Mihon's manga extension API (tachiyomi.extension): 1.4/1.5 carried the Rx API, 1.6 the suspend one this host implements. */
+    val SUPPORTED_MANGA_API_VERSIONS = 1..6
 
     @Suppress("DEPRECATION")
     private val packageFlags: Int
@@ -68,7 +78,11 @@ object ApkExtensionStore {
     private fun read(context: Context, apk: File): InstalledApkExtension? {
         val packageManager = context.packageManager
         val info = packageManager.getPackageArchiveInfo(apk.absolutePath, packageFlags) ?: return null
-        if (info.reqFeatures.orEmpty().none { it.name == ANIME_EXTENSION_FEATURE }) return null
+        val kind = when {
+            info.reqFeatures.orEmpty().any { it.name == ANIME_EXTENSION_FEATURE } -> ApkExtensionKind.ANIME
+            info.reqFeatures.orEmpty().any { it.name == MANGA_EXTENSION_FEATURE } -> ApkExtensionKind.MANGA
+            else -> return null
+        }
         val versionName = info.versionName ?: return null
         val appInfo = info.applicationInfo
         // An archive's resources resolve only once the info knows where the file is.
@@ -77,14 +91,20 @@ object ApkExtensionStore {
         val label = runCatching { appInfo?.let { packageManager.getApplicationLabel(it).toString() } }.getOrNull()
         val fingerprint = info.signingFingerprint()
         val metadata = appInfo?.metaData
+        val (sourceClassKey, nsfwKey) = if (kind == ApkExtensionKind.ANIME) {
+            ANIME_METADATA_SOURCE_CLASS to ANIME_METADATA_NSFW
+        } else {
+            MANGA_METADATA_SOURCE_CLASS to MANGA_METADATA_NSFW
+        }
         return InstalledApkExtension(
             packageName = info.packageName,
             name = (label ?: info.packageName).removePrefix("Aniyomi: ").removePrefix("Tachiyomi: "),
             versionName = versionName,
             versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong(),
+            kind = kind,
             apiVersion = versionName.substringBefore('.').toIntOrNull(),
-            sourceClassName = metadata?.getString(METADATA_SOURCE_CLASS)?.takeIf(String::isNotBlank),
-            isNsfw = metadata?.getInt(METADATA_NSFW, 0) == 1,
+            sourceClassName = metadata?.getString(sourceClassKey)?.takeIf(String::isNotBlank),
+            isNsfw = metadata?.getInt(nsfwKey, 0) == 1,
             signingFingerprint = fingerprint,
             isTrusted = fingerprint != null && isTrusted(context, info.packageName, fingerprint),
             file = apk,
@@ -98,15 +118,16 @@ object ApkExtensionStore {
      * given, must match (a repository entry names the package it is supposed to be).
      */
     fun install(context: Context, downloaded: File, expectedPackage: String? = null): InstalledApkExtension {
-        val inspected = read(context, downloaded) ?: error("The file is not an Aniyomi anime extension")
+        val inspected = read(context, downloaded) ?: error("The file is not an Aniyomi anime or Mihon manga extension")
         require(inspected.packageName.matches(PACKAGE_NAME_PATTERN)) { "Invalid package name: ${inspected.packageName}" }
         if (expectedPackage != null) {
             require(inspected.packageName == expectedPackage) { "Package mismatch: expected $expectedPackage, got ${inspected.packageName}" }
         }
         requireNotNull(inspected.sourceClassName) { "The extension does not declare a source class" }
+        val supportedVersions = if (inspected.kind == ApkExtensionKind.ANIME) SUPPORTED_API_VERSIONS else SUPPORTED_MANGA_API_VERSIONS
         val api = inspected.apiVersion
-        require(api != null && api in SUPPORTED_API_VERSIONS) {
-            "This extension uses Aniyomi API ${api ?: "unknown"}; supported are ${SUPPORTED_API_VERSIONS.first}-${SUPPORTED_API_VERSIONS.last}"
+        require(api != null && api in supportedVersions) {
+            "This extension uses ${if (inspected.kind == ApkExtensionKind.ANIME) "Aniyomi" else "Mihon"} API ${api ?: "unknown"}; supported are ${supportedVersions.first}-${supportedVersions.last}"
         }
         requireNotNull(inspected.signingFingerprint) { "The extension is not signed" }
 

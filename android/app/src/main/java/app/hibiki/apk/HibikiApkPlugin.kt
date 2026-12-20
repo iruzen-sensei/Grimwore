@@ -20,10 +20,10 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * APK sources (Aniyomi extensions) for the page, next to its JS sources: the installed extensions,
- * installing / trusting / removing them, and each source's catalogue and playback calls - answered
- * as the shared/types.ts shapes, so core/extensions can route an "apk:" source id here and the rest
- * of the app treats it like any other source.
+ * APK sources (Aniyomi anime and Mihon manga extensions) for the page, next to its JS sources:
+ * the installed extensions, installing / trusting / removing them, and each source's catalogue and
+ * content calls - answered as the shared/types.ts shapes, so core/extensions can route an "apk:"
+ * (anime) or "apkm:" (manga) source id here and the rest of the app treats it like any other source.
  */
 @CapacitorPlugin(name = "HibikiApk")
 class HibikiApkPlugin : Plugin() {
@@ -53,6 +53,11 @@ class HibikiApkPlugin : Plugin() {
         return ApkSourceRegistry.adapter(sourceId) ?: throw IllegalStateException("APK source $sourceId is not installed")
     }
 
+    private fun mangaAdapter(call: PluginCall): ApkMangaSourceAdapter {
+        val sourceId = call.getString("sourceId") ?: throw IllegalArgumentException("sourceId is required")
+        return ApkSourceRegistry.mangaAdapter(sourceId) ?: throw IllegalStateException("Manga source $sourceId is not installed")
+    }
+
     private fun items(array: JSONArray) = JSObject().put("items", array)
 
     // --- the installed extensions ------------------------------------------------------------------
@@ -77,6 +82,10 @@ class HibikiApkPlugin : Plugin() {
                 val settings = withContext(Dispatchers.Main) { runCatching { ApkPreferences.describe(context, adapter) }.getOrDefault(JSONArray()) }
                 sources.put(adapter.info(settings))
             }
+            for (adapter in extension.mangaAdapters) {
+                val settings = withContext(Dispatchers.Main) { runCatching { ApkPreferences.describe(context, adapter) }.getOrDefault(JSONArray()) }
+                sources.put(adapter.info(settings))
+            }
         }
         val extensions = JSONArray()
         ApkExtensionStore.list(context).forEach { extension ->
@@ -89,7 +98,11 @@ class HibikiApkPlugin : Plugin() {
                 put("trusted", extension.isTrusted)
                 put("fingerprint", extension.signingFingerprint ?: JSONObject.NULL)
                 put("iconPath", extension.iconFile?.absolutePath ?: JSONObject.NULL)
-                put("sourceIds", JSONArray(loaded[extension.packageName]?.adapters?.map { it.id }.orEmpty()))
+                val extensionEntry = loaded[extension.packageName]
+                put("sourceIds", JSONArray(
+                    (extensionEntry?.adapters?.map { it.id }.orEmpty()) +
+                        (extensionEntry?.mangaAdapters?.map { it.id }.orEmpty()),
+                ))
                 put("error", failures[extension.packageName]?.message ?: JSONObject.NULL)
             })
         }
@@ -113,7 +126,7 @@ class HibikiApkPlugin : Plugin() {
                 check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
                 downloaded.outputStream().use { out -> response.body.byteStream().copyTo(out) }
             }
-            val incoming = ApkExtensionStore.inspect(context, downloaded) ?: throw IllegalStateException("The file is not an Aniyomi anime extension")
+            val incoming = ApkExtensionStore.inspect(context, downloaded) ?: throw IllegalStateException("The file is not an Aniyomi anime or Mihon manga extension")
             val trusted = ApkExtensionStore.trustedFingerprint(context, incoming.packageName)
             if (trusted != null && trusted != incoming.signingFingerprint) {
                 throw IllegalStateException("${incoming.name}: the update is signed by someone else than the installed version - not installed")
@@ -155,7 +168,7 @@ class HibikiApkPlugin : Plugin() {
         describe()
     }
 
-    // --- one source's calls -------------------------------------------------------------------------
+    // --- one source's calls (anime) ------------------------------------------------------------------
 
     @PluginMethod
     fun readSettings(call: PluginCall) = run(call) {
@@ -200,5 +213,55 @@ class HibikiApkPlugin : Plugin() {
     @PluginMethod
     fun filterCatalog(call: PluginCall) = run(call) {
         JSObject.fromJSONObject(adapter(call).filterCatalog())
+    }
+
+    // --- one source's calls (manga) ------------------------------------------------------------------
+
+    @PluginMethod
+    fun readMangaSettings(call: PluginCall) = run(call) {
+        val adapter = mangaAdapter(call)
+        JSObject.fromJSONObject(withContext(Dispatchers.Main) { ApkPreferences.values(context, adapter) })
+    }
+
+    @PluginMethod
+    fun writeMangaSetting(call: PluginCall) = run(call) {
+        val adapter = mangaAdapter(call)
+        val key = call.getString("key") ?: throw IllegalArgumentException("key is required")
+        val value = call.getString("value")
+        withContext(Dispatchers.Main) { ApkPreferences.write(context, adapter, key, value) }
+        JSObject()
+    }
+
+    @PluginMethod
+    fun searchManga(call: PluginCall) = run(call) {
+        items(mangaAdapter(call).search(call.getObject("request") ?: JSObject()))
+    }
+
+    @PluginMethod
+    fun latestManga(call: PluginCall) = run(call) {
+        items(mangaAdapter(call).latest(call.getInt("limit") ?: 24))
+    }
+
+    @PluginMethod
+    fun getMangaById(call: PluginCall) = run(call) {
+        JSObject.fromJSONObject(mangaAdapter(call).getById(call.getString("id") ?: throw IllegalArgumentException("id is required")))
+    }
+
+    @PluginMethod
+    fun chapterList(call: PluginCall) = run(call) {
+        items(mangaAdapter(call).chapterList(call.getString("titleId") ?: throw IllegalArgumentException("titleId is required")))
+    }
+
+    @PluginMethod
+    fun pageList(call: PluginCall) = run(call) {
+        items(mangaAdapter(call).pageList(
+            call.getString("titleId") ?: throw IllegalArgumentException("titleId is required"),
+            call.getString("chapterId") ?: throw IllegalArgumentException("chapterId is required"),
+        ))
+    }
+
+    @PluginMethod
+    fun filterMangaCatalog(call: PluginCall) = run(call) {
+        JSObject.fromJSONObject(mangaAdapter(call).filterCatalog())
     }
 }

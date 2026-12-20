@@ -17,7 +17,7 @@ class ApkManifest(
     val label: String?,
     val versionName: String?,
     val versionCode: Long,
-    val isAnimeExtension: Boolean,
+    val kind: app.hibiki.apk.ApkExtensionKind?,
     val sourceClassName: String?,
     val isNsfw: Boolean,
     val iconPng: ByteArray?,
@@ -46,7 +46,7 @@ class ExtensionStore(private val root: File) {
 
     private fun read(apk: File): InstalledApkExtension? {
         val manifest = runCatching { readManifest(apk) }.getOrNull() ?: return null
-        if (!manifest.isAnimeExtension) return null
+        if (manifest.kind == null) return null
         val versionName = manifest.versionName ?: return null
         val fingerprint = signingFingerprint(apk)
         return InstalledApkExtension(
@@ -54,6 +54,7 @@ class ExtensionStore(private val root: File) {
             name = (manifest.label ?: manifest.packageName).removePrefix("Aniyomi: ").removePrefix("Tachiyomi: "),
             versionName = versionName,
             versionCode = manifest.versionCode,
+            kind = manifest.kind ?: return null,
             apiVersion = versionName.substringBefore('.').toIntOrNull(),
             sourceClassName = manifest.sourceClassName,
             isNsfw = manifest.isNsfw,
@@ -70,15 +71,17 @@ class ExtensionStore(private val root: File) {
      * names the package it is supposed to be).
      */
     fun install(downloaded: File, expectedPackage: String? = null): InstalledApkExtension {
-        val inspected = read(downloaded) ?: error("The file is not an Aniyomi anime extension")
+        val inspected = read(downloaded) ?: error("The file is not an Aniyomi anime or Mihon manga extension")
         require(inspected.packageName.matches(PACKAGE_NAME_PATTERN)) { "Invalid package name: ${inspected.packageName}" }
         if (expectedPackage != null) {
             require(inspected.packageName == expectedPackage) { "Package mismatch: expected $expectedPackage, got ${inspected.packageName}" }
         }
         requireNotNull(inspected.sourceClassName) { "The extension does not declare a source class" }
+        val supportedVersions = if (inspected.kind == app.hibiki.apk.ApkExtensionKind.ANIME) SUPPORTED_API_VERSIONS else SUPPORTED_MANGA_API_VERSIONS
         val api = inspected.apiVersion
-        require(api != null && api in SUPPORTED_API_VERSIONS) {
-            "This extension uses Aniyomi API ${api ?: "unknown"}; supported are ${SUPPORTED_API_VERSIONS.first}-${SUPPORTED_API_VERSIONS.last}"
+        require(api != null && api in supportedVersions) {
+            "This extension uses ${if (inspected.kind == app.hibiki.apk.ApkExtensionKind.ANIME) "Aniyomi" else "Mihon"} API ${api ?: "unknown"}; supported are ${supportedVersions.first}-${supportedVersions.last}"
+        }; supported are ${SUPPORTED_API_VERSIONS.first}-${SUPPORTED_API_VERSIONS.last}"
         }
         requireNotNull(inspected.signingFingerprint) { "The extension is not signed" }
 
@@ -122,10 +125,16 @@ class ExtensionStore(private val root: File) {
         private const val ANIME_EXTENSION_FEATURE = "tachiyomi.animeextension"
         private const val METADATA_SOURCE_CLASS = "tachiyomi.animeextension.class"
         private const val METADATA_NSFW = "tachiyomi.animeextension.nsfw"
+        private const val MANGA_EXTENSION_FEATURE = "tachiyomi.extension"
+        private const val MANGA_METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
+        private const val MANGA_METADATA_NSFW = "tachiyomi.extension.nsfw"
         private val PACKAGE_NAME_PATTERN = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
         /** extensions-lib v14 through v17 (hosters, seasons and related titles arrived in 16; 17 adds JsonObject extras to Video and Hoster). */
         val SUPPORTED_API_VERSIONS = 14..17
+
+        /** Mihon's manga extension API (tachiyomi.extension): 1.4/1.5 carried the Rx API, 1.6 the suspend one this host implements. */
+        val SUPPORTED_MANGA_API_VERSIONS = 1..6
 
         fun readManifest(apk: File): ApkManifest = ApkFile(apk).use { parsed ->
             val meta = parsed.apkMeta
@@ -153,9 +162,13 @@ class ExtensionStore(private val root: File) {
                 label = meta.label,
                 versionName = meta.versionName,
                 versionCode = meta.versionCode ?: 0,
-                isAnimeExtension = meta.usesFeatures.orEmpty().any { it.name == ANIME_EXTENSION_FEATURE },
-                sourceClassName = metadata[METADATA_SOURCE_CLASS]?.takeIf(String::isNotBlank),
-                isNsfw = metadata[METADATA_NSFW]?.toIntOrNull() == 1,
+                kind = when {
+                    meta.usesFeatures.orEmpty().any { it.name == ANIME_EXTENSION_FEATURE } -> app.hibiki.apk.ApkExtensionKind.ANIME
+                    meta.usesFeatures.orEmpty().any { it.name == MANGA_EXTENSION_FEATURE } -> app.hibiki.apk.ApkExtensionKind.MANGA
+                    else -> null
+                },
+                sourceClassName = metadata[if (meta.usesFeatures.orEmpty().any { it.name == MANGA_EXTENSION_FEATURE }) MANGA_METADATA_SOURCE_CLASS else METADATA_SOURCE_CLASS]?.takeIf(String::isNotBlank),
+                isNsfw = metadata[if (meta.usesFeatures.orEmpty().any { it.name == MANGA_EXTENSION_FEATURE }) MANGA_METADATA_NSFW else METADATA_NSFW]?.toIntOrNull() == 1,
                 iconPng = icon,
             )
         }

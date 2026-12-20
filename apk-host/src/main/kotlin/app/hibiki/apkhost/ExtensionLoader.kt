@@ -71,6 +71,10 @@ object ExtensionLoader {
     fun classLoader(jar: File, apk: File): URLClassLoader =
         ExtensionClassLoader(arrayOf(jar.toURI().toURL(), apk.toURI().toURL()), AnimeSource::class.java.classLoader)
 
+    /** The manga tree's parent loader, so a Mihon extension resolves the app's classes, not its own. */
+    fun mangaClassLoader(jar: File, apk: File): URLClassLoader =
+        ExtensionClassLoader(arrayOf(jar.toURI().toURL(), apk.toURI().toURL()), eu.kanade.tachiyomi.source.Source::class.java.classLoader)
+
     /** The sources an extension creates; throws with a message fit to show when it cannot start. */
     fun createSources(extension: InstalledApkExtension, classLoader: ClassLoader): List<AnimeCatalogueSource> {
         val entryClassName = entryClassName(extension)
@@ -96,6 +100,32 @@ object ExtensionLoader {
 
     fun adapters(extension: InstalledApkExtension, classLoader: ClassLoader): List<ApkSourceAdapter> =
         createSources(extension, classLoader).map { ApkSourceAdapter(extension, it) }
+
+    /** The sources of a manga (Mihon) extension; the anime twin of createSources, error messages included. */
+    fun createMangaSources(extension: InstalledApkExtension, classLoader: ClassLoader): List<eu.kanade.tachiyomi.source.CatalogueSource> {
+        val entryClassName = entryClassName(extension)
+        val sources = try {
+            val entry = Class.forName(entryClassName, true, classLoader)
+            when {
+                eu.kanade.tachiyomi.source.SourceFactory::class.java.isAssignableFrom(entry) ->
+                    (entry.getDeclaredConstructor().newInstance() as eu.kanade.tachiyomi.source.SourceFactory).createSources()
+                eu.kanade.tachiyomi.source.CatalogueSource::class.java.isAssignableFrom(entry) ->
+                    listOf(entry.getDeclaredConstructor().newInstance() as eu.kanade.tachiyomi.source.CatalogueSource)
+                else -> error("Entry class '$entryClassName' is neither a manga catalogue source nor a source factory")
+            }
+        } catch (error: java.lang.reflect.InvocationTargetException) {
+            val cause = error.targetException ?: error
+            throw IllegalStateException("The source failed to start: ${cause.message ?: cause.javaClass.simpleName}", cause)
+        } catch (error: LinkageError) {
+            throw IllegalStateException("The extension needs something the app does not provide: ${error.message ?: error.javaClass.simpleName}", error)
+        }
+        val catalogues = sources.map { it as? eu.kanade.tachiyomi.source.CatalogueSource ?: error("A source from ${extension.packageName} is not a manga catalogue source") }
+        check(catalogues.isNotEmpty()) { "The extension created no sources" }
+        return catalogues
+    }
+
+    fun mangaAdapters(extension: InstalledApkExtension, classLoader: ClassLoader): List<app.hibiki.apk.ApkMangaSourceAdapter> =
+        createMangaSources(extension, classLoader).map { app.hibiki.apk.ApkMangaSourceAdapter(extension, it) }
 }
 
 /**

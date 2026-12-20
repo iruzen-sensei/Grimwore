@@ -110,8 +110,26 @@ class Server(private val host: ApkHost, private val token: String, private val p
 
     /** One of the source's calls, answered as the shared JSON shapes: a list comes as {"items": […]}. */
     private suspend fun call(sourceId: String, method: String, body: JSONObject): Any {
-        val adapter = host.adapter(sourceId)
         fun items(array: JSONArray) = JSONObject().put("items", array)
+        // Manga sources ("apkm:…") have their own adapter and method set; the rest is anime.
+        if (sourceId.startsWith("apkm:")) {
+            val adapter = host.mangaAdapter(sourceId)
+            return when (method) {
+                "search" -> items(adapter.search(body.optJSONObject("request") ?: JSONObject()))
+                "latest" -> items(adapter.latest(body.optInt("limit", 24)))
+                "getById" -> adapter.getById(body.getString("id"))
+                "getChapterList" -> items(adapter.chapterList(body.getString("titleId")))
+                "getPageList" -> items(adapter.pageList(body.getString("titleId"), body.getString("chapterId")))
+                "filterCatalog" -> adapter.filterCatalog()
+                "readSettings" -> ApkPreferences.values(host.application, adapter)
+                "writeSetting" -> {
+                    ApkPreferences.write(host.application, adapter, body.getString("key"), if (body.isNull("value")) null else body.getString("value"))
+                    JSONObject()
+                }
+                else -> throw IllegalArgumentException("Manga sources do not support $method()")
+            }
+        }
+        val adapter = host.adapter(sourceId)
         return when (method) {
             "search" -> items(adapter.search(body.optJSONObject("request") ?: JSONObject()))
             "latest" -> items(adapter.latest(body.optInt("limit", 24)))

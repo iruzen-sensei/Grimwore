@@ -130,3 +130,93 @@ cannot run** — the on-device WebView/interception behavior, or an untested req
 3. Keep the app light: no new dependencies, no bundled ffmpeg/muxers, minimal surface. The user
    asked for thorough audits *and* a small fast app.
 4. Anything verified belongs in "Verified facts" with the how.
+
+
+## Manga support feature (in progress, started 2026-12-20)
+
+**Goal**: Mihon-style manga reading - manga APK extensions (keiyoushi repo, 1733 extensions, all lib 1.6)
+install and work beside anime ones: manga on home/catalog, title page with chapter list, a reader
+(webtoon + paged LTR/RTL), chapter downloads, read progress. UI must feel native to the app.
+
+### DONE (all compiles clean: `bash /home/z/my-project/scripts/kotlin-typecheck.sh` → 132 files)
+
+**Kotlin - manga source API** (`android/.../eu/kanade/tachiyomi/source/`): ported WHOLESALE from
+Mihon's app-side source-api (mihonapp/mihon `source-api/src/main/kotlin/eu/kanade/tachiyomi/source/`,
+fetched to /tmp/mihon-app): Source, CatalogueSource (deprecated Rx wrapper), ConfigurableSource,
+SourceFactory, UnmeteredSource, ResolvableSource, HttpSource, ParsedHttpSource, models SManga(+Impl
+with Tracker/ReadingMode/ContentRating/Rating/Stats/ExternalLink/ExtraInfo nested classes),
+SChapter(+Impl with ContentAccess/Thumbnail/Stats/volume/number), Page (State flows + legacy ctors),
+SMangaUpdate, MangasPage, Filter, FilterList, UpdateStrategy, network/ProgressListener (new).
+Substitutions: NetworkHelper.instance() not injectLazy, repo's awaitSingle (eu.kanade.tachiyomi.util),
+no mihon.core/compose. Old typealiases SManga=SAnime/UpdateStrategy removed; AnimesPage.mangas and
+SAnime's UpdateStrategy import fixed. **Verified**: scripts/dex-crosscheck.py against real APKs
+(Manganato, MangaKakalot: 0 missing; Mangadex: only its own class). APKs in /tmp (manganato.apk etc).
+
+**Kotlin - app plumbing** (`android/.../app/hibiki/apk/`):
+- ApkExtensionStore: kind field (ApkExtensionKind ANIME/MANGA), feature "tachiyomi.extension",
+  metadata tachiyomi.extension.class/.nsfw, SUPPORTED_MANGA_API_VERSIONS = 1..6.
+- ApkSourceRegistry: mangaAdapter(), manga load path (SourceFactory/CatalogueSource, manga
+  classloader parent = Source::class.java.classLoader), LoadedApkExtension.mangaAdapters.
+- ApkMangaSourceAdapter (NEW): id prefix "apkm:<mihon id>" (anime is "apk:"), info() with
+  kind:"manga" + MANGA capability, search/latest (offset-paginated cache, filters), getById
+  (getMangaUpdate fetchDetails), chapterList (number/name/scanlator/date), pageList (imageUrl or
+  url through ApkImageProxy), toTitle (status/genres/readingDirection/author), guarded() timeouts.
+- ApkMangaFilters (NEW): mirror of ApkFilters on manga Filter hierarchy (position ids, same
+  placeholder regex, same apply encoding: Select=index-string, Sort={include/exclude:[i]},
+  Text=string, CheckBox="on", groups JSONArray/JSONObject).
+- ApkPreferences: overloaded for both adapter kinds (manga prefs file source_<mihon id>).
+- ApkImageProxy: resolves apkm: adapters for headers too.
+- HibikiApkPlugin: readMangaSettings/writeMangaSetting/searchManga/latestManga/getMangaById/
+  chapterList/pageList/filterMangaCatalog; describe() lists manga sources + sourceIds both kinds.
+
+**Desktop apk-host parity**: build.gradle.kts syncs manga adapter+filters; ExtensionStore kind
+detection (MANGA_* consts, kind field in ApkManifest+InstalledApkExtension); ExtensionLoader
+mangaClassLoader/createMangaSources/mangaAdapters; SourceRegistry mangaAdapter+kind branch;
+Server.kt call() routes "apkm:" ids with methods search/latest/getById/getChapterList/getPageList/
+filterCatalog/readSettings/writeSetting; ApkHost.mangaAdapter + describe.
+
+**Tooling**: scripts/kotlin-typecheck.sh (kotlinc 2.2.10 at /tmp/kotlin-check/kotlinc222, android.jar
+platform-36, libs in /tmp/kotlin-check/libs - jars: okhttp-jvm 5.3.2, rxjava, jsoup, injekt-api
+(jitpack injekt-api-4135455a2a), kotlinx-serialization 1.7.3 (NOT 1.11 - metadata 2.3), coroutines,
+nanohttpd, dnsoverhttps 4.12.0, quickjs, androidx-core, pref-classes). If /tmp is recycled,
+re-download per the script's jar list. scripts/dex-crosscheck.py (dex refs vs compiled classes).
+scripts/axml-dump.py (binary manifest strings).
+
+### TODO (next session, in order)
+
+1. **TS shared** (src/shared/types.ts): SourceInfo.kind?: "anime"|"manga"; MangaChapter
+   {id, number, title, scanlator?, dateUploadedMs?}; MangaPage {index, url}; ReadProgress
+   {sourceId, mangaId, chapterId, page, pages, read, readAtMs}; DownloadedChapter. New
+   SourceCapability "MANGA". hibikiApi.ts: hibiki.manga.* (chapters, pages, readProgress CRUD,
+   downloadedChapters) or fold into existing sections.
+2. **DB** (src/core/db/schema.ts + drizzle-kit generate): read_progress table PK (sourceId,
+   mangaId, chapterId) with page/pages/read/updatedAt; downloaded_chapters table PK (sourceId,
+   mangaId, chapterId) with pageCount, directory path, sizes, downloadedAt. Migration 0023;
+   Android bundles via import.meta.glob (automatic).
+3. **Core**: src/core/api/manga.ts (createMangaApi): chapters(sourceId, mangaId) → runtime
+   getChapterList, pages(sourceId, mangaId, chapterId) → getPageList, with offline cache (like
+   cached_playback_groups); read progress CRUD (like library.ts progress); manga download engine
+   (image files into downloads/<title>/<chapter>/NNN.{ext} via http port, queue like downloads.ts,
+   DownloadProgress events on IPC.downloadsProgress, getForChapter read-back); wire into
+   createCoreApi, bootstrap android downloads section.
+4. **Runtime routing** (src/core/extensions/): methods.ts add getChapterList/getPageList;
+   dispatch.ts invokeProvider cases; runtime.ts wrappers (isApkMangaSource check by "apkm:" prefix);
+   android/index.ts apkSources.call cases → HibikiApk chapterList/pageList/searchManga/etc
+   (method names from HibikiApkPlugin); electron apkHost client parity (apk-host.test.ts pins).
+5. **Renderer**: routes manga.$sourceId.$mangaId.tsx (clone anime detail page: chapter tiles like
+   EpisodeChip with read state, download buttons, continue button); read.$sourceId.$mangaId.
+   $chapterId.tsx reader (keyed page, webtoon vertical list + paged horizontal, tap zones, preload
+   3 pages, progress save on exit, next-chapter); AnimeCard → kind-aware link; catalog/home mixed
+   listings (continue-reading row from read progress); downloads page kind support; __root.tsx
+   back handling for /read/; MobileTabBar ownership; i18n ru/en/uk (ru is fallback - keep filled).
+   Design: PosterCard/PosterGrid/Section/EpisodeChip/Modal/BottomSheet idioms, motion/react
+   springs (stiffness 420-500 damping 32-45, no scale on text panels), lucide-react icons.
+6. Tests: JVM fake manga source test; core manga api test; typecheck + npm test + test:main.
+7. CONTEXT.md/CUSTOMIZATIONS.md rows; push; CI (JVM tests now run per build); deliver APK.
+
+### Key design decisions already made
+- Manga source ids: "apkm:<unsigned long>" - never collide with anime "apk:".
+- Extension kind: from APK uses-feature; anime OR manga, never both.
+- Manga API version gate 1..6 (all wild extensions are 1.6).
+- Chapter identity: (sourceId, mangaId, chapterId) mirroring episode triple.
+- Reader route mirrors watch route's role (param route, not persisted).

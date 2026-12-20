@@ -30,6 +30,9 @@ class ApkHost(val dataDir: File) {
     fun adapter(sourceId: String): ApkSourceAdapter =
         registry.adapter(sourceId) ?: throw IllegalStateException("APK source $sourceId is not installed")
 
+    fun mangaAdapter(sourceId: String): app.hibiki.apk.ApkMangaSourceAdapter =
+        registry.mangaAdapter(sourceId) ?: throw IllegalStateException("Manga source $sourceId is not installed")
+
     /** Sources ready to use, and every installed extension with its state (trusted, loaded, or why not). */
     fun describe(): JSONObject {
         val loaded = registry.extensions().associateBy { it.extension.packageName }
@@ -37,6 +40,10 @@ class ApkHost(val dataDir: File) {
         val sources = JSONArray()
         for (extension in loaded.values) {
             for (adapter in extension.adapters) {
+                val settings = runCatching { ApkPreferences.describe(application, adapter) }.getOrDefault(JSONArray())
+                sources.put(adapter.info(settings))
+            }
+            for (adapter in extension.mangaAdapters) {
                 val settings = runCatching { ApkPreferences.describe(application, adapter) }.getOrDefault(JSONArray())
                 sources.put(adapter.info(settings))
             }
@@ -52,7 +59,8 @@ class ApkHost(val dataDir: File) {
                 put("trusted", extension.isTrusted)
                 put("fingerprint", extension.signingFingerprint ?: JSONObject.NULL)
                 put("iconPath", extension.iconFile?.absolutePath ?: JSONObject.NULL)
-                put("sourceIds", JSONArray(loaded[extension.packageName]?.adapters?.map { it.id }.orEmpty()))
+                val entry = loaded[extension.packageName]
+                put("sourceIds", JSONArray((entry?.adapters?.map { it.id }.orEmpty()) + (entry?.mangaAdapters?.map { it.id }.orEmpty())))
                 put("error", failures[extension.packageName]?.message ?: JSONObject.NULL)
             })
         }

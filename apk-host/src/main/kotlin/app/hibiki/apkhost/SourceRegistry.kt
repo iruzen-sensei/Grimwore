@@ -11,6 +11,8 @@ class LoadedApkExtension(
     /** Kept alive with the sources: their classes come from it. */
     val classLoader: ClassLoader,
     val adapters: List<ApkSourceAdapter>,
+    /** The manga sources of a Mihon extension, adapted the same way the anime ones are. */
+    val mangaAdapters: List<app.hibiki.apk.ApkMangaSourceAdapter> = emptyList(),
 )
 
 /** An installed extension that could not be loaded, and why - shown on the Sources screen. */
@@ -31,6 +33,9 @@ class SourceRegistry(private val store: ExtensionStore, private val cacheDir: Fi
     fun adapter(sourceId: String): ApkSourceAdapter? =
         loaded.values.asSequence().flatMap { it.adapters.asSequence() }.firstOrNull { it.id == sourceId }
 
+    fun mangaAdapter(sourceId: String): app.hibiki.apk.ApkMangaSourceAdapter? =
+        loaded.values.asSequence().flatMap { it.mangaAdapters.asSequence() }.firstOrNull { it.id == sourceId }
+
     /** Loads what is installed and trusted, keeping extensions already loaded at the same version. */
     fun refresh() = synchronized(lock) {
         val next = mutableMapOf<String, LoadedApkExtension>()
@@ -44,8 +49,13 @@ class SourceRegistry(private val store: ExtensionStore, private val cacheDir: Fi
             }
             try {
                 val jar = ExtensionLoader.jarFor(extension, cacheDir)
-                val classLoader = ExtensionLoader.classLoader(jar, extension.file)
-                next[extension.packageName] = LoadedApkExtension(extension, classLoader, ExtensionLoader.adapters(extension, classLoader))
+                if (extension.kind == app.hibiki.apk.ApkExtensionKind.MANGA) {
+                    val classLoader = ExtensionLoader.mangaClassLoader(jar, extension.file)
+                    next[extension.packageName] = LoadedApkExtension(extension, classLoader, emptyList(), ExtensionLoader.mangaAdapters(extension, classLoader))
+                } else {
+                    val classLoader = ExtensionLoader.classLoader(jar, extension.file)
+                    next[extension.packageName] = LoadedApkExtension(extension, classLoader, ExtensionLoader.adapters(extension, classLoader))
+                }
             } catch (error: Throwable) {
                 Log.w(TAG, "loading ${extension.packageName} failed", error)
                 failed += ApkLoadFailure(extension, error.message ?: error.javaClass.simpleName)

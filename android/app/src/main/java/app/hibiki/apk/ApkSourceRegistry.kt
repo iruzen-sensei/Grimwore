@@ -6,6 +6,9 @@ import dalvik.system.DexClassLoader
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceFactory
 import java.io.File
 
 /** One extension whose code is loaded, with the sources it created (one APK can hold several). */
@@ -14,6 +17,8 @@ class LoadedApkExtension(
     /** Kept alive with the sources: their classes come from it. */
     val classLoader: ClassLoader,
     val adapters: List<ApkSourceAdapter>,
+    /** The manga sources of a Mihon extension, adapted the same way the anime ones are. */
+    val mangaAdapters: List<ApkMangaSourceAdapter> = emptyList(),
 )
 
 /** An installed extension that could not be loaded, and why - shown on the Sources screen. */
@@ -21,8 +26,9 @@ data class ApkLoadFailure(val extension: InstalledApkExtension, val message: Str
 
 /**
  * The APK sources available right now: every installed, trusted extension's code loaded (with the
- * host's class loader as parent, so the Aniyomi API and its libraries come from the app - see
- * eu/kanade/tachiyomi), and its sources by the id the page addresses them with.
+ * host's class loader as parent, so the Aniyomi and Mihon APIs and their libraries come from the
+ * app - see eu/kanade/tachiyomi), and its sources by the id the page addresses them with. An
+ * extension serves anime (Aniyomi) or manga (Mihon), never both.
  */
 object ApkSourceRegistry {
     private const val TAG = "ApkSources"
@@ -43,6 +49,9 @@ object ApkSourceRegistry {
 
     fun adapter(sourceId: String): ApkSourceAdapter? =
         loaded.values.asSequence().flatMap { it.adapters.asSequence() }.firstOrNull { it.id == sourceId }
+
+    fun mangaAdapter(sourceId: String): ApkMangaSourceAdapter? =
+        loaded.values.asSequence().flatMap { it.mangaAdapters.asSequence() }.firstOrNull { it.id == sourceId }
 
     /** Loads what is installed and trusted, keeping extensions already loaded at the same version. */
     fun refresh(context: Context) = synchronized(lock) {
@@ -84,7 +93,30 @@ object ApkSourceRegistry {
             else -> declared
         }
         val optimized = File(context.codeCacheDir, "apk-sources/$packageName").apply { mkdirs() }
-        val classLoader = DexClassLoader(extension.file.absolutePath, optimized.absolutePath, null, AnimeSource::class.java.classLoader)
+        // The parent is the host class loader: whichever API the extension needs (Aniyomi's anime
+        // tree or Mihon's manga tree) is served by the app, not bundled in the APK.
+        val parentLoader = if (extension.kind == ApkExtensionKind.MANGA) Source::class.java.classLoader else AnimeSource::class.java.classLoader
+        val classLoader = DexClassLoader(extension.file.absolutePath, optimized.absolutePath, null, parentLoader)
+        if (extension.kind == ApkExtensionKind.MANGA) {
+            val sources = try {
+                val entry = Class.forName(entryClassName, true, classLoader)
+                when {
+                    SourceFactory::class.java.isAssignableFrom(entry) ->
+                        (entry.getDeclaredConstructor().newInstance() as SourceFactory).createSources()
+                    CatalogueSource::class.java.isAssignableFrom(entry) ->
+                        listOf(entry.getDeclaredConstructor().newInstance() as CatalogueSource)
+                    else -> error("Entry class '$entryClassName' is neither a manga catalogue source nor a source factory")
+                }
+            } catch (error: java.lang.reflect.InvocationTargetException) {
+                val cause = error.targetException ?: error
+                throw IllegalStateException("The source failed to start: ${cause.message ?: cause.javaClass.simpleName}", cause)
+            } catch (error: LinkageError) {
+                throw IllegalStateException("The extension needs something the app does not provide: ${error.message ?: error.javaClass.simpleName}", error)
+            }
+            val catalogues = sources.map { it as? CatalogueSource ?: error("A source from $packageName is not a manga catalogue source") }
+            check(catalogues.isNotEmpty()) { "The extension created no sources" }
+            return LoadedApkExtension(extension, classLoader, emptyList(), catalogues.map { ApkMangaSourceAdapter(extension, it) })
+        }
         val sources = try {
             val entry = Class.forName(entryClassName, true, classLoader)
             when {

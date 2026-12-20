@@ -29,16 +29,20 @@ object ApkImageProxy {
         val url = request.url.getQueryParameter("u")
         // A poster from the page's cache can be asked for before the extensions have loaded, and
         // without its source's headers the site refuses it - the picture stayed broken all session.
-        val adapter = request.url.getQueryParameter("s")?.let { sourceId ->
-            ApkSourceRegistry.adapter(sourceId) ?: run {
-                ApkSourceRegistry.awaitFirstLoad(FIRST_LOAD_WAIT_MS)
-                ApkSourceRegistry.adapter(sourceId)
-            }
+        val sourceId = request.url.getQueryParameter("s")
+        // An anime source ("apk:...") or a manga one ("apkm:..."), whichever the poster belongs to.
+        val headers = sourceId?.let { id ->
+            (ApkSourceRegistry.adapter(id) ?: ApkSourceRegistry.awaitFirstLoad(FIRST_LOAD_WAIT_MS).let {
+                ApkSourceRegistry.adapter(id)
+            })?.catalogue?.let { it as? AnimeHttpSource }?.headers
+                ?: (ApkSourceRegistry.mangaAdapter(id) ?: ApkSourceRegistry.awaitFirstLoad(FIRST_LOAD_WAIT_MS).let {
+                    ApkSourceRegistry.mangaAdapter(id)
+                })?.catalogue?.let { it as? eu.kanade.tachiyomi.source.online.HttpSource }?.headers
         }
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return failure(400, "Bad Request")
         return try {
             val builder = Request.Builder().url(url)
-            (adapter?.catalogue as? AnimeHttpSource)?.headers?.let { builder.headers(it) }
+            headers?.let { builder.headers(it) }
             val response = NetworkHelper.instance().imageClient.newCall(builder.build()).execute()
             if (!response.isSuccessful) {
                 app.hibiki.ImageStats.failure()

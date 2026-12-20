@@ -9,13 +9,15 @@ import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
 import androidx.preference.TwoStatePreference
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * An APK source's own settings as the app's settings rows (SourceSetting in shared/types.ts). The
- * extension declares them by filling a PreferenceScreen (ConfigurableAnimeSource) and reads them
- * back from its source_<id> SharedPreferences, as in Aniyomi and the Kotlin Hibiki app:
+ * extension declares them by filling a PreferenceScreen (ConfigurableAnimeSource for anime,
+ * ConfigurableSource for manga) and reads them back from its source_<id> SharedPreferences, as in
+ * Aniyomi, Mihon and the Kotlin Hibiki app:
  *
  *   switch / checkbox -> TOGGLE ("true" / "false")
  *   list              -> SELECT (the entry values, labelled by the entries)
@@ -26,6 +28,9 @@ import org.json.JSONObject
  * Main thread only: it is the extension's UI code.
  */
 internal object ApkPreferences {
+
+    // --- anime (ApkSourceAdapter) ------------------------------------------------------------------
+
     private fun screen(context: Context, adapter: ApkSourceAdapter): PreferenceScreen? {
         val configurable = adapter.catalogue as? ConfigurableAnimeSource ?: return null
         return runCatching {
@@ -34,6 +39,37 @@ internal object ApkPreferences {
             manager.createPreferenceScreen(context).also(configurable::setupPreferenceScreen)
         }.getOrNull()
     }
+
+    fun describe(context: Context, adapter: ApkSourceAdapter): JSONArray =
+        describe(screen(context, adapter))
+
+    fun values(context: Context, adapter: ApkSourceAdapter): JSONObject =
+        values(screen(context, adapter))
+
+    fun write(context: Context, adapter: ApkSourceAdapter, key: String, value: String?) =
+        write(screen(context, adapter), adapter.name, key, value)
+
+    // --- manga (ApkMangaSourceAdapter) ---------------------------------------------------------------
+
+    private fun screen(context: Context, adapter: ApkMangaSourceAdapter): PreferenceScreen? {
+        val configurable = adapter.catalogue as? ConfigurableSource ?: return null
+        return runCatching {
+            val manager = PreferenceManager(context)
+            manager.sharedPreferencesName = "source_${adapter.mihonSourceId}"
+            manager.createPreferenceScreen(context).also(configurable::setupPreferenceScreen)
+        }.getOrNull()
+    }
+
+    fun describe(context: Context, adapter: ApkMangaSourceAdapter): JSONArray =
+        describe(screen(context, adapter))
+
+    fun values(context: Context, adapter: ApkMangaSourceAdapter): JSONObject =
+        values(screen(context, adapter))
+
+    fun write(context: Context, adapter: ApkMangaSourceAdapter, key: String, value: String?) =
+        write(screen(context, adapter), adapter.name, key, value)
+
+    // --- shared row machinery ------------------------------------------------------------------------
 
     /** Every supported row, with the title of the category it sits in (if any). */
     private fun rows(group: PreferenceGroup, category: String? = null): List<Pair<Preference, String?>> =
@@ -45,9 +81,9 @@ internal object ApkPreferences {
             }
         }
 
-    fun describe(context: Context, adapter: ApkSourceAdapter): JSONArray {
+    private fun describe(screen: PreferenceScreen?): JSONArray {
         val out = JSONArray()
-        val screen = screen(context, adapter) ?: return out
+        if (screen == null) return out
         for ((preference, category) in rows(screen)) {
             val title = preference.title?.toString().orEmpty().ifBlank { preference.key }
             val row = JSONObject()
@@ -75,9 +111,9 @@ internal object ApkPreferences {
     }
 
     /** The current values, as the settings screen reads them (strings). */
-    fun values(context: Context, adapter: ApkSourceAdapter): JSONObject {
+    private fun values(screen: PreferenceScreen?): JSONObject {
         val out = JSONObject()
-        val screen = screen(context, adapter) ?: return out
+        if (screen == null) return out
         for ((preference, _) in rows(screen)) {
             when (preference) {
                 is TwoStatePreference -> out.put(preference.key, preference.isChecked.toString())
@@ -88,10 +124,10 @@ internal object ApkPreferences {
         return out
     }
 
-    fun write(context: Context, adapter: ApkSourceAdapter, key: String, value: String?) {
-        val screen = screen(context, adapter) ?: throw IllegalStateException("${adapter.name} has no settings")
+    private fun write(screen: PreferenceScreen?, sourceName: String, key: String, value: String?) {
+        if (screen == null) throw IllegalStateException("$sourceName has no settings")
         val preference = rows(screen).firstOrNull { it.first.key == key }?.first
-            ?: throw IllegalArgumentException("${adapter.name} has no setting named $key")
+            ?: throw IllegalArgumentException("$sourceName has no setting named $key")
         when (preference) {
             is TwoStatePreference -> {
                 val next = value == "true"
