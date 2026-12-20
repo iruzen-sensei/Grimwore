@@ -59,6 +59,18 @@ function captureVideoFrame(): string | null {
 // (or found nothing), so a start that failed half-way tries again next time.
 const LEGACY_IMPORTED = "legacy-app-imported";
 
+/** A file path as one URL path segment: everything but a safe ASCII subset percent-encoded, so a
+ * title with spaces or any script's odd characters survives as a FilesServer URL (which decodes
+ * it back). Encoded per byte, like the Java side's encoder, not per UTF-16 code unit. */
+function encodeFilePath(filePath: string): string {
+  let encoded = "";
+  for (const byte of new TextEncoder().encode(filePath)) {
+    const c = String.fromCharCode(byte);
+    encoded += (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "/" || c === "_" || c === "-" || c === "." ? c : `%${byte.toString(16).padStart(2, "0")}`;
+  }
+  return encoded;
+}
+
 /**
  * The first start after this app replaced the Kotlin hibiki (the same package): its library and saved
  * positions come over (core/legacyImport.ts) before the first screen is drawn, and the sources they
@@ -131,8 +143,11 @@ export async function installAndroidHibiki(): Promise<void> {
     downloads: {
       ...core.downloads,
       onProgress: (callback) => events.on(IPC.downloadsProgress, (progress) => callback(progress as DownloadProgress)),
-      // Capacitor's local server hands out files from the app's storage, with Range for seeking.
-      fileUrl: (filePath) => Capacitor.convertFileSrc(filePath),
+      // Downloaded episodes play from FilesServer's loopback HTTP server (see its javadoc for why
+      // a real socket beats the WebView's own interception). Asked once per file here rather than
+      // remembered as a base URL: the server's answer is final for the process's lifetime, and one
+      // round trip at a watch page's load is nothing next to a video's first segment.
+      fileUrl: (filePath) => platform.filesServerUrl ? `${platform.filesServerUrl}/f${encodeFilePath(filePath)}` : Capacitor.convertFileSrc(filePath),
     },
     player: {
       registerHeaders: (url, headers) => platform.player.registerHeaders(url, headers),

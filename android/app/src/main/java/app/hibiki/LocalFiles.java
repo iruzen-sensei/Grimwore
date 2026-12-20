@@ -40,13 +40,11 @@ final class LocalFiles {
 
         File file;
         try {
-            file = new File(realPath).getCanonicalFile();
-            // The app's own storage only (downloads, profile, APK icons all live under filesDir).
-            // A path that escapes it - or one that cannot be resolved - is not ours to serve.
-            if (!file.getPath().startsWith(context.getFilesDir().getCanonicalPath() + File.separator)) return null;
+            file = resolve(realPath, context);
         } catch (IOException e) {
             return null;
         }
+        if (file == null) return null;
         if (!file.isFile()) return notFound();
 
         long size = file.length();
@@ -71,6 +69,24 @@ final class LocalFiles {
             return notFound();
         }
     }
+
+    /** A requested path resolved to a file inside the app's private storage, or null (not ours).
+     * Package-visible: FilesServer confines its loopback answers the same way. */
+    static File resolve(String realPath, Context context) throws IOException {
+        File file = new File(realPath).getCanonicalFile();
+        // The app's own storage only (downloads, profile, APK icons all live under filesDir).
+        // A path that escapes it - or one that cannot be resolved - is not ours to serve.
+        if (!file.getPath().startsWith(context.getFilesDir().getCanonicalPath() + File.separator)) return null;
+        return file;
+    }
+
+    /** Package-visible for FilesServer, which answers the same headers over real HTTP. */
+    static String mimeOfPublic(File file) { return mimeOf(file); }
+
+    /** Package-visible for FilesServer: the same three Range forms, the same long math. */
+    static long[] parseRangePublic(String range, long size) { return parseRange(range, size); }
+
+    static long[] rangeNotSatisfiableSentinel() { return RANGE_NOT_SATISFIABLE; }
 
     /** {@code bytes=start-end}, {@code bytes=start-} or {@code bytes=-suffix}; null when absent or
      * unparseable (then the whole file is served), RANGE_NOT_SATISFIABLE when beyond the file. */

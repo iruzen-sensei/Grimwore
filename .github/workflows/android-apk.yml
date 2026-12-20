@@ -55,6 +55,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
       # Same decode step the official release workflow uses, pointed at the personal key.
       # The keystore itself never lives in git - only base64 in this secret.
       - name: Decode the signing keystore
@@ -72,6 +75,10 @@ jobs:
       # assembleRelease signs in-build when the four HIBIKI_RELEASE_* values are present
       # (see the signingConfigs block in android/app/build.gradle). STORE_FILE is relative
       # to android/app, where the step above decoded the keystore.
+      - name: Run the Android unit tests
+        working-directory: android
+        run: ./gradlew :app:testReleaseUnitTest --console=plain
+
       - name: Build the signed APK
         working-directory: android
         env:

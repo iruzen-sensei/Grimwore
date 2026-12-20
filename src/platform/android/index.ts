@@ -54,6 +54,10 @@ export async function createAndroidPlatform(version: string): Promise<{ platform
   };
   const db = createAndroidDb(paths.database);
   const events = new AndroidEvents();
+  // Asked here, once: the loopback file server started alongside dataDir above answers with its
+  // origin or null (could not start), and the answer is final for the process's lifetime. null
+  // means every downloaded file falls back to the intercepted /_capacitor_file_/ route.
+  const filesServerUrl = (await HibikiFiles.fileUrl({ path: "" })).url?.replace(/\/f$/, "") || undefined;
   const platform: Platform = {
     kind: "android",
     capabilities: {
@@ -72,6 +76,7 @@ export async function createAndroidPlatform(version: string): Promise<{ platform
     browser: androidBrowser,
     player: createPlayer(),
     events,
+    filesServerUrl,
     app: {
       version: () => version,
       updateKey: () => "android",

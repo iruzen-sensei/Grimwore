@@ -23,6 +23,9 @@ export interface HibikiNetPlugin {
 
 export interface HibikiFilesPlugin {
   dataDir(): Promise<{ path: string }>;
+  /** The loopback URL a file's bytes play from (see FilesServer.java), or null: the caller then
+   * falls back to the intercepted /_capacitor_file_/ route. */
+  fileUrl(options: { path: string }): Promise<{ url: string | null }>;
   exists(options: { path: string }): Promise<{ value: boolean }>;
   stat(options: { path: string }): Promise<{ size?: number; mtimeMs?: number; isDirectory?: boolean; missing?: boolean }>;
   list(options: { path: string }): Promise<{ entries: string[] }>;

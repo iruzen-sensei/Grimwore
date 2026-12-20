@@ -7,6 +7,9 @@ import { hibiki } from "./hibiki";
 /** The URL a request for `url` should actually go to under the playback `sessionId`. */
 export function streamRequestUrl(sessionId: string, url: string): string {
   if (!hibiki.player.streamUrl || !/^https?:/i.test(url) || url.startsWith(`${location.origin}/`)) return url;
+  // The loopback file server (Android's FilesServer) is the app itself - proxying its bytes
+  // through OkHttp would only add a hop to a request that never leaves the device.
+  if (/^http:\/\/127\.0\.0\.1:\d+\//.test(url)) return url;
   return hibiki.player.streamUrl(sessionId, url);
 }
 

@@ -41,8 +41,21 @@ public class HibikiFilesPlugin extends Plugin {
 
     @PluginMethod
     public void dataDir(PluginCall call) {
+        // The platform asks for its root directory exactly once at startup, which is also the
+        // earliest moment the loopback file server can start (see FilesServer): its URL is what
+        // downloaded episodes play from, so it must be up before the first watch page could need it.
+        FilesServer.start(getContext());
         JSObject result = new JSObject();
         result.put("path", getContext().getFilesDir().getAbsolutePath());
+        call.resolve(result);
+    }
+
+    /** The URL a file's bytes are served at for playback, or null when the loopback server could
+     * not start (the caller then falls back to the intercepted /_capacitor_file_/ route). */
+    @PluginMethod
+    public void fileUrl(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("url", FilesServer.fileUrl(call.getString("path")));
         call.resolve(result);
     }
 

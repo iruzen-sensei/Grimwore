@@ -24,31 +24,41 @@ const FILE = process.argv[2] ?? "/home/z/my-project/scripts/largefile-test/large
 const size = (await stat(FILE)).size;
 console.log(`test file: ${(size / 1024 ** 3).toFixed(3)} GB (${size} bytes)`);
 
-// --- the app's server semantics (LocalFiles.java), buffer-copy-corrected ------------------------
-const server = createServer(async (req, res) => {
-  const m = req.url.startsWith("/files/") && req.headers.range?.match(/bytes=(\d+)-(\d*)/);
-  if (!m) return res.writeHead(404).end();
-  const start = Number(m[1]);
-  const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-  const handle = await open(FILE, "r");
-  const buffer = Buffer.alloc(4 * 1024 * 1024);
-  res.setHeader("Content-Type", "video/mp2t");
-  res.setHeader("Accept-Ranges", "bytes");
-  res.setHeader("Content-Length", String(end - start + 1));
-  res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
-  res.writeHead(206);
-  for (let pos = start; pos <= end; ) {
-    const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, end - pos + 1), pos);
-    if (bytesRead === 0) break;
-    res.write(Buffer.from(buffer.subarray(0, bytesRead)));
-    pos += bytesRead;
-  }
-  res.end();
-  await handle.close();
-});
-const port = 18500;
-await new Promise((r) => server.listen(port, "127.0.0.1", r));
-const origin = `http://127.0.0.1:${port}`;
+// --- where the bytes come from -------------------------------------------------------------------
+// By default a local Node server with LocalFiles.java's semantics; pass FILES_BASE to point the
+// harness at the real Java FilesServer (ServeMain in the JVM test rig) instead, which exercises
+// the actual shipping implementation end to end.
+const externalBase = process.env.FILES_BASE;
+let server = null;
+let origin;
+if (externalBase) {
+  origin = externalBase.replace(/\/$/, "");
+} else {
+  server = createServer(async (req, res) => {
+    const m = req.url.startsWith("/files/") && req.headers.range?.match(/bytes=(\d+)-(\d*)/);
+    if (!m) return res.writeHead(404).end();
+    const start = Number(m[1]);
+    const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+    const handle = await open(FILE, "r");
+    const buffer = Buffer.alloc(4 * 1024 * 1024);
+    res.setHeader("Content-Type", "video/mp2t");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Content-Length", String(end - start + 1));
+    res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    res.writeHead(206);
+    for (let pos = start; pos <= end; ) {
+      const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, end - pos + 1), pos);
+      if (bytesRead === 0) break;
+      res.write(Buffer.from(buffer.subarray(0, bytesRead)));
+      pos += bytesRead;
+    }
+    res.end();
+    await handle.close();
+  });
+  const port = 18500;
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
+  origin = `http://127.0.0.1:${port}`;
+}
 
 globalThis.location = { origin, href: `${origin}/` };
 globalThis.self = globalThis;
@@ -128,7 +138,9 @@ class XMLHttpRequestShim {
 globalThis.XMLHttpRequest = XMLHttpRequestShim;
 
 const { default: Hls } = await import(`${hibikiRoot}/node_modules/hls.js/dist/hls.mjs`);
-const fileUrl = (path) => `${origin}/files/${path.split("/").pop()}`;
+// The real FilesServer serves /f/<full encoded path>; the local mock /files/<name>.
+const fileUrl = (path) => externalBase ? `${origin}/f${encodePathForUrl(path)}` : `${origin}/files/${path.split("/").pop()}`;
+const encodePathForUrl = (p) => { let out = ""; for (const b of new TextEncoder().encode(p)) { const c = String.fromCharCode(b); out += (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "/" || c === "_" || c === "-" || c === "." ? c : `%${b.toString(16).padStart(2, "0")}`; } return out; };
 
 // --- The scenario -------------------------------------------------------------------------------
 const durationMs = 7_200_000; // a 2h movie
@@ -192,5 +204,5 @@ const outcome = await done;
 
 console.log(`\noutcome: ${outcome}; fragments loaded: ${fragments}; largest single buffer: ${(largestBuffer / 1024 ** 2).toFixed(1)} MB; fatal: ${fatal ?? "none"}`);
 hls.destroy();
-server.close();
+if (server) await server.close();
 process.exit(0);

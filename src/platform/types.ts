@@ -247,6 +247,10 @@ export interface Platform {
   appInstaller?: AppInstallerPort;
   /** Reaching a computer on the local network for device sync (Android; the computer listens instead). */
   syncTransport?: SyncTransportPort;
+  /** The base URL (http://127.0.0.1:port) of the platform's loopback file server, where it has
+   * one (Android's FilesServer) - the origin downloaded episodes play from, a real socket rather
+   * than the WebView's interception. Absent where files play through other means. */
+  filesServerUrl?: string;
 }
 
 export interface SyncTransportPort {

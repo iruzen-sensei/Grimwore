@@ -52,10 +52,13 @@ type LoaderInstance = Loader<LoaderContext> & {
 
 /** A media segment, not a playlist or an encryption key; a byte range is part of its identity.
  * Same-origin URLs are the app's own already-on-disk files (a downloaded episode's byte-range
- * fragments on Android) - caching a copy of what is permanently on disk would only double it. */
+ * fragments on Android), and so are the loopback file server's (127.0.0.1 - a different origin to
+ * the page but the same already-on-disk bytes) - caching a copy of what is permanently on disk
+ * would only double it. */
 export function segmentKey(context: LoaderContext): string | null {
   if (context.type !== "media-fragment" || !/^https?:/i.test(context.url)) return null;
   if (typeof location !== "undefined" && context.url.startsWith(`${location.origin}/`)) return null;
+  if (/^http:\/\/127\.0\.0\.1:\d+\/f\//.test(context.url)) return null;
   const range = context.rangeStart !== undefined || context.rangeEnd !== undefined ? `#${context.rangeStart ?? 0}-${context.rangeEnd ?? ""}` : "";
   return context.url + range;
 }
