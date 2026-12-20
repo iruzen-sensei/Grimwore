@@ -7,6 +7,8 @@
 import { HOST_API, requiredHostApi, supportsHostApi } from "@shared/hostApi";
 import type {
   AnimeTitle,
+  MangaChapter,
+  MangaPage,
   PlaybackGroup,
   PlayerLink,
   PlayerLinkPreference,
@@ -239,7 +241,13 @@ function throughSnapshot(forward: BridgeHandler, session: SnapshotSession): Brid
 }
 
 export function isApkSource(sourceId: string): boolean {
-  return sourceId.startsWith("apk:");
+  // "apk:" is an Aniyomi anime extension, "apkm:" a Mihon manga one; both answer natively.
+  return sourceId.startsWith("apk:") || sourceId.startsWith("apkm:");
+}
+
+/** An APK source that serves manga rather than anime (Mihon extensions). */
+export function isApkMangaSource(sourceId: string): boolean {
+  return sourceId.startsWith("apkm:");
 }
 
 export class ExtensionRuntime {
@@ -676,6 +684,16 @@ export class ExtensionRuntime {
   getTitleExtras(sourceId: string, id: string): Promise<TitleExtras | null> {
     if (isApkSource(sourceId)) return Promise.resolve(null);
     return this.shareRead("getTitleExtras", sourceId, [id], () => this.run<TitleExtras | null>("getTitleExtras", sourceId, [id]));
+  }
+
+  /** A manga title's chapter list (the reading counterpart of getPlaybackGroups). */
+  getChapterList(sourceId: string, mangaId: string): Promise<MangaChapter[]> {
+    return this.shareRead("getChapterList", sourceId, [mangaId], () => this.run<MangaChapter[]>("getChapterList", sourceId, [mangaId]));
+  }
+
+  /** A chapter's pages in reading order (the reading counterpart of getPlayerLinks). */
+  getPageList(sourceId: string, mangaId: string, chapterId: string): Promise<MangaPage[]> {
+    return this.shareRead("getPageList", sourceId, [mangaId, chapterId], () => this.run<MangaPage[]>("getPageList", sourceId, [mangaId, chapterId]));
   }
 
   getPlaybackGroups(sourceId: string, titleId: string): Promise<PlaybackGroup[]> {

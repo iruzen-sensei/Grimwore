@@ -40,6 +40,16 @@ export function invokeProvider(provider: Record<string, unknown>, sourceId: stri
         fn.call(provider, args[0] as string, args[1] as string, args[2] as string) ?? []
       );
     }
+    case "getChapterList": {
+      // Manga sources (see methods.ts): the chapter list of a title. Optional the way
+      // getSettings is - a source that serves manga declares the MANGA capability and has it.
+      const fn = provider.getChapterList as ((titleId: string) => unknown[]) | undefined;
+      return fn ? (fn.call(provider, args[0] as string) ?? []) : [];
+    }
+    case "getPageList": {
+      const fn = provider.getPageList as ((titleId: string, chapterId: string) => unknown[]) | undefined;
+      return fn ? (fn.call(provider, args[0] as string, args[1] as string) ?? []) : [];
+    }
     case "getSettings": {
       const fn = provider.getSettings as (() => unknown) | undefined;
       return fn ? (fn.call(provider) ?? {}) : {};

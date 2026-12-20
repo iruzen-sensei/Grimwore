@@ -221,6 +221,8 @@ export function apkSourcesPort(host: ApkHostProcess): ApkSourcesPort {
       await host.request("POST", "/clearance/reset", {});
     },
     call: async (sourceId, method, args) => {
+      // The desktop host routes by source-id prefix (see its Server.kt): a Mihon manga id
+      // ("apkm:") gets the manga routes, an Aniyomi anime id the ones below.
       switch (method) {
         case "search": return items(sourceId, "search", { request: args[0] ?? {} });
         case "latest": return items(sourceId, "latest", { limit: Number(args[0] ?? 24) });
@@ -229,6 +231,8 @@ export function apkSourcesPort(host: ApkHostProcess): ApkSourcesPort {
         // (titleId, groupId, episodeId): an Aniyomi episode is found by its own id; the title is
         // for reading its number and name when the episode list hasn't been loaded this run.
         case "getPlayerLinks": return items(sourceId, "playerLinks", { titleId: String(args[0]), episodeId: String(args[2]) });
+        case "getChapterList": return items(sourceId, "getChapterList", { titleId: String(args[0]) });
+        case "getPageList": return items(sourceId, "getPageList", { titleId: String(args[0]), chapterId: String(args[1]) });
         case "getSettings": return call(sourceId, "filterCatalog");
         case "readSettings": return call(sourceId, "readSettings");
         case "writeSetting": return call(sourceId, "writeSetting", { key: String(args[0]), value: args[1] == null ? null : String(args[1]) });

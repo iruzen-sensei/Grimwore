@@ -115,7 +115,11 @@ function RootLayoutContent() {
       if (path === "/") return false;
       const watch = path.match(/^\/watch\/([^/]+)\/([^/]+)\//);
       if (watch) void router.navigate({ to: "/anime/$sourceId/$animeId", params: { sourceId: decodeURIComponent(watch[1]), animeId: decodeURIComponent(watch[2]) }, replace: true });
-      else void router.navigate({ to: "/", replace: true });
+      else {
+        const read = path.match(/^\/read\/([^/]+)\/([^/]+)\//);
+        if (read) void router.navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId: decodeURIComponent(read[1]), mangaId: decodeURIComponent(read[2]) }, replace: true });
+        else void router.navigate({ to: "/", replace: true });
+      }
       return true;
     },
   ), [router]);
@@ -178,7 +182,12 @@ function RootLayoutContent() {
   // and the sidebar visibly vanished into an empty black frame before the player appeared. Reading
   // the resolved location keeps the page you are leaving on screen, sidebar and all, until the
   // player is actually ready to be shown, and the swap then happens in one frame.
-  const isWatching = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname.startsWith("/watch/") });
+  const isWatching = useRouterState({ select: (s) => {
+    const current = (s.resolvedLocation ?? s.location).pathname;
+    // The reader takes over the screen the same way the player does (its own route is a full-
+    // screen overlay, not one of the persisted tab pages).
+    return current.startsWith("/watch/") || current.startsWith("/read/");
+  } });
   // Resolved as well, and for the same reason: this decides which persisted page is the visible
   // one, so reading the pending location hid the page being left the instant a navigation started,
   // leaving an empty frame under the chrome until the next route's chunk arrived.
@@ -240,7 +249,7 @@ function RootLayoutContent() {
       void Promise.all(Object.values(PERSISTED_PAGES).map((page) => page.preload())).catch(() => undefined);
       // The title page's and the player's own code too (split per route): the first title opened
       // otherwise slid in as an empty box while its chunk loaded - the transition looked skipped.
-      for (const id of ["/anime/$sourceId/$animeId", "/watch/$sourceId/$animeId/$groupId/$episodeId"] as const) {
+      for (const id of ["/anime/$sourceId/$animeId", "/watch/$sourceId/$animeId/$groupId/$episodeId", "/manga/$sourceId/$mangaId", "/read/$sourceId/$mangaId/$chapterId"] as const) {
         const route = router.routesById[id];
         if (route) void Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined);
       }

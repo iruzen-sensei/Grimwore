@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { useNearViewport } from "@/lib/useNearViewport";
+import { titleRoute } from "@/lib/titleRoute";
 import { SmoothImage } from "@/components/SmoothImage";
 import { posterSrcSet } from "@/components/PosterImage";
 import { Link } from "@tanstack/react-router";
@@ -168,9 +169,10 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
 
 export const AnimeCard = memo(function AnimeCard({ anime, progress, source, compact }: { anime: AnimeTitle; progress?: number; source?: AnimeCardSource; compact?: boolean }) {
   const title = animeTitle(anime);
+  const route = titleRoute(anime);
   return <Link
-    to="/anime/$sourceId/$animeId"
-    params={{ sourceId: anime.sourceId, animeId: anime.id }}
+    to={route.to}
+    params={route.params}
     // content-visibility stays off on the phone: there cards sit in sideways rows, and an off-screen
     // card's 440px placeholder height stretched the whole row to it.
     className="group block w-full [contain-intrinsic-size:auto_440px] [content-visibility:auto] mobile:[content-visibility:visible]"

@@ -18,6 +18,7 @@ import { registerXpEventHandlers } from "./ipc/xpEvents";
 import { registerMarketplaceHandlers } from "./ipc/marketplace";
 import { repairMissingResolverDependencies } from "../core/api/extensions";
 import { registerDownloadHandlers } from "./ipc/downloads";
+import { registerMangaHandlers } from "./ipc/manga";
 import { registerProfileBannerHandlers } from "./ipc/profileBanner";
 import { installPlayerHeaderInjector, registerPlayerHeaderOrigin, registerPlayerHeaders, unregisterPlayerHeaders } from "./playerHeaders";
 import { imageBytesThisSession, installImageStats } from "./imageStats";
@@ -372,6 +373,7 @@ app.whenReady().then(async () => {
   // can still be running long after the window is recreated (e.g. closed and reopened via the
   // dock/taskbar on macOS).
   registerDownloadHandlers(runtime);
+registerMangaHandlers(runtime);
   registerProfileBannerHandlers();
   installPlayerHeaderInjector();
   installImageStats();

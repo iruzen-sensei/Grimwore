@@ -15,6 +15,12 @@ import type {
   DiscordPresence,
   DownloadedEpisode,
   DownloadedEpisodeFile,
+  ActiveChapterDownload,
+  ChapterDownloadRequest,
+  DownloadedChapter,
+  MangaChapter,
+  MangaPage,
+  ReadProgress,
   ActiveDownload,
   DownloadProgress,
   DownloadRequest,
@@ -340,6 +346,28 @@ const api: HibikiApi = {
     record: (kind: string, xp: number, createdAt: number): Promise<void> =>
       ipcRenderer.invoke(IPC.xpEventsRecord, kind, xp, createdAt),
     clear: (): Promise<void> => ipcRenderer.invoke(IPC.xpEventsClear),
+  },
+  manga: {
+    chapters: (sourceId: string, mangaId: string): Promise<MangaChapter[]> => ipcRenderer.invoke(IPC.mangaChapters, sourceId, mangaId),
+    pages: (sourceId: string, mangaId: string, chapterId: string): Promise<MangaPage[]> =>
+      ipcRenderer.invoke(IPC.mangaPages, sourceId, mangaId, chapterId),
+    progress: (sourceId: string, mangaId: string): Promise<ReadProgress[]> => ipcRenderer.invoke(IPC.mangaProgress, sourceId, mangaId),
+    saveProgress: (sourceId: string, mangaId: string, chapterId: string, page: number, pages: number, read: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.mangaSaveProgress, sourceId, mangaId, chapterId, page, pages, read),
+    setChapterRead: (sourceId: string, mangaId: string, chapterId: string, read: boolean, pages?: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.mangaSetChapterRead, sourceId, mangaId, chapterId, read, pages),
+    continueReading: (limit?: number): Promise<ReadProgress[]> => ipcRenderer.invoke(IPC.mangaContinueReading, limit),
+    downloadChapter: (request: ChapterDownloadRequest): Promise<void> => ipcRenderer.invoke(IPC.mangaDownloadChapter, request),
+    pauseChapter: (sourceId: string, mangaId: string, chapterId: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.mangaPauseChapter, sourceId, mangaId, chapterId),
+    resumeChapter: (request: ChapterDownloadRequest): Promise<void> => ipcRenderer.invoke(IPC.mangaResumeChapter, request),
+    cancelChapter: (sourceId: string, mangaId: string, chapterId: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.mangaCancelChapter, sourceId, mangaId, chapterId),
+    downloadedChapters: (sourceId?: string, mangaId?: string): Promise<DownloadedChapter[]> =>
+      ipcRenderer.invoke(IPC.mangaDownloadedChapters, sourceId, mangaId),
+    activeChapterDownloads: (): Promise<ActiveChapterDownload[]> => ipcRenderer.invoke(IPC.mangaActiveChapterDownloads),
+    removeChapter: (sourceId: string, mangaId: string, chapterId: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.mangaRemoveChapter, sourceId, mangaId, chapterId),
   },
   downloads: {
     start: (request: DownloadRequest): Promise<void> => ipcRenderer.invoke(IPC.downloadsStart, request),

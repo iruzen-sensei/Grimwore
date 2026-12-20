@@ -85,6 +85,21 @@ export const IPC = {
   downloadsCancel: "downloads:cancel",
   downloadsList: "downloads:list",
   downloadsActive: "downloads:active",
+  // Manga chapter downloads - their own handles (not downloads:*), because their arguments and
+  // progress shape differ (a chapter is identified by mangaId + chapterId, no groupId).
+  mangaChapters: "manga:chapters",
+  mangaPages: "manga:pages",
+  mangaProgress: "manga:progress",
+  mangaSaveProgress: "manga:saveProgress",
+  mangaSetChapterRead: "manga:setChapterRead",
+  mangaContinueReading: "manga:continueReading",
+  mangaDownloadChapter: "manga:downloadChapter",
+  mangaPauseChapter: "manga:pauseChapter",
+  mangaResumeChapter: "manga:resumeChapter",
+  mangaCancelChapter: "manga:cancelChapter",
+  mangaDownloadedChapters: "manga:downloadedChapters",
+  mangaActiveChapterDownloads: "manga:activeChapterDownloads",
+  mangaRemoveChapter: "manga:removeChapter",
   downloadsRemove: "downloads:remove",
   downloadsGetForEpisode: "downloads:getForEpisode",
   // Pushed main -> renderer (not a request/response handle) - the only channel in the app that

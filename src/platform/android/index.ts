@@ -122,6 +122,21 @@ export async function createAndroidPlatform(version: string): Promise<{ platform
       },
       // The calls ExtensionRuntime makes of a source, answered by HibikiApkPlugin.
       call: async (sourceId, method, args) => {
+        // Mihon manga extensions ("apkm:") answer through their own plugin methods; Aniyomi
+        // anime ones ("apk:") through the ones below. The runtime picks one vocabulary for both.
+        if (sourceId.startsWith("apkm:")) {
+          switch (method) {
+            case "search": return (await HibikiApk.searchManga({ sourceId, request: args[0] ?? {} })).items;
+            case "latest": return (await HibikiApk.latestManga({ sourceId, limit: Number(args[0] ?? 24) })).items;
+            case "getById": return HibikiApk.getMangaById({ sourceId, id: String(args[0]) });
+            case "getChapterList": return (await HibikiApk.chapterList({ sourceId, titleId: String(args[0]) })).items;
+            case "getPageList": return (await HibikiApk.pageList({ sourceId, titleId: String(args[0]), chapterId: String(args[1]) })).items;
+            case "getSettings": return HibikiApk.filterMangaCatalog({ sourceId });
+            case "readSettings": return HibikiApk.readMangaSettings({ sourceId });
+            case "writeSetting": return HibikiApk.writeMangaSetting({ sourceId, key: String(args[0]), value: args[1] == null ? null : String(args[1]) });
+            default: throw new Error(`Manga sources do not support ${method}()`);
+          }
+        }
         switch (method) {
           case "search": return (await HibikiApk.search({ sourceId, request: args[0] ?? {} })).items;
           case "latest": return (await HibikiApk.latest({ sourceId, limit: Number(args[0] ?? 24) })).items;

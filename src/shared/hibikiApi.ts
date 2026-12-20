@@ -21,12 +21,17 @@ import type {
   SyncPairMode,
   SyncDevice,
   ActiveDownload,
+  ActiveChapterDownload,
+  ChapterDownloadRequest,
+  DownloadedChapter,
   DownloadProgress,
   DownloadRequest,
   InstalledVersions,
   RatingSyncResult,
   LibraryEntry,
   MarketplaceExtension,
+  MangaChapter,
+  MangaPage,
   PlaybackGroup,
   PlayerLink,
   PlayerLinkPreference,
@@ -44,6 +49,7 @@ import type {
   SourceLibraryEntry,
   SourceReview,
   TitleExtras,
+  ReadProgress,
   TrackerAccount,
   TrackerId,
   TrackerImportProgress,
@@ -359,6 +365,26 @@ export interface HibikiApi {
     list(): Promise<XpEvent[]>;
     record(kind: string, xp: number, createdAt: number): Promise<void>;
     clear(): Promise<void>;
+  };
+  manga: {
+    /** A title's chapters, oldest first; cached for offline when the source answers. */
+    chapters(sourceId: string, mangaId: string): Promise<MangaChapter[]>;
+    /** A chapter's pages in reading order: its download's files when it has them, else the
+     * source's page list (urls already proxied with the source's headers). */
+    pages(sourceId: string, mangaId: string, chapterId: string): Promise<MangaPage[]>;
+    progress(sourceId: string, mangaId: string): Promise<ReadProgress[]>;
+    saveProgress(sourceId: string, mangaId: string, chapterId: string, page: number, pages: number, read: boolean): Promise<void>;
+    setChapterRead(sourceId: string, mangaId: string, chapterId: string, read: boolean, pages?: number): Promise<void>;
+    /** The chapter each title being read is in the middle of, newest first. */
+    continueReading(limit?: number): Promise<ReadProgress[]>;
+    downloadChapter(request: ChapterDownloadRequest): Promise<void>;
+    pauseChapter(sourceId: string, mangaId: string, chapterId: string): Promise<void>;
+    resumeChapter(request: ChapterDownloadRequest): Promise<void>;
+    cancelChapter(sourceId: string, mangaId: string, chapterId: string): Promise<void>;
+    downloadedChapters(sourceId?: string, mangaId?: string): Promise<DownloadedChapter[]>;
+    /** What is queued or running now, in the order it was asked for. */
+    activeChapterDownloads(): Promise<ActiveChapterDownload[]>;
+    removeChapter(sourceId: string, mangaId: string, chapterId: string): Promise<void>;
   };
   downloads: {
     start(request: DownloadRequest): Promise<void>;

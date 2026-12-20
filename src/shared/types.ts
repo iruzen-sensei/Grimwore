@@ -252,6 +252,92 @@ export interface DownloadedEpisodeFile {
   parts: DownloadedParts;
 }
 
+// --- Manga ------------------------------------------------------------------------------------------
+// The reading counterpart of the episode model: a manga title is an AnimeTitle with MANGA-capable
+// source (the poster/name/description fields are the same), a chapter replaces an episode, and
+// pages replace the stream list.
+
+/** One chapter of a manga, as the source lists it. `number` is the source's own chapter number
+ * (string: "5", "5.5", "5a"), `title` its display name; the two often carry the same text. */
+export interface MangaChapter {
+  id: string;
+  number: string;
+  title: string;
+  scanlator?: string | null;
+  dateUploadedMs?: number | null;
+}
+
+/** One page of a chapter, in reading order; `url` is a full URL (the APK host proxies it with
+ * the source's own headers - the page loads it like any image). */
+export interface MangaPage {
+  index: number;
+  url: string;
+}
+
+/** Where reading stands: the last page shown and whether the chapter is finished. Written as
+ * the reader scrolls or turns pages; read by the title page (continue button, read markers)
+ * and the home page (continue-reading row), like watch progress for episodes. */
+export interface ReadProgress {
+  sourceId: string;
+  mangaId: string;
+  chapterId: string;
+  page: number;
+  pages: number;
+  read: boolean;
+  updatedAt: number;
+}
+
+/** A finished manga chapter download, as the downloads screen lists it. The images live as a
+ * folder of numbered files next to the episode videos (see core/api/downloads.ts). */
+export interface DownloadedChapter {
+  sourceId: string;
+  mangaId: string;
+  chapterId: string;
+  chapterNumber: string;
+  chapterTitle: string;
+  pageCount: number;
+  fileSizeBytes: number;
+  downloadedAt: number;
+  mangaTitle: string;
+  mangaPosterUrl: string | null;
+}
+
+/** What the renderer asks to download: the chapter and what it takes to name its folder and
+ * list it (the label mirrors DownloadRequest's episode fields). */
+export interface ChapterDownloadRequest {
+  sourceId: string;
+  mangaId: string;
+  chapterId: string;
+  chapterNumber: string;
+  chapterTitle: string;
+  mangaTitle: string;
+}
+
+/** A manga chapter download under way, as the downloads panel lists it. */
+export interface ActiveChapterDownload {
+  sourceId: string;
+  mangaId: string;
+  chapterId: string;
+  chapterNumber: string;
+  chapterTitle: string;
+  mangaTitle: string;
+  status: "queued" | "downloading" | "paused";
+  percent: number;
+}
+
+/** Chapter download progress events; `pagesDone`/`pagesTotal` give the real ratio while
+ * running (each page is one fetch), so the panel can show "12/48" beside the bar. */
+export interface ChapterDownloadProgress {
+  sourceId: string;
+  mangaId: string;
+  chapterId: string;
+  status: "queued" | "downloading" | "paused" | "done" | "error" | "cancelled";
+  percent: number;
+  pagesDone?: number;
+  pagesTotal?: number;
+  error?: string | null;
+}
+
 // A finished download, as listed on the "Downloaded episodes" screen - `animeTitle`/`animePosterUrl`
 // come along from cachedAnime (see main/offlineCache.ts) so that screen doesn't need a live,
 // per-title round trip to the source just to render a poster grid of stuff already on disk.
@@ -300,6 +386,9 @@ export interface DownloadProgress extends DownloadKey {
 export type SourceCapability =
   | "LATEST_RELEASES"
   | "PLAYBACK"
+  // The source serves manga (Mihon-style): its listings are read in a reader, not played. A
+  // source has either this or PLAYBACK, never both.
+  | "MANGA"
   | "RELATED_TITLES"
   | "SIMILAR_TITLES"
   // What a source can do once someone is signed in to it. Each one gates a piece of UI, so a
@@ -439,6 +528,9 @@ export interface SourceInfo {
   lang?: string | null;
   /** Whether this installed source is marked 18+ by its manifest. */
   isNsfw: boolean;
+  /** Which media the source serves: anime (watched) or manga (read). Derived from the
+   * capabilities, so nothing has to set it separately. */
+  kind?: "anime" | "manga";
   capabilities: SourceCapability[];
   runtime?: "NODE" | "BROWSER";
   /** Empty for every source that does not declare any - which is all of them until one does. */

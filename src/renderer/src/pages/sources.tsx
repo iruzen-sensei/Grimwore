@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BookOpen,
   Search,
   RefreshCw,
   Filter,
@@ -45,6 +46,7 @@ type Tab = "extensions" | "repositories";
 const CAPABILITY_ICONS: Record<SourceCapability, typeof Sparkles> = {
   LATEST_RELEASES: Sparkles,
   PLAYBACK: Play,
+  MANGA: BookOpen,
   RELATED_TITLES: Layers,
   SIMILAR_TITLES: Shuffle,
   ACCOUNT: UserRound,
@@ -65,6 +67,7 @@ const CAPABILITY_ICONS: Record<SourceCapability, typeof Sparkles> = {
  */
 const CAPABILITY_PRIORITY: SourceCapability[] = [
   "PLAYBACK",
+  "MANGA",
   "ACCOUNT",
   "LATEST_RELEASES",
   "LIBRARY_SYNC",
@@ -81,6 +84,7 @@ const UPDATE_ALL_CONCURRENCY = 3;
 const CAPABILITY_LABEL_KEYS: Record<SourceCapability, string> = {
   LATEST_RELEASES: "sources.capability.latest",
   PLAYBACK: "sources.capability.playback",
+  MANGA: "sources.capability.manga",
   RELATED_TITLES: "sources.capability.related",
   SIMILAR_TITLES: "sources.capability.similar",
   ACCOUNT: "sources.capability.account",

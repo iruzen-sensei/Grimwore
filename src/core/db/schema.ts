@@ -152,6 +152,55 @@ export const cachedPlaybackGroups = sqliteTable(
   (t) => [primaryKey({ columns: [t.sourceId, t.animeId] })],
 );
 
+// Where reading stands in each manga chapter: the last page shown and whether it is finished.
+// The reading counterpart of watchProgress (episodes), one row per chapter ever opened - the
+// title page's read markers and continue button, and the home page's continue-reading row, read
+// it the way they read that table.
+export const readProgress = sqliteTable(
+  "read_progress",
+  {
+    sourceId: text("source_id").notNull(),
+    mangaId: text("manga_id").notNull(),
+    chapterId: text("chapter_id").notNull(),
+    page: integer("page").notNull(),
+    pages: integer("pages").notNull(),
+    read: integer("read", { mode: "boolean" }).notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sourceId, t.mangaId, t.chapterId] })],
+);
+
+// A downloaded manga chapter: its pages saved as numbered files under a directory of its own (see
+// core/api/mangaDownloads). The counterpart of downloadedEpisodes; cachedAnime serves the title's
+// own details offline the same way (the manga rows reuse it - a manga "anime" id is just a title id).
+export const downloadedChapters = sqliteTable(
+  "downloaded_chapters",
+  {
+    sourceId: text("source_id").notNull(),
+    mangaId: text("manga_id").notNull(),
+    chapterId: text("chapter_id").notNull(),
+    chapterNumber: text("chapter_number").notNull(),
+    chapterTitle: text("chapter_title").notNull(),
+    pageCount: integer("page_count").notNull(),
+    fileSizeBytes: integer("file_size_bytes").notNull(),
+    downloadedAt: integer("downloaded_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sourceId, t.mangaId, t.chapterId] })],
+);
+
+// Same idea as cachedPlaybackGroups, but for a manga's chapter list - the title page's chapter
+// grid needs this to render offline too.
+export const cachedChapters = sqliteTable(
+  "cached_chapters",
+  {
+    sourceId: text("source_id").notNull(),
+    mangaId: text("manga_id").notNull(),
+    chaptersJson: text("chapters_json").notNull(),
+    cachedAt: integer("cached_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sourceId, t.mangaId] })],
+);
+
 // What the user rated a title, on the source's own scale (YummyAnime and every other site here
 // rate out of 10).
 //

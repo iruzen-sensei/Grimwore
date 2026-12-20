@@ -140,6 +140,7 @@ export async function installAndroidHibiki(): Promise<void> {
       onChanged: (callback) => events.on(IPC.trackingChanged, () => callback()),
       onImportProgress: (callback) => events.on(IPC.trackingImportProgress, (progress) => callback(progress as TrackerImportProgress)),
     },
+    manga: core.manga,
     downloads: {
       ...core.downloads,
       onProgress: (callback) => events.on(IPC.downloadsProgress, (progress) => callback(progress as DownloadProgress)),

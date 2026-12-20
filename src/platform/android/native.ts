@@ -160,6 +160,15 @@ export interface HibikiApkPlugin {
   filterCatalog(options: { sourceId: string }): Promise<unknown>;
   readSettings(options: { sourceId: string }): Promise<Record<string, string>>;
   writeSetting(options: { sourceId: string; key: string; value: string | null }): Promise<void>;
+  // The manga twins of the calls above, for a Mihon extension's sources ("apkm:" ids).
+  searchManga(options: { sourceId: string; request: unknown }): Promise<{ items: unknown[] }>;
+  latestManga(options: { sourceId: string; limit: number }): Promise<{ items: unknown[] }>;
+  getMangaById(options: { sourceId: string; id: string }): Promise<unknown>;
+  chapterList(options: { sourceId: string; titleId: string }): Promise<{ items: unknown[] }>;
+  pageList(options: { sourceId: string; titleId: string; chapterId: string }): Promise<{ items: unknown[] }>;
+  filterMangaCatalog(options: { sourceId: string }): Promise<unknown>;
+  readMangaSettings(options: { sourceId: string }): Promise<Record<string, string>>;
+  writeMangaSetting(options: { sourceId: string; key: string; value: string | null }): Promise<void>;
 }
 
 /** Device sync's transport (android/.../HibikiSyncPlugin.java). */

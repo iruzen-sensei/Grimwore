@@ -7,6 +7,11 @@ export type ExtensionMethod =
   | "getTitleExtras"
   | "getPlaybackGroups"
   | "getPlayerLinks"
+  // Manga sources (Mihon extensions): the reading counterpart of the playback pair above - the
+  // chapter list replaces the episode groups, the page list the stream links. APK-only for now;
+  // a JS source that serves manga answers the same calls.
+  | "getChapterList"
+  | "getPageList"
   | "getSettings"
   | "resolve"
   | "browserScript"

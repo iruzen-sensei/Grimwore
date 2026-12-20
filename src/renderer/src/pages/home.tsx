@@ -5,6 +5,7 @@ import { PullToRefresh } from "@/components/PullToRefresh";
 import { useTranslation } from "react-i18next";
 import { Play, Radio, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
+import { titleRoute } from "@/lib/titleRoute";
 import { AnimeCard, PosterGrid, PosterGridSkeleton, PosterRow, PosterRowSkeleton, animeTitle } from "@/components/AnimeCard";
 import { ContinueWatchingFrameRow } from "@/components/ContinueWatchingRow";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -160,6 +161,27 @@ export function CatalogPage() {
   // What was watched on this source, turned into what to watch next on it (core/recommendations).
   // Only asked once there is history; the backend reuses its answer until the history changes.
   const { hasHistory, slots: continueSlots } = useContinueWatching();
+  // Manga in progress: one entry per title (its newest chapter row). Titles come from the same
+  // offline cache the continue-watching row reads (a manga is a cachedAnime row like any anime),
+  // so no live source is needed to draw the row.
+  const continueReadingQuery = useQuery({ queryKey: ["mangaContinueReading"], queryFn: () => hibiki.manga.continueReading(12), staleTime: 30_000 });
+  const readingRows = continueReadingQuery.data ?? [];
+  const readingTitles = useQuery({
+    queryKey: ["mangaContinueReadingTitles", readingRows.map((row) => `${row.sourceId}:${row.mangaId}`).join("|")],
+    enabled: readingRows.length > 0,
+    queryFn: () => hibiki.sources.cachedTitles(readingRows.map((row) => ({ sourceId: row.sourceId, animeId: row.mangaId }))),
+    staleTime: 5 * 60_000,
+  });
+  const continueReading = useMemo(
+    () =>
+      readingRows
+        .map((progress) => {
+          const title = readingTitles.data?.[`${progress.sourceId}:${progress.mangaId}`]?.title ?? null;
+          return title ? { title, progress } : null;
+        })
+        .filter((entry): entry is { title: AnimeTitle; progress: (typeof readingRows)[number] } => entry !== null),
+    [readingRows, readingTitles.data],
+  );
   // The row drops titles it could not resolve (no source here, no cached card); with none left its
   // heading alone would sit over nothing.
   const hasContinueCards = continueSlots.some((slot) => slot.anime !== null);
@@ -223,6 +245,21 @@ export function CatalogPage() {
         {!isNew && hasContinueCards && <Section title={t("catalog.continueWatching")} action={t("catalog.viewHistory")} to="/history">
           <ContinueWatchingFrameRow sourceById={sourceById} />
         </Section>}
+        {/* The manga counterpart of the row above: the last chapter read of each manga in progress.
+            Titles come from the offline cache (a manga is cachedAnime like any anime), so the row
+            renders instantly and survives the source being unreachable. */}
+        {continueReading.length > 0 && <Section title={t("manga.continueReading")}>
+          {/* The card's own hover progress bar (the same one the continue-watching pool uses)
+              shows where the chapter stands; the read chapters' fraction of the title would be a
+              less useful line here, so it is the current chapter's own progress. */}
+          <HomeTitles>{continueReading.map(({ title, progress }) => (
+            <AnimeCard
+              key={`${progress.sourceId}:${progress.mangaId}`}
+              anime={title}
+              progress={progress.read ? 100 : progress.pages > 0 ? (progress.page / progress.pages) * 100 : undefined}
+            />
+          ))}</HomeTitles>
+        </Section>}
         {continuations.length > 0 && <Section title={t("catalog.continuations")}>
           <HomeTitles>{continuations.map(({ anime }) => <AnimeCard key={anime.id} anime={anime} />)}</HomeTitles>
         </Section>}
@@ -262,7 +299,7 @@ function toHeroSlide(anime: AnimeTitle, openLabel: string, sourceIconUrl?: strin
     genres: anime.genres,
     rating: anime.ratings?.[0] ? { value: anime.ratings[0].value, source: anime.ratings[0].source } : null,
     action: (
-      <Link to="/anime/$sourceId/$animeId" params={{ sourceId: anime.sourceId, animeId: anime.id }} className={HERO_ACTION_CLASS}>
+      <Link to={titleRoute(anime).to} params={titleRoute(anime).params} className={HERO_ACTION_CLASS}>
         <Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />
         {openLabel}
       </Link>

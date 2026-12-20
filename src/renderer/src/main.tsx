@@ -59,6 +59,13 @@ if (startupWatchRoute) {
   window.history.replaceState(window.history.state, "", `#/anime/${startupWatchRoute[1]}/${startupWatchRoute[2]}`);
 }
 
+// Same for the reader: a deep link or a restored tab that would open straight into it lands on
+// the manga's own page instead, one tap away from the same chapter.
+const startupReadRoute = window.location.hash.match(/^#\/read\/([^/?#]+)\/([^/?#]+)\//);
+if (startupReadRoute) {
+  window.history.replaceState(window.history.state, "", `#/manga/${startupReadRoute[1]}/${startupReadRoute[2]}`);
+}
+
 const router = createRouter({ routeTree, scrollRestoration: true, history: createHashHistory(), defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {

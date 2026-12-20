@@ -4,6 +4,7 @@
 import type { HibikiApi } from "@shared/hibikiApi";
 import type { ExtensionRuntime } from "../extensions/runtime";
 import { createDownloadsApi } from "./downloads";
+import { createMangaApi } from "./manga";
 import { createExtensionsApi } from "./extensions";
 import { createLibraryApi } from "./library";
 import { createProfileApi } from "./profile";
@@ -17,6 +18,7 @@ import { checkDue, getBell, setBell } from "../newEpisodes/checker";
 export interface CoreApi extends Pick<HibikiApi, "ratings" | "library" | "progress" | "xp" | "profile"> {
   sources: Omit<HibikiApi["sources"], "onChanged">;
   downloads: Omit<HibikiApi["downloads"], "onProgress">;
+  manga: HibikiApi["manga"];
   tracking: TrackingApi;
   newEpisodes: NonNullable<HibikiApi["newEpisodes"]>;
 }
@@ -36,6 +38,7 @@ export function createCoreApi(runtime: ExtensionRuntime): CoreApi {
     xp: createXpApi(),
     profile: createProfileApi(),
     downloads: createDownloadsApi(runtime),
+    manga: createMangaApi(runtime),
     tracking: createTrackingApi(runtime),
     newEpisodes: { checkDue: () => checkDue(runtime), getBell, setBell },
   };
