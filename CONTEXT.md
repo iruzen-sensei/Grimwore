@@ -307,3 +307,17 @@ yuzono/manga-repo (Mihon manga APK), yuzono/cursed-manga-repo (Komikku format).
 - DownloadProgress.speedBytesPerSecond: 5s rolling window (speedOf() in downloads.ts), fed by
   appendPiece byteLength (HLS + MP4 chunks) and singleConnection's onProgress delta; shown via
   formatSpeed() (src/renderer/src/lib/formatSpeed.ts) beside the percent in the downloads panel.
+
+## keiyoushi repository fix + AGENT-STATE memory (05449d3, 2026-12-20)
+
+Why "Add repository" failed for keiyoushi: guides hand out `.../extensions/repo/index.min.json`
+(keiyoushi publishes none - only `index.json`), and a 404ing direct raw URL was a hard fail; their
+README's `index.pb` (protobuf) fetched but could not parse. Fixes: `rawIndexSiblings()` gives a
+raw index URL its sibling spellings; `resolveRepositoryUrl()` tries every candidate; `repositoryKey()`
+folds the .pb/.min.json/.json spellings into one identity; `github.com/o/r/raw/<ref>/<path>` is
+recognized. keiyoushi (1733 manga extensions, Komikku format) is preinstalled with its own seeding
+marker `apk-keiyoushi-repository-seeded`, so installs that already seeded the yuzono batch get it.
+
+AGENT-STATE.md is the durable session memory (goals, progress table, processes, upstream-merge
+playbook with the fork's crown jewels listed). Read it first every session; update it every session.
+Upstream akkirrai1337/hibiki is wired as remote `upstream` (latest seen: 040b2bcf, unmerged).
