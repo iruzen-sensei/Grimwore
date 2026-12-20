@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 import { sourceRepositories } from "../db/schema";
 import { applyMigrations, type MigrationJournal } from "../db/migrate";
-import { DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, repositoryIndexCandidates, repositoryKey } from "../marketplace";
+import { DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, repositoryIndexCandidates, repositoryKey } from "../marketplace";
 import { getPlatform, installPlatform } from "../platform";
 import type { Platform } from "../../platform/types";
 import { createRepositoriesApi } from "./repositories";
@@ -48,14 +48,25 @@ async function install(options: { apk: boolean; markers?: string[]; repositories
 }
 
 describe("preinstalled repositories", () => {
-  it("start a fresh install with hibiki-sources, then the APK repository where APK sources run", async () => {
-    expect(await (await install({ apk: true })).list()).toEqual([DEFAULT_REPOSITORY_URL, DEFAULT_APK_REPOSITORY_URL]);
+  it("start a fresh install with hibiki-sources, then the APK repositories where APK sources run", async () => {
+    // The manga repositories (Mihon's index and the cursed Komikku one) join the anime APK
+    // repository: the reader ships on both platforms, so it starts with sources to browse.
+    expect(await (await install({ apk: true })).list()).toEqual([
+      DEFAULT_REPOSITORY_URL,
+      DEFAULT_APK_REPOSITORY_URL,
+      DEFAULT_APK_MANGA_REPOSITORY_URL,
+      DEFAULT_APK_CURSED_REPOSITORY_URL,
+    ]);
     expect(await (await install({ apk: false })).list()).toEqual([DEFAULT_REPOSITORY_URL]);
   });
 
-  it("add hibiki-sources on a phone that only ever got the APK repository", async () => {
-    const repositories = await install({ apk: true, markers: ["apk-repository-seeded"], repositories: [DEFAULT_APK_REPOSITORY_URL] });
-    expect(await repositories.list()).toEqual([DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL]);
+  it("add hibiki-sources on a phone that only ever got the APK repositories", async () => {
+    const repositories = await install({
+      apk: true,
+      markers: ["apk-repository-seeded", "apk-manga-repositories-seeded"],
+      repositories: [DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL],
+    });
+    expect(await repositories.list()).toEqual([DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_REPOSITORY_URL]);
   });
 
   it("stay removed once removed", async () => {

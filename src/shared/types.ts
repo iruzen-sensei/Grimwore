@@ -378,6 +378,8 @@ export interface ActiveDownload extends DownloadKey {
   playerName: string | null;
   status: "queued" | "downloading" | "paused";
   percent: number;
+  /** The latest speed readout while downloading; absent once paused (the number is stale then). */
+  speedBytesPerSecond?: number;
 }
 
 export interface DownloadProgress extends DownloadKey {
@@ -385,6 +387,10 @@ export interface DownloadProgress extends DownloadKey {
   percent?: number;
   filePath?: string;
   message?: string;
+  /** Bytes per second, measured over the last few progress ticks - shown beside the percent so
+   * "slow" is a number the user can compare a change against, not a feeling. Absent on the
+   * first tick (nothing measured yet) and on the non-downloading statuses. */
+  speedBytesPerSecond?: number;
 }
 
 export type SourceCapability =

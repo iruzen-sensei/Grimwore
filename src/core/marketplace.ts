@@ -46,6 +46,12 @@ async function getText(url: string, label: string): Promise<string> {
 /** The Aniyomi APK repository the Android build starts with, beside DEFAULT_REPOSITORY_URL. */
 export const DEFAULT_APK_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.min.json";
 
+/** Yūzōnō's manga repository (Mihon-format index) and their cursed-manga one (Komikku format):
+ * together they carry the manga extensions the reader can use, preinstalled the same way the
+ * anime repository is. The cursed one's index lives beside APKs released on GitHub Releases. */
+export const DEFAULT_APK_MANGA_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/manga-repo/repo/index.min.json";
+export const DEFAULT_APK_CURSED_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/cursed-manga-repo/repo/index.json";
+
 interface AniyomiIndexEntry {
   name: string;
   pkg: string;
@@ -54,6 +60,23 @@ interface AniyomiIndexEntry {
   version?: string;
   nsfw?: number;
   sources?: Array<{ name: string; lang?: string; id: string; baseUrl?: string }>;
+}
+
+/** A Komikku repository's index (yuzono's cursed-manga-repo uses this shape): everything about an
+ * extension lives under extensionList, with APK and icon as full URLs rather than paths beside
+ * the index. One index speaks either this or the Aniyomi/Mihon shape, never both. */
+interface KomikkuIndex {
+  extensionList?: { extensions?: KomikkuExtension[] } | KomikkuExtension[];
+}
+
+interface KomikkuExtension {
+  name: string;
+  packageName: string;
+  versionName?: string;
+  /** "CONTENT_WARNING_NSFW" is the only value seen in the wild. */
+  contentWarning?: string;
+  resources?: { apkUrl?: string; iconUrl?: string };
+  sources?: Array<{ name: string; language?: string; id?: string; homeUrl?: string }>;
 }
 
 export async function fetchRepositoryIndex(url: string): Promise<MarketplaceExtension[]> {
@@ -66,7 +89,10 @@ export async function fetchRepositoryIndex(url: string): Promise<MarketplaceExte
   }
   // An Aniyomi/Mihon-style repository: an array of APK entries (index.min.json beside apk/ and icon/).
   if (Array.isArray(parsed)) return apkIndexEntries(url, parsed as AniyomiIndexEntry[]);
-  return (parsed as { extensions?: MarketplaceExtension[] }).extensions ?? [];
+  const asObject = parsed as { extensions?: MarketplaceExtension[] } & KomikkuIndex;
+  // A Komikku-style repository: extensionList.extensions with full APK URLs.
+  if (asObject.extensionList) return komikkuIndexEntries(asObject);
+  return asObject.extensions ?? [];
 }
 
 /**
@@ -96,12 +122,56 @@ function apkIndexEntries(indexUrl: string, entries: AniyomiIndexEntry[]): Market
         website: source.baseUrl ?? null,
         iconUrl: resolve(`icon/${entry.pkg}.png`),
         lang: variants.length > 1 ? "all" : source.lang ?? entry.lang ?? "all",
-        capabilities: ["PLAYBACK"],
+        // What the package is: an Aniyomi extension plays video, a Mihon/Tachiyomi one reads
+        // manga. The package name says which (".animeextension." is Aniyomi's namespace), and the
+        // installed source's own info confirms it once installed - this is only the marketplace
+        // card's promise of what will appear in which group.
+        capabilities: isAnimeApkPackage(entry.pkg) ? ["PLAYBACK"] : ["MANGA"],
         resolverDependencies: [],
         isNsfw: entry.nsfw === 1,
         type: "source",
         manifestUrl: resolve(`apk/${entry.apk}`),
         apkPackage: entry.pkg,
+      };
+    });
+  });
+}
+
+/** True for Aniyomi (anime) extension packages: their own namespace, "tachiyomi.animeextension". */
+export function isAnimeApkPackage(pkg: string): boolean {
+  return /\.animeextension\./.test(pkg);
+}
+
+/** A Komikku repository's entries in the marketplace's shape - same fields as the Aniyomi form,
+ * different names (packageName, resources.apkUrl, contentWarning), plus full URLs already. */
+function komikkuIndexEntries(index: KomikkuIndex): MarketplaceExtension[] {
+  if (!getPlatform().apkSources) throw new Error("APK repositories (Aniyomi extensions) are not available in this build");
+  const listed = Array.isArray(index.extensionList) ? index.extensionList : index.extensionList?.extensions ?? [];
+  return listed.flatMap((entry) => {
+    const apk = entry.resources?.apkUrl;
+    if (!entry.packageName || !apk) return [];
+    const sources = entry.sources ?? [];
+    const byName = new Map<string, typeof sources>();
+    for (const source of sources) byName.set(source.name, [...(byName.get(source.name) ?? []), source]);
+    const variants = [...byName.values()];
+    // A package with no listed sources still installs - one card for the extension itself.
+    if (variants.length === 0) variants.push([]);
+    const distinctNames = byName.size;
+    return variants.map((listedSources): MarketplaceExtension => {
+      const source = listedSources.find((v) => v.language === "all") ?? listedSources.find((v) => v.language === "en") ?? listedSources[0];
+      return {
+        id: `apk:${source?.id ?? entry.packageName}`,
+        name: distinctNames > 1 && source ? source.name : entry.name,
+        version: entry.versionName ?? "0",
+        website: source?.homeUrl ?? null,
+        iconUrl: entry.resources?.iconUrl ?? null,
+        lang: listedSources.length > 1 ? "all" : source?.language ?? "all",
+        capabilities: isAnimeApkPackage(entry.packageName) ? ["PLAYBACK"] : ["MANGA"],
+        resolverDependencies: [],
+        isNsfw: entry.contentWarning === "CONTENT_WARNING_NSFW",
+        type: "source",
+        manifestUrl: apk,
+        apkPackage: entry.packageName,
       };
     });
   });

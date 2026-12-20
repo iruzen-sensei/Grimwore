@@ -77,12 +77,33 @@ interface DownloadState {
   // keeps showing where it actually left off instead of resetting to 0 until the next real
   // progress tick arrives after resuming.
   lastPercent: number;
+  // Speed measurement: total bytes that landed (video, audio, chunks - everything onProgress
+  // counted), and a rolling window of (time, bytes) samples to average over. Cumulative bytes
+  // drive the window; a resumed download keeps its window empty, so its first speed reading is
+  // measured afresh, not averaged against a gap it was paused for.
+  speedBytes: number;
+  speedWindow: { at: number; bytes: number }[];
 }
 
 async function fetchText(url: string, headers: Record<string, string> | null | undefined, signal: AbortSignal): Promise<string> {
   const res = await getPlatform().http.request({ url, headers: headers ?? undefined, signal });
   if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);
   return res.body;
+}
+
+/** Records bytes that just landed and answers the smoothed bytes/second over the last ~5s of
+ * samples. Called on every progress tick; the window keeps up to eight samples, so a burst of
+ * ticks averages out rather than flashing a per-tick spike. */
+function speedOf(state: DownloadState, justLanded?: number): number | undefined {
+  if (justLanded !== undefined) state.speedBytes += justLanded;
+  const now = Date.now();
+  state.speedWindow.push({ at: now, bytes: state.speedBytes });
+  // Keep 5 seconds of history; a window shorter than a second has nothing to measure yet.
+  while (state.speedWindow.length > 1 && now - state.speedWindow[0].at > 5_000) state.speedWindow.shift();
+  const first = state.speedWindow[0];
+  const elapsed = (now - first.at) / 1000;
+  if (elapsed < 1) return undefined;
+  return Math.round((state.speedBytes - first.bytes) / elapsed);
 }
 type Headers = Record<string, string> | null | undefined;
 
@@ -203,7 +224,11 @@ async function prepareHlsTrack(kind: HlsTrack["kind"], url: string, headers: Hea
  *
  * Each segment is written only once it has fully arrived (`buffered`), so a pause in the middle of
  * one leaves the file ending exactly at the previous segment and resume appends it whole. */
-async function downloadHls(state: DownloadState, onProgress: (percent: number) => void): Promise<void> {
+/** The percent so far, plus the bytes that landed since the previous tick when the call site
+ * knows them (a stitched piece, a streamed chunk) - what the speed readout averages over. */
+type ProgressReporter = (percent: number, justLanded?: number) => void;
+
+async function downloadHls(state: DownloadState, onProgress: ProgressReporter): Promise<void> {
   const { link, controller } = state;
   if (!state.hlsTracks) {
     const base = state.outFile.replace(/\.[^./\\]+$/, "");
@@ -226,9 +251,9 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
   }
   const tracks = state.hlsTracks;
   const total = tracks.reduce((sum, track) => sum + track.segmentUris.length + (track.init ? 1 : 0), 0);
-  const reportProgress = () => {
+  const reportProgress = (justLanded?: number) => {
     const done = tracks.reduce((sum, track) => sum + track.nextIndex + (track.init?.done ? 1 : 0), 0);
-    onProgress(Math.round((done / total) * 100));
+    onProgress(Math.round((done / total) * 100), justLanded);
   };
 
   for (const track of tracks) {
@@ -289,6 +314,7 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
         else await appendSpool(track.filePath, spool);
         track.spans.push({ byteOffset: offset, byteLength, durationMs: track.segmentDurationMs[piece.index] ?? 0 });
         offset += byteLength;
+        state.speedBytes += byteLength;
       },
       onPiece: (index) => {
         track.nextIndex = index + 1;
@@ -359,7 +385,7 @@ async function downloadFilesAndSpools(state: { outFile: string; parts: Downloade
  * others' instead of queueing behind it. A server that stops honouring ranges partway (a chunk
  * answered 200 instead of 206) falls back to the single connection, which resumes from however
  * far the stitched chunks got - the download continues rather than failing. */
-async function downloadDirect(state: DownloadState, onProgress: (percent: number) => void): Promise<void> {
+async function downloadDirect(state: DownloadState, onProgress: ProgressReporter): Promise<void> {
   const { link, controller } = state;
   const baseHeaders = link.headers ?? {};
   /** The classic path: one connection, resuming by Range like the app always did. `resuming` is
@@ -370,6 +396,8 @@ async function downloadDirect(state: DownloadState, onProgress: (percent: number
     const resuming = state.bytesReceived > 0;
     const headers = { ...baseHeaders, ...(resuming ? { Range: `bytes=${state.bytesReceived}-` } : {}) };
     let rangeHonored = false;
+    // This invocation's received-so-far, for the speed readout's delta between ticks.
+    const counter = { lastReceived: 0 };
     let base = 0;
     await getPlatform().downloads.fetchToFile({
       url: link.url,
@@ -383,9 +411,11 @@ async function downloadDirect(state: DownloadState, onProgress: (percent: number
       },
       signal: controller.signal,
       onProgress: (received, contentLength) => {
+        const justLanded = received - counter.lastReceived;
+        counter.lastReceived = received;
         state.bytesReceived = base + received;
         const total = rangeHonored ? base + (contentLength ?? 0) : (contentLength ?? 0);
-        if (total > 0) onProgress(Math.round((state.bytesReceived / total) * 100));
+        if (total > 0) onProgress(Math.round((state.bytesReceived / total) * 100), justLanded > 0 ? justLanded : undefined);
       },
     });
   };
@@ -454,7 +484,7 @@ async function downloadDirect(state: DownloadState, onProgress: (percent: number
         if (piece.index === 0 && fresh) await files.rename(piece.path, state.outFile);
         else await appendSpool(state.outFile, piece.path);
         state.bytesReceived += byteLength;
-        onProgress(Math.round((state.bytesReceived / totalBytes!) * 100));
+        onProgress(Math.round((state.bytesReceived / totalBytes!) * 100), byteLength);
       },
     });
   } catch (error) {
@@ -578,9 +608,12 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
     logger.info("download", `${label}: ${resuming ? `resumed at ${state.lastPercent}%` : "started"} (${state.link.type}, ${state.link.quality ?? "?"}, ${state.link.playerName ?? "?"})`);
     try {
       send({ ...at, status: "downloading", percent: state.lastPercent });
-      const onProgress = (percent: number) => {
+      // justLanded, when given, is bytes that landed since the previous tick - counted into the
+      // speed window here so every path that knows its bytes (a stitched piece, a streamed
+      // chunk) feeds the readout, and the ones that don't simply report position alone.
+      const onProgress = (percent: number, justLanded?: number) => {
         state.lastPercent = percent;
-        send({ ...at, status: "downloading", percent });
+        send({ ...at, status: "downloading", percent, speedBytesPerSecond: speedOf(state, justLanded) });
       };
       if (state.link.type === "DIRECT_HLS") await downloadHls(state, onProgress);
       else await downloadDirect(state, onProgress);
@@ -639,7 +672,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
       const ext = link.type === "DIRECT_MP4" ? "mp4" : "ts";
       const outFile = files.join(animeDir, `${sanitizeFilename(request.episodeLabel)}.${ext}`);
 
-      const state: DownloadState = { request, runtime, link, outFile, controller: new AbortController(), cancelled: false, running: false, parts: {}, bytesReceived: 0, lastPercent: 0 };
+      const state: DownloadState = { request, runtime, link, outFile, controller: new AbortController(), cancelled: false, running: false, parts: {}, bytesReceived: 0, lastPercent: 0, speedBytes: 0, speedWindow: [] };
       downloads.set(downloadKeyId(request), state);
       await runDownload(state);
     } catch (err) {

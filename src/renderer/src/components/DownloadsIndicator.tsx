@@ -8,6 +8,7 @@ import { downloadKeyId } from "@shared/downloadKey";
 import type { ActiveDownload } from "@shared/types";
 import { hibiki } from "@/lib/hibiki";
 import { isMobile } from "@/lib/mobile";
+import { formatSpeed } from "@/lib/formatSpeed";
 import { cn } from "@/lib/cn";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PosterImage } from "@/components/PosterImage";
@@ -392,6 +393,9 @@ function EpisodeRow({ item }: { item: ActiveDownload }) {
             <span className={cn("flex shrink-0 items-center gap-1 text-[12px] tabular-nums", downloading ? "text-accent-text" : "text-muted")}>
               <StatusIcon className={cn("h-3 w-3", paused && "fill-current")} strokeWidth={paused ? 0 : 2.4} />
               {statusText}
+              {downloading && item.speedBytesPerSecond !== undefined && (
+                <span className="text-muted">· {formatSpeed(item.speedBytesPerSecond)}</span>
+              )}
             </span>
           </div>
           <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-text/[.08]">

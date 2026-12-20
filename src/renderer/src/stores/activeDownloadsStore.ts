@@ -68,7 +68,11 @@ export function startActiveDownloads(): void {
     if (status === "queued" || status === "downloading" || status === "paused") {
       if (!current) return refresh();
       useActiveDownloadsStore.setState({
-        items: items.map((item) => (item === current ? { ...item, status, percent: progress.percent ?? item.percent } : item)),
+        items: items.map((item) =>
+          item === current
+            ? { ...item, status, percent: progress.percent ?? item.percent, speedBytesPerSecond: status === "downloading" ? progress.speedBytesPerSecond ?? item.speedBytesPerSecond : undefined }
+            : item,
+        ),
       });
       return;
     }

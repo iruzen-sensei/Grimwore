@@ -3,7 +3,7 @@ import type { HibikiApi } from "@shared/hibikiApi";
 import type { RepositoryFetchResult } from "@shared/types";
 import { sourceRepositories } from "../db/schema";
 import { repositoryAlreadyAddedError } from "@shared/repositoryErrors";
-import { DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, fetchRepositoryResult, repositoryIndexCandidates, repositoryKey, resolveRepositoryUrl } from "../marketplace";
+import { DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, fetchRepositoryResult, repositoryIndexCandidates, repositoryKey, resolveRepositoryUrl } from "../marketplace";
 import { logger } from "../logger";
 import { getPlatform } from "../platform";
 
@@ -12,23 +12,34 @@ const getDb = () => getPlatform().db.get();
 // Where each one-time seeding is remembered, so removing a preinstalled repository sticks.
 const DEFAULT_REPOSITORY_SEEDED = "default-repository-seeded";
 const APK_REPOSITORY_SEEDED = "apk-repository-seeded";
+const APK_MANGA_REPOSITORIES_SEEDED = "apk-manga-repositories-seeded";
 
-/** Adds a preinstalled repository once per install. Each has its own marker: hibiki-sources used to
- * be added only to an empty list, which on Android never was one - the APK repository got there
- * first - so the app's own sources were missing there. */
-async function seedOnce(url: string, markerName: string): Promise<void> {
+/** Adds each preinstalled repository once, sharing one marker between them: a marker is only
+ * written after every seed of its group has run, so the group seeds together or not at all -
+ * one marker per repository would resurrect a manga repository the user removed whenever a
+ * later seed ran and rewrote it. */
+async function seedOnce(url: string, markerName: string): Promise<void>;
+async function seedOnce(urls: string[], markerName: string): Promise<void>;
+async function seedOnce(urlOrUrls: string | string[], markerName: string): Promise<void> {
+  const urls = Array.isArray(urlOrUrls) ? urlOrUrls : [urlOrUrls];
   const { files, paths } = getPlatform();
   const marker = files.join(paths.userData, markerName);
   if (await files.exists(marker)) return;
-  await getDb().insert(sourceRepositories).values({ url, addedAt: Date.now() }).onConflictDoNothing().run();
+  for (const url of urls) await getDb().insert(sourceRepositories).values({ url, addedAt: Date.now() }).onConflictDoNothing().run();
   await files.writeText(marker, "1");
 }
 
 async function listRepositoryUrls(): Promise<string[]> {
   // hibiki-sources first, so on a fresh install it heads the list (the first repository to list an
-  // id owns it); the Aniyomi APK repository only where APK sources run.
+  // id owns it); the APK repositories only where APK sources run.
   await seedOnce(DEFAULT_REPOSITORY_URL, DEFAULT_REPOSITORY_SEEDED);
-  if (getPlatform().apkSources) await seedOnce(DEFAULT_APK_REPOSITORY_URL, APK_REPOSITORY_SEEDED);
+  if (getPlatform().apkSources) {
+    await seedOnce(DEFAULT_APK_REPOSITORY_URL, APK_REPOSITORY_SEEDED);
+    // Manga alongside the anime one: the reader exists on both platforms, so a fresh install
+    // starts with manga sources to browse instead of an empty reader. Both share one marker, so
+    // a user who removes one manga repository is not asked again - and keeps the other.
+    await seedOnce([DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL], APK_MANGA_REPOSITORIES_SEEDED);
+  }
   const rows = await getDb().select().from(sourceRepositories).all();
   // One URL per repository: copies saved before add() compared addresses (another spelling of the
   // same index) go, the earliest-added one stays.
