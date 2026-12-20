@@ -292,3 +292,18 @@ with a read-merge-write fallback for test platforms. Spool cleanup lists the tar
 and matches `<base>.<n>.part`.
 Tests live in downloadParallel.test.ts (6), downloads.test.ts (5 new incl. both fallbacks),
 manga.test.ts (1 new; setup() now takes fetchToFile override and has a real stat/rename).
+
+## Manga repositories + Komikku indexes + speed readout (7c7b329, 2026-12-20)
+
+Preinstalled repositories now: hibiki-sources, yuzono/anime-repo (anime APK),
+yuzono/manga-repo (Mihon manga APK), yuzono/cursed-manga-repo (Komikku format).
+- The cursed repo's index is `{name, extensionList: {extensions: [...]}}` with
+  packageName/resources.apkUrl/contentWarning - parsed by komikkuIndexEntries() in
+  marketplace.ts. Aniyomi/Mihon array indexes still take the apkIndexEntries() path.
+- Capabilities come from the package namespace: `.animeextension.` => PLAYBACK, else MANGA
+  (isAnimeApkPackage). The installed source's Kotlin-side info() is the real authority.
+- seedOnce() now accepts a string[] sharing one marker - the two manga repos seed together;
+  the marker is only written after the whole group, so removal still sticks.
+- DownloadProgress.speedBytesPerSecond: 5s rolling window (speedOf() in downloads.ts), fed by
+  appendPiece byteLength (HLS + MP4 chunks) and singleConnection's onProgress delta; shown via
+  formatSpeed() (src/renderer/src/lib/formatSpeed.ts) beside the percent in the downloads panel.
