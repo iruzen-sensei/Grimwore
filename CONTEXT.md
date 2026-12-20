@@ -253,3 +253,21 @@ Known follow-ups (deliberately not done): reader zoom/pinch (img is object-conta
 library/history merge (library rows work - a manga is a title - but history entries don't record
 reading), chapter-update bell (newEpisodes is episodes-only), JS-source manga (dispatch cases
 exist; no JS source serves manga yet).
+
+
+## Windows build — DONE (9fb0670, 2026-12-20)
+
+The manga build ships for Windows too. New `.github/workflows/windows-installer.yml` mirrors the
+official release job (windows-latest because better-sqlite3 is native, npm ci, typecheck, tests,
+`apk-host: ./gradlew bundle -PbundleName=x64`, `npm run build -- --publish never`, NSIS artifact
+`hibiki-windows-setup.exe`). Compat verified before building: locateApkHost resolves the bundled
+Java on win32; the host compiles the Android tree's own ApkMangaSourceAdapter (so page images are
+proxied through ApkImageProxy on desktop exactly as on Android); the hibiki-download:// protocol
+handles Windows C:\ paths by design.
+
+Two fixes came out of it: (1) the download protocol now serves real MIME types for the images a
+downloaded manga chapter reads from disk (was video/mp2t for everything non-mp4/vtt); (2) the
+Windows run was the first compile of the apk-host since the manga layer and exposed a stray
+half-line in ExtensionStore.install's API check that broke the class parse (88 cascade errors) -
+removed; the host clean-compiles and its 82 JVM tests pass (JDK21 at /tmp/jdk21 via
+`JAVA_HOME=/tmp/jdk21 ./gradlew test` in apk-host/).
