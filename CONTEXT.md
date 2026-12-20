@@ -271,3 +271,24 @@ Windows run was the first compile of the apk-host since the manga layer and expo
 half-line in ExtensionStore.install's API check that broke the class parse (88 cascade errors) -
 removed; the host clean-compiles and its 82 JVM tests pass (JDK21 at /tmp/jdk21 via
 `JAVA_HOME=/tmp/jdk21 ./gradlew test` in apk-host/).
+
+## Download accelerator (d58a378, 2026-12-20)
+
+Settings > Network has a new "Connections per download" (1-8, default 4, all three locales).
+core/api/downloadParallel.ts is the engine: worker pool over N connections, each piece into its
+own spool `<target>.<index>.part`, one stitcher appending in order. Three users:
+- HLS episodes: segments in parallel; spans recorded in the stitcher; piece 0 renames into the
+  target, the rest appendSpool. Fresh runs clear stale spools first (a spool is only trusted
+  within a run).
+- Manga chapters: pages in parallel (each page IS its final file; appendPiece is bookkeeping).
+- DIRECT_MP4: HEAD probe (accept-ranges + content-length), remainder split into 8 MiB ranges
+  (max 64 chunks), fetched in parallel; any non-206 falls back to singleConnection which resumes
+  from the stitched progress. GOTCHA that cost an hour: singleConnection must read
+  state.bytesReceived at CALL time (capturing `resuming` at function entry made the fallback
+  fetch without a Range header and restart from byte 0 = corrupted resume).
+FilesPort gained optional appendFile (Electron: fs.appendFile + rm; Android: HibikiFilesPlugin
+appendFile, streamed 64 KiB copy). appendSpool() in downloadParallel.ts is the safe accessor
+with a read-merge-write fallback for test platforms. Spool cleanup lists the target's directory
+and matches `<base>.<n>.part`.
+Tests live in downloadParallel.test.ts (6), downloads.test.ts (5 new incl. both fallbacks),
+manga.test.ts (1 new; setup() now takes fetchToFile override and has a real stat/rename).
