@@ -52,6 +52,12 @@ export const DEFAULT_APK_REPOSITORY_URL = "https://raw.githubusercontent.com/yuz
 export const DEFAULT_APK_MANGA_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/manga-repo/repo/index.min.json";
 export const DEFAULT_APK_CURSED_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/cursed-manga-repo/repo/index.json";
 
+/** Keiyoushi's extensions repository - the largest manga catalogue (1700+ Mihon extensions, Komikku
+ * format). It is the one big repository that publishes no index.min.json: guides and Mihon's own
+ * add-repo sheet hand out the .../repo/index.min.json spelling, which 404s here (see
+ * rawIndexSiblings), and keiyoushi's README hands out an index.pb the app cannot read either. */
+export const DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json";
+
 interface AniyomiIndexEntry {
   name: string;
   pkg: string;
@@ -182,11 +188,24 @@ function komikkuIndexEntries(index: KomikkuIndex): MarketplaceExtension[] {
 const INDEX_PATHS = ["repository/index.json", "index.min.json", "index.json"];
 const DEFAULT_BRANCHES = ["main", "master", "repo"];
 
+/** The spellings of an index that live beside the one asked for: the .min.json twin, the bare
+ * .json, and the protobuf .pb Mihon's own add-repo sheet (and keiyoushi's README) hand out - the
+ * app reads only JSON, but the .pb address still identifies the repository, so it maps to the
+ * JSON indexes beside it. This is what makes a direct raw URL survive a repository that
+ * publishes one spelling and not another: keiyoushi, the one big repo with no index.min.json. */
+function rawIndexSiblings(url: URL): string[] {
+  const name = url.pathname.split("/").pop() ?? "";
+  if (name === "index.min.json") return [url.toString(), url.toString().replace(/index\.min\.json$/, "index.json")];
+  if (name === "index.pb") return [url.toString().replace(/index\.pb$/, "index.json"), url.toString().replace(/index\.pb$/, "index.min.json")];
+  return [url.toString()];
+}
+
 /**
  * The raw index URLs a typed repository address may stand for, most likely first. A direct index
- * URL is itself; a GitHub file page (github.com/o/r/blob/<ref>/path) is that file's raw copy; a
- * GitHub repository page (github.com/o/r, or a branch or folder of it) is each usual index location
- * on that branch, or on the usual branches. The scheme may be left out.
+ * URL is itself (plus its sibling spellings, for repositories that publish one and not another);
+ * a GitHub file page (github.com/o/r/blob/<ref>/path) is that file's raw copy; a GitHub
+ * repository page (github.com/o/r, or a branch or folder of it) is each usual index location on
+ * that branch, or on the usual branches. The scheme may be left out.
  */
 export function repositoryIndexCandidates(input: string): string[] {
   const text = /^[a-z][a-z\d+.-]*:\/\//i.test(input.trim()) ? input.trim() : `https://${input.trim()}`;
@@ -196,12 +215,17 @@ export function repositoryIndexCandidates(input: string): string[] {
   } catch {
     return [text];
   }
+  // A raw index address: itself plus its sibling spellings (a .min.json that 404s tries the bare
+  // .json beside it; a .pb Mihon hands out maps to the JSON indexes it sits beside).
+  if (url.hostname === "raw.githubusercontent.com") return rawIndexSiblings(url);
   if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return [url.toString()];
   const [owner, repository, kind, ref, ...rest] = url.pathname.split("/").filter(Boolean);
   if (!owner || !repository) return [url.toString()];
   const repo = repository.replace(/\.git$/, "");
   const raw = (branch: string, path: string) => `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
-  if ((kind === "blob" || kind === "raw") && ref && rest.length > 0) return [raw(ref, rest.join("/"))];
+  // A file on github.com - its blob page, or the raw download path keiyoushi's README hands out
+  // (github.com/o/r/raw/<ref>/<path>) - is that file's raw copy, plus the sibling spellings.
+  if ((kind === "blob" || kind === "raw") && ref && rest.length > 0) return rawIndexSiblings(new URL(raw(ref, rest.join("/"))));
   const branches = kind === "tree" && ref ? [ref] : DEFAULT_BRANCHES;
   const folder = kind === "tree" && rest.length > 0 ? `${rest.join("/")}/` : "";
   return branches.flatMap((branch) => INDEX_PATHS.map((path) => raw(branch, folder + path)));
@@ -225,6 +249,12 @@ export function repositoryKey(url: string): string {
   if (host === "raw.githubusercontent.com" && segments.length >= 2) {
     const [owner, repo, ...rest] = segments;
     const path = rest[0] === "refs" && rest[1] === "heads" ? rest.slice(2) : rest;
+    // The index's own spelling is part of the repository's identity for no purpose: the .pb,
+    // .min.json and plain .json forms of the one index are the same repository, whichever a
+    // guide handed out, so they fold to one spelling here (and only here - the saved URL keeps
+    // the spelling that actually resolved).
+    const last = path[path.length - 1];
+    if (last === "index.pb" || last === "index.min.json") path[path.length - 1] = "index.json";
     segments = [owner.toLowerCase(), repo.toLowerCase(), ...path];
   }
   return `${host}${parsed.port ? `:${parsed.port}` : ""}/${segments.join("/")}`;
@@ -233,17 +263,15 @@ export function repositoryKey(url: string): string {
 /** The first of a typed address's candidates (repositoryIndexCandidates) that really is an index. */
 export async function resolveRepositoryUrl(input: string): Promise<string> {
   const candidates = repositoryIndexCandidates(input);
-  if (candidates.length === 1) {
-    if (!isHttpsRepositoryUrl(candidates[0])) throw new Error("Repository URL must use HTTPS");
-    await fetchRepositoryIndex(candidates[0]);
-    return candidates[0];
-  }
+  let lastError = new Error("Repository URL must use HTTPS");
   for (const candidate of candidates) {
+    if (!isHttpsRepositoryUrl(candidate)) throw lastError;
     try {
       await fetchRepositoryIndex(candidate);
       return candidate;
-    } catch {
-      // Not there (404) or not an index: the next usual place.
+    } catch (error) {
+      // Not there (404), or not an index: the next spelling or usual place.
+      lastError = error instanceof Error ? error : new Error(String(error));
     }
   }
   throw new Error(`No repository index found at ${input.trim()}`);

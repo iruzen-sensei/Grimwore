@@ -3,7 +3,7 @@ import type { HibikiApi } from "@shared/hibikiApi";
 import type { RepositoryFetchResult } from "@shared/types";
 import { sourceRepositories } from "../db/schema";
 import { repositoryAlreadyAddedError } from "@shared/repositoryErrors";
-import { DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, fetchRepositoryResult, repositoryIndexCandidates, repositoryKey, resolveRepositoryUrl } from "../marketplace";
+import { DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_REPOSITORY_URL, DEFAULT_REPOSITORY_URL, fetchRepositoryResult, repositoryIndexCandidates, repositoryKey, resolveRepositoryUrl } from "../marketplace";
 import { logger } from "../logger";
 import { getPlatform } from "../platform";
 
@@ -13,6 +13,9 @@ const getDb = () => getPlatform().db.get();
 const DEFAULT_REPOSITORY_SEEDED = "default-repository-seeded";
 const APK_REPOSITORY_SEEDED = "apk-repository-seeded";
 const APK_MANGA_REPOSITORIES_SEEDED = "apk-manga-repositories-seeded";
+// Keiyoushi's arrived in a later build than the other manga repositories, so installs that
+// already seeded the first batch get this one through a marker of its own.
+const APK_KEIYOUSHI_REPOSITORY_SEEDED = "apk-keiyoushi-repository-seeded";
 
 /** Adds each preinstalled repository once, sharing one marker between them: a marker is only
  * written after every seed of its group has run, so the group seeds together or not at all -
@@ -39,6 +42,7 @@ async function listRepositoryUrls(): Promise<string[]> {
     // starts with manga sources to browse instead of an empty reader. Both share one marker, so
     // a user who removes one manga repository is not asked again - and keeps the other.
     await seedOnce([DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL], APK_MANGA_REPOSITORIES_SEEDED);
+    await seedOnce(DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL, APK_KEIYOUSHI_REPOSITORY_SEEDED);
   }
   const rows = await getDb().select().from(sourceRepositories).all();
   // One URL per repository: copies saved before add() compared addresses (another spelling of the

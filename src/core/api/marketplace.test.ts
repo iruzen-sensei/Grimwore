@@ -2,7 +2,7 @@
 // (extensionList.extensions) the cursed-manga repository uses. Against the in-memory platform
 // the HTTP layer is a canned index, so a test is proof the right fields were read from it.
 import { describe, expect, it, vi } from "vitest";
-import { fetchRepositoryIndex, isAnimeApkPackage } from "../marketplace";
+import { fetchRepositoryIndex, isAnimeApkPackage, repositoryIndexCandidates, repositoryKey, resolveRepositoryUrl } from "../marketplace";
 import { installPlatform } from "../platform";
 import type { Platform } from "../../platform/types";
 
@@ -15,6 +15,64 @@ function withIndex(body: string) {
     http: { request: async () => ({ status: 200, url: "https://repo.test/index.json", headers: {}, body }) },
   } as unknown as Platform);
 }
+
+/** A platform whose HTTP answers per URL: 200 with the Komikku index for the URLs in `live`,
+ * 404 for anything else - the shape of keiyoushi's repository (index.json, no index.min.json).
+ * The cache-buster and the refs/heads/main rewrite the marketplace applies are both undone
+ * before matching, so `live` holds the plain spellings. */
+function withRepository(live: string[]) {
+  const body = JSON.stringify({ extensionList: { extensions: [
+    { name: "AchyManga", packageName: "eu.kanade.tachiyomi.extension.all.achymanga", versionName: "1.6.1", resources: { apkUrl: "https://repo.test/apk/achy.apk" }, sources: [{ id: "77", name: "AchyManga", language: "en" }] },
+  ] } });
+  installPlatform({
+    apkSources: {},
+    http: { request: async ({ url }: { url: string }) => {
+      const bare = url.split("?")[0].replace("/refs/heads/main/", "/main/");
+      return live.includes(bare) ? { status: 200, url: bare, headers: {}, body } : { status: 404, url: bare, headers: {}, body: "" };
+    } },
+  } as unknown as Platform);
+}
+
+describe("repository URL resolution", () => {
+  it("falls back to the .json beside a raw .min.json that 404s (keiyoushi publishes no index.min.json)", async () => {
+    withRepository(["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json"]);
+    // The spelling every guide hands out; keiyoushi 404s it.
+    const resolved = await resolveRepositoryUrl("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json");
+    expect(resolved).toBe("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json");
+  });
+
+  it("maps the .pb address keiyoushi's README hands out to the JSON index beside it", async () => {
+    withRepository(["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json"]);
+    const resolved = await resolveRepositoryUrl("https://github.com/keiyoushi/extensions/raw/repo/index.pb");
+    expect(resolved).toBe("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json");
+  });
+
+  it("lists the sibling spellings for a raw index URL and none for an unrelated host", () => {
+    expect(repositoryIndexCandidates("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json")).toEqual([
+      "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
+      "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json",
+    ]);
+    expect(repositoryIndexCandidates("https://github.com/keiyoushi/extensions/raw/repo/index.pb")).toEqual([
+      "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json",
+      "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
+    ]);
+    expect(repositoryIndexCandidates("https://example.com/index.json")).toEqual(["https://example.com/index.json"]);
+  });
+
+  it("treats the .pb, .min.json and .json spellings of one index as the same repository", () => {
+    const key = repositoryKey("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json");
+    expect(repositoryKey("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json")).toBe(key);
+    expect(repositoryKey("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb")).toBe(key);
+    // The preinstalled yuzono anime repository is a different one, whatever spelling.
+    expect(repositoryKey("https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.json")).not.toBe(key);
+  });
+
+  it("resolves a GitHub repository page across the usual branches and index locations", async () => {
+    withRepository(["https://raw.githubusercontent.com/keiyoushi/extensions/main/index.json"]);
+    const resolved = await resolveRepositoryUrl("https://github.com/keiyoushi/extensions");
+    expect(resolved).toBe("https://raw.githubusercontent.com/keiyoushi/extensions/main/index.json");
+  });
+});
 
 describe("Aniyomi/Mihon array index", () => {
   it("marks manga packages as MANGA and anime packages as PLAYBACK", async () => {

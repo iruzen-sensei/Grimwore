@@ -1,0 +1,121 @@
+# AGENT-STATE — the working memory of this fork
+
+**Read this file FIRST, every session, before doing anything else.** The sandbox that works on
+this repo gets recycled between sessions; its filesystem and any in-progress context are lost.
+Everything that matters lives here and in CONTEXT.md, in git, on the `custom` branch of
+`iruzen-sensei/Grimwore`. If you are an agent (or the author) starting fresh: this file is your
+previous self. Update it at the end of every session that changes anything.
+
+Companion files:
+- `CONTEXT.md` — deep incident memory (the 1 GB+ offline playback bug, its four fixes, and the
+  download-accelerator work). Read when touching playback, downloads, or the apk-host.
+- `download/AGENT-STATE.md` in the workspace mirror — same content, delivered to the user.
+
+## What this fork is
+
+The user's customized build of **hibiki** (upstream: `https://github.com/akkirrai1337/hibiki`,
+fetched as remote `upstream`, branch `main`). This fork lives at
+`iruzen-sensei/Grimwore`, branch `custom` (default pushes go there), NOT a GitHub fork of
+upstream — a standalone repo, so upstream cannot break it and nothing flows in automatically.
+
+The user's wants, in their words: manga sources (yuzono repos, keiyoushi, "cursed"), fast
+downloads on Windows and Android, offline playback of large files, and their customizations
+preserved across any future upstream updates.
+
+## Where things stand (update after every session)
+
+| Date | Commit | What |
+| --- | --- | --- |
+| 2026-12-19/20 | `de9d249`..`d58a378` | Offline/large-file playback fixes (4 iterations, see CONTEXT.md); download accelerator (parallel piece fetching, `src/core/api/downloadParallel.ts`); Windows build pipeline; custom keystore signing |
+| 2026-12-20 | `7c7b329` | Manga repos: Komikku index parsing, capability fix (`.animeextension.` = PLAYBACK else MANGA), preinstalled yuzono manga-repo + cursed-manga-repo; download speed readout (`speedBytesPerSecond`, `formatSpeed`) |
+| 2026-12-20 | this session | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
+
+Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
+
+## The layout that matters
+
+- `src/core/marketplace.ts` — repository index parsing (Aniyomi array, Komikku object), URL
+  candidate resolution (`repositoryIndexCandidates`, `rawIndexSiblings`), dedupe
+  (`repositoryKey`). Tests: `src/core/api/marketplace.test.ts`.
+- `src/core/api/repositories.ts` — the repository list + preinstall seeding (`seedOnce`, one
+  marker per group; a later-arriving repo gets its own marker so existing installs receive it).
+  Tests: `src/core/api/repositories.test.ts`.
+- `src/core/api/downloads.ts` + `downloadParallel.ts` — the download engine (parallel pieces,
+  resume, speed window `speedOf`).
+- `android/app/src/main/java/app/hibiki/` — Android side; `apk/` holds the APK-source runtime
+  (ApkMangaSourceAdapter = manga, ApkSourceRegistry routes `apk:`/`apkm:` ids).
+- `apk-host/` — the desktop's Android-runtime host for APK sources (manga extensions work here
+  too; supports Mihon manga API 1.6).
+- `.github/workflows/android-apk.yml`, `windows-installer.yml` — CI; both must be green before
+  delivering. Artifacts: `hibiki-apk`, `windows-installer`.
+
+## Preinstalled repositories (the seed list)
+
+hibiki-sources (`akkirrai1337/hibiki-sources`), yuzono anime-repo, yuzono manga-repo, yuzono
+cursed-manga-repo, keiyoushi extensions. Each `seedOnce` marker: `default-repository-seeded`,
+`apk-repository-seeded`, `apk-manga-repositories-seeded` (the yuzono manga pair, one shared
+marker), `apk-keiyoushi-repository-seeded`. A user-removed repository stays removed: the marker
+exists, so it never reseeds. To hand a NEW repository to existing installs later, give it a NEW
+marker name (see keiyoushi's).
+
+## Processes (do not re-derive; do not skip)
+
+### Every session start
+1. `cd /home/z/my-project/hibiki` (or re-clone from `https://github.com/iruzen-sensei/Grimwore.git`
+   branch `custom` if the sandbox was recycled — token at `scripts/.gh-token`, use it as
+   `https://iruzen-sensei:<token>@github.com/...`; never print it). The workspace mirror
+   `app/hibiki` may or may not exist; the repo of record is GitHub.
+2. Read this file and `CONTEXT.md`.
+3. `npm install --no-audit --no-fund` (a fresh clone has no node_modules).
+4. Check `git log --oneline -5` matches the table above; investigate any mismatch first.
+
+### Before delivering anything
+1. `npm run typecheck` — zero errors.
+2. `npm run test:main` (core) and `npm test` (renderer) — all green. Current counts: 474 main
+   (incl. skipped), 337 renderer. Counts grow with new tests; a drop means something broke.
+3. Android: `cd android && JAVA_HOME=/tmp/jdk21 ./gradlew compileDebugJavaWithJavac -q --no-daemon`
+   (JDK 21 from Adoptium if `/tmp/jdk21` is gone).
+4. Commit to `custom`, push to origin. Watch BOTH workflows to green
+   (`android-apk`, `windows-installer`) — poll the Actions API with the token.
+5. Download both artifacts to `/home/z/my-project/download/`, update `APK-README.md` +
+   `CONTEXT.md`, copy AGENT-STATE.md to `download/`, update the table above.
+
+### Merging an upstream update (the "dev pushes an update" playbook)
+1. `git fetch upstream main` — look at `git log custom..upstream/main --oneline`.
+2. Merge in SMALL batches: `git merge upstream/main` is the last resort, not the first. Prefer
+   cherry-picking the commits that touch what the user asked for, or `git diff` the specific
+   files of interest and port changes by hand. Every conflict is a decision: keep ours unless
+   the upstream change fixes a real bug or adds something the user wants.
+3. The fork's crown jewels (never let upstream overwrite silently):
+   - `src/core/marketplace.ts` Komikku parsing + `rawIndexSiblings` + capability derivation
+   - `src/core/api/repositories.ts` preinstall seeding
+   - `src/core/api/downloadParallel.ts` + the speed window in `downloads.ts`
+   - The playback fixes in `android/.../LocalFiles.java`, `FilesServer`, `MainActivity`
+     (see CONTEXT.md — 4 iterations of hard-won fixes)
+   - The custom signing keystore + `scripts/android-apk.yml` signing steps
+4. After ANY merge: full gates (typecheck, both suites, Android compile), then watch CI.
+5. Update the table above with what came in and what was kept/ported.
+
+### Golden rules
+- The user's data (library, downloads, settings) survives APK-over-APK installs. Never ship
+  anything that would require a clean install.
+- The GitHub repo is the memory. If it isn't committed and pushed, it didn't happen.
+- Verify claims against the real world (curl the repo URLs, read the real indexes) — the
+  ecosystem's guides are frequently wrong (keiyoushi's own README hands out a URL that 404s).
+- Deliverables go to `/home/z/my-project/download/` and must be linked to the user.
+- Scripts the agent writes go under `/home/z/my-project/scripts/` (workspace) — the repo of
+  record for app code is GitHub `custom`.
+
+## Open items / known limits
+
+- Upstream `040b2bcf` (AniList imports) unmerged — nothing needs it yet; merge when the user
+  asks for an upstream feature.
+- The in-app "AI agent" idea (see final reply this session): rejected as an in-app feature —
+  the honest answer is that THIS file + the merge playbook is the working version of that idea;
+  an LLM inside the APK would be slow, costly, and worse at merges than a fresh agent session
+  reading this file.
+- keiyoushi's index is 1.8 MB and 1733 extensions; the sources page progressively pages its
+  list, so this renders fine. If a future repo is 10× bigger, revisit.
+- In-app "remove repository" uses the saved URL's exact spelling; sibling spellings dedupe in
+  `repositoryKey` on add, so a re-add under another spelling is refused (correct), but an
+  existing duplicate from before this fix could remain — harmless (first-to-list wins).
