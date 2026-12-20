@@ -274,9 +274,30 @@ app.whenReady().then(async () => {
       if (!realPath.startsWith(realDownloadsDir + path.sep)) return new Response("Forbidden", { status: 403 });
 
       const stat = await fs.stat(realPath);
-      // A downloaded episode's subtitles live beside it, as WebVTT (see core/api/downloads.ts).
+      // A downloaded episode's subtitles live beside it, as WebVTT (see core/api/downloads.ts),
+      // and a downloaded manga chapter's pages as images (see core/api/manga.ts) - the video
+      // types are the episodes themselves. Chromium sniffs around a wrong Content-Type for
+      // <img> far more often than <video>, but a saved .png answered as video/mp2t is still a
+      // file the renderer is entitled to reject, so every extension the downloads folder can
+      // hold gets its real type here.
       const lower = realPath.toLowerCase();
-      const contentType = lower.endsWith(".mp4") ? "video/mp4" : lower.endsWith(".vtt") ? "text/vtt; charset=utf-8" : "video/mp2t";
+      const contentType = lower.endsWith(".mp4")
+        ? "video/mp4"
+        : lower.endsWith(".m4v")
+          ? "video/mp4"
+          : lower.endsWith(".vtt")
+            ? "text/vtt; charset=utf-8"
+            : lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+              ? "image/jpeg"
+              : lower.endsWith(".png")
+                ? "image/png"
+                : lower.endsWith(".gif")
+                  ? "image/gif"
+                  : lower.endsWith(".webp")
+                    ? "image/webp"
+                    : lower.endsWith(".avif")
+                      ? "image/avif"
+                      : "video/mp2t";
       const range = /bytes=(\d+)-(\d*)/.exec(request.headers.get("range") ?? "");
 
       if (range) {

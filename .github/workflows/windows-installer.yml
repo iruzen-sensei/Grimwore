@@ -1,0 +1,94 @@
+# Personal Windows builder: builds the desktop installer (NSIS setup.exe) with the manga build of
+# the app, the same recipe the official release.yml uses for its Windows job - on windows-latest,
+# because better-sqlite3 is a native module compiled for the host - but publishing the installer
+# as a workflow artifact instead of a GitHub Release.
+#
+# The installer ships the APK source host (apk-host/) with a Java runtime trimmed to what it uses
+# (jlink), so manga/anime extension sources work on Windows exactly as they do in the Android app.
+# It is unsigned (no code-signing certificate): SmartScreen will warn on first run until the
+# download builds up reputation - "More info" -> "Run anyway" is safe and normal for this build.
+name: windows-installer
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build the Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` (not `install`) so the lockfile decides the tree - a build meant for distribution
+      # shouldn't silently pick up a newer transitive dependency than the one tested locally.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # APK sources (Aniyomi/Mihon extensions) run in a JVM process of their own that ships inside
+      # the installer: its jars and a Java trimmed to what they use, built here and picked up by
+      # electron-builder (extraResources in electron-builder.yml).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the APK source host
+        working-directory: apk-host
+        shell: bash
+        run: ./gradlew bundle -PbundleName=x64 --no-daemon
+
+      # `-- --publish never` passes the flag through npm to electron-builder itself. It sees the CI
+      # environment variables and assumes a build there is meant to be released, so it goes looking
+      # for a GH_TOKEN and fails the job *after* the installer has already been built.
+      - name: Build the installer
+        env:
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID }}
+        run: npm run build -- --publish never
+
+      # electron-builder also writes __uninstaller-nsis-*.exe into release/ while building; match
+      # the exact artifactName pattern from electron-builder.yml so only the installer is picked up.
+      - name: Collect the installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          INSTALLERS=(release/hibiki-v*-setup.exe)
+          if [ ${#INSTALLERS[@]} -ne 1 ] || [ ! -s "${INSTALLERS[0]}" ]; then
+            echo "Expected exactly one installer in release/, found ${#INSTALLERS[@]}:"
+            ls -la release || true
+            exit 1
+          fi
+          mkdir -p dist-release
+          cp "${INSTALLERS[0]}" "dist-release/hibiki-windows-setup.exe"
+          ls -la dist-release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist-release/hibiki-windows-setup.exe
