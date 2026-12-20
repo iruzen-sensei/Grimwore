@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { getPlatform } from "../platform";
 import { cachedAnime, cachedChapters, downloadedChapters, readProgress } from "../db/schema";
 import type { ExtensionRuntime } from "../extensions/runtime";
+import { fetchPiecesInParallel, type ParallelPiece } from "./downloadParallel";
 
 const getDb = () => getPlatform().db.get();
 import { cacheAnime, getCachedAnime } from "../offlineCache";
@@ -316,41 +317,45 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
     const dir = chapterDir(state.mangaTitle, state.chapterTitle);
     await files.mkdir(dir);
     let bytes = 0;
-    for (const page of pages) {
-      if (state.cancelled) throw new DOMException("Aborted", "AbortError");
-      while (state.paused && !state.cancelled) {
-        sendChapter({
-          sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId, status: "paused",
-          percent: state.pagesTotal > 0 ? Math.round((state.pagesDone / state.pagesTotal) * 100) : 0,
-          pagesDone: state.pagesDone, pagesTotal: state.pagesTotal,
-        });
-        await new Promise((resolve) => setTimeout(resolve, 400));
-      }
-      if (state.cancelled) throw new DOMException("Aborted", "AbortError");
+    // The pages, fetched over several connections at once (see downloadParallel.ts): each page
+    // into its own final file - pages are not concatenated - with the progress, the byte count
+    // and the chapter's row updated in order as each lands. A page that already exists (a
+    // retried chapter) is left as it is: the fetcher's exists-check skips its fetch, and the
+    // stitcher still counts it, exactly as the sequential loop's existing-pages branch did.
+    state.pagesDone = 0;
+    const pieces: ParallelPiece[] = pages.map((page) => {
       const name = pageFileName(page.index, page.url);
-      const filePath = files.join(dir, name);
-      // A retried chapter keeps the pages it already saved - same name, same position.
-      if (!state.existingPages.has(name)) {
-        const { bytesWritten } = await getPlatform().downloads.fetchToFile({ url: page.url, filePath, append: false, buffered: true, signal: state.controller.signal });
-        bytes += bytesWritten;
+      return {
+        index: page.index,
+        path: files.join(dir, name),
+        overwrite: true,
+        fetch: async () => {
+          await getPlatform().downloads.fetchToFile({ url: page.url, filePath: files.join(dir, name), append: false, buffered: true, signal: state.controller.signal });
+        },
+      };
+    });
+    await fetchPiecesInParallel({
+      pieces,
+      signal: state.controller.signal,
+      // Pages land in their final place already; "stitching" is only the bookkeeping.
+      appendPiece: async (piece) => {
+        // The page's size, from the file itself: a freshly fetched page's and a pre-existing
+        // one's both count toward the chapter's recorded size.
+        bytes += (await files.stat(piece.path))?.size ?? 0;
         state.pagesDone++;
         sendChapter({
           sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId, status: "downloading",
           percent: Math.round((state.pagesDone / pages.length) * 100), pagesDone: state.pagesDone, pagesTotal: pages.length,
         });
-      } else {
-        const stat = await files.stat(filePath);
-        bytes += stat?.size ?? 0;
-        state.pagesDone++;
-      }
-      // The row is written as each page lands, so a paused or failed download keeps what it
-      // saved and the reader serves those very pages offline.
-      await recordDownloadedChapter({
-        sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
-        chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
-        pageCount: pages.length, fileSizeBytes: bytes,
-      });
-    }
+        // The row is written as each page lands, so a paused or failed download keeps what it
+        // saved and the reader serves those very pages offline.
+        await recordDownloadedChapter({
+          sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
+          chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
+          pageCount: pages.length, fileSizeBytes: bytes,
+        });
+      },
+    });
     // The title's own details go to the offline cache the way an episode download does, so the
     // title page (and the downloads screen's poster) works with the source unreachable.
     await cacheMangaTitle(runtime, state.sourceId, state.mangaId);

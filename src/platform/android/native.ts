@@ -34,6 +34,9 @@ export interface HibikiFilesPlugin {
   appendText(options: { path: string; value: string }): Promise<void>;
   readBytes(options: { path: string }): Promise<{ base64: string }>;
   writeBytes(options: { path: string; base64: string }): Promise<void>;
+  /** Moves a whole spool file onto the end of `target` and removes the spool - the stitch step
+   * of a parallel/chunked download (core/api/downloadParallel.ts). */
+  appendFile(options: { target: string; source: string }): Promise<void>;
   mkdir(options: { path: string }): Promise<void>;
   remove(options: { path: string }): Promise<void>;
   rename(options: { from: string; to: string }): Promise<void>;

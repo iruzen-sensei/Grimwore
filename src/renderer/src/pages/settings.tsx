@@ -949,6 +949,7 @@ function DownloadsStorageRow() {
 }
 
 const MAX_DOWNLOAD_OPTIONS = [1, 2, 3, 4];
+const CONNECTIONS_PER_DOWNLOAD_OPTIONS = [1, 2, 4, 6, 8];
 const TIMEOUT_OPTIONS = [15, 25, 45];
 const DOH_OPTIONS: DohProvider[] = ["off", "cloudflare", "google", "adguard"];
 
@@ -1066,6 +1067,8 @@ function NetworkSection() {
   const setWifiOnlyAutoplay = useNetworkPrefsStore((s) => s.setWifiOnlyAutoplay);
   const maxDownloads = useNetworkPrefsStore((s) => s.maxDownloads);
   const setMaxDownloads = useNetworkPrefsStore((s) => s.setMaxDownloads);
+  const connectionsPerDownload = useNetworkPrefsStore((s) => s.connectionsPerDownload);
+  const setConnectionsPerDownload = useNetworkPrefsStore((s) => s.setConnectionsPerDownload);
   const requestTimeoutSeconds = useNetworkPrefsStore((s) => s.requestTimeoutSeconds);
   const setRequestTimeoutSeconds = useNetworkPrefsStore((s) => s.setRequestTimeoutSeconds);
   const doh = useNetworkPrefsStore((s) => s.doh);
@@ -1097,6 +1100,14 @@ function NetworkSection() {
           value={String(maxDownloads)}
           onChange={(id) => setMaxDownloads(Number(id))}
           options={MAX_DOWNLOAD_OPTIONS.map((count) => ({ id: String(count), label: String(count) }))}
+        />
+        <ChoiceRow
+          icon={<Gauge className="h-[18px] w-[18px]" strokeWidth={2} />}
+          title={t("settings.network.connectionsPerDownload")}
+          hint={t("settings.network.connectionsPerDownloadHint")}
+          value={String(connectionsPerDownload)}
+          onChange={(id) => setConnectionsPerDownload(Number(id))}
+          options={CONNECTIONS_PER_DOWNLOAD_OPTIONS.map((count) => ({ id: String(count), label: String(count) }))}
         />
         <ChoiceRow
           icon={<Timer className="h-[18px] w-[18px]" strokeWidth={2} />}

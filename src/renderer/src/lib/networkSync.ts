@@ -7,7 +7,7 @@ import { startTrafficStats } from "@/lib/trafficStats";
 function push(): void {
   const s = useNetworkPrefsStore.getState();
   void hibiki.network
-    ?.configure({ maxDownloads: s.maxDownloads, requestTimeoutMs: s.requestTimeoutSeconds * 1000, proxy: s.proxy, doh: s.doh })
+    ?.configure({ maxDownloads: s.maxDownloads, connectionsPerDownload: s.connectionsPerDownload, requestTimeoutMs: s.requestTimeoutSeconds * 1000, proxy: s.proxy, doh: s.doh })
     .catch(() => undefined);
 }
 
@@ -16,6 +16,7 @@ export function startNetworkSync(): void {
   useNetworkPrefsStore.subscribe((state, previous) => {
     if (
       state.maxDownloads !== previous.maxDownloads ||
+      state.connectionsPerDownload !== previous.connectionsPerDownload ||
       state.requestTimeoutSeconds !== previous.requestTimeoutSeconds ||
       state.proxy !== previous.proxy ||
       state.doh !== previous.doh

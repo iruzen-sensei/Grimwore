@@ -15,6 +15,7 @@ import {
 import { logger } from "../logger";
 import { getNetworkConfig, onNetworkConfigChange } from "../networkConfig";
 import { getPlatform } from "../platform";
+import { fetchPiecesInParallel, connectionLimit, appendSpool, type ParallelPiece } from "./downloadParallel";
 
 // Same ordering as the watch page's own selectPlayerLink (see the route file) - a direct,
 // playable link over a third-party embed page, since only the former can actually be fetched and
@@ -251,17 +252,49 @@ async function downloadHls(state: DownloadState, onProgress: (percent: number) =
       track.init.done = true;
       reportProgress();
     }
-    // A fresh start replaces whatever file is there; a resume continues it. Either way, a segment
-    // just appended extends the span of the one before it - recorded right here, so playback can
-    // load this file in segment-sized fragments (see lib/downloadSpans.ts).
-    let offset = track.spans.reduce((sum, span) => sum + span.byteLength, 0);
-    for (let i = track.nextIndex; i < track.segmentUris.length; i++) {
-      const { bytesWritten } = await fetchPiece(track.segmentUris[i], track.filePath, i > 0, `segment ${i + 1}/${track.segmentUris.length}`);
-      track.spans.push({ byteOffset: offset, byteLength: bytesWritten, durationMs: track.segmentDurationMs[i] ?? 0 });
-      offset += bytesWritten;
-      track.nextIndex = i + 1;
-      reportProgress();
+    // The remaining segments, fetched over several connections at once (see downloadParallel.ts):
+    // each into a spool of its own beside the track's file, then appended in order. The file's
+    // tail is always a whole segment and a spool exists only whole, so pause/resume/cancel keep
+    // the exact on-disk semantics the sequential loop had.
+    const spoolOf = (i: number) => `${track.filePath}.${i}.part`;
+    // A fresh start (nextIndex 0) replaces whatever is on disk, exactly as the sequential loop's
+    // `append: i > 0` did - and that includes the spools a crashed or failed earlier run may have
+    // left: a spool is only trusted within a run (a pause/resume), never across runs, because a
+    // crash mid-write can leave a truncated one behind.
+    if (track.nextIndex === 0) {
+      await Promise.all(track.segmentUris.map((_, i) => getPlatform().files.remove(spoolOf(i)).catch(() => {})));
     }
+    const pieces: ParallelPiece[] = [];
+    for (let i = track.nextIndex; i < track.segmentUris.length; i++) {
+      pieces.push({
+        index: i,
+        path: spoolOf(i),
+        fetch: async () => {
+          await fetchPiece(track.segmentUris[i], spoolOf(i), false, `segment ${i + 1}/${track.segmentUris.length}`);
+        },
+      });
+    }
+    // A segment's byte length is known before it is stitched (the spool is complete by then), so
+    // each span is recorded in the same breath as the append it describes - playback loads the
+    // file in segment-sized fragments off exactly those spans (see lib/downloadSpans.ts).
+    let offset = track.spans.reduce((sum, span) => sum + span.byteLength, 0);
+    const { files } = getPlatform();
+    await fetchPiecesInParallel({
+      pieces,
+      signal: controller.signal,
+      appendPiece: async (piece) => {
+        const spool = spoolOf(piece.index);
+        const byteLength = (await files.stat(spool))?.size ?? 0;
+        if (piece.index === 0) await files.rename(spool, track.filePath);
+        else await appendSpool(track.filePath, spool);
+        track.spans.push({ byteOffset: offset, byteLength, durationMs: track.segmentDurationMs[piece.index] ?? 0 });
+        offset += byteLength;
+      },
+      onPiece: (index) => {
+        track.nextIndex = index + 1;
+        reportProgress();
+      },
+    });
   }
   state.parts = { ...state.parts, videoSpans: tracks[0].spans, ...(tracks[1] ? { audioSpans: tracks[1].spans } : {}) };
 }
@@ -273,43 +306,169 @@ const downloadFiles = (state: { outFile: string; parts: DownloadedParts }) => [
   ...Object.values(state.parts).filter((value): value is string => typeof value === "string"),
 ];
 
-/** downloadFiles plus the transient spools a partial segment download can leave next to them
- * (HibikiDownloadsPlugin's buffered path names a spool "<file>.part"): everything that should be
- * gone when a download is cancelled or deleted, but nothing whose absence means a broken file. */
-const downloadFilesAndSpools = (state: { outFile: string; parts: DownloadedParts }) => {
+/** The transient spools a partial fetch can leave next to `filePath`: the buffered path's plain
+ * "<file>.part", and the per-piece spools of a parallel or chunked run ("<file>.<index>.part").
+ * Found by listing the file's own directory rather than by counting: the count is only known
+ * while the download runs, but a cancelled download's spools have to be found from the row
+ * alone. */
+async function spoolFilesOf(filePath: string): Promise<string[]> {
+  const { files } = getPlatform();
+  const dir = dirnameOf(files.join, filePath);
+  const base = basenameOf(filePath);
+  let entries: string[] = [];
+  try {
+    entries = await files.list(dir);
+  } catch {
+    return [`${filePath}.part`];
+  }
+  return entries
+    .filter((name) => name === `${base}.part` || /^.+\.\d+\.part$/.test(name) && name.startsWith(`${base}.`))
+    .map((name) => files.join(dir, name));
+}
+
+/** The directory part of `path` under the platform's own join ("" when none). */
+function dirnameOf(join: (...parts: string[]) => string, path: string): string {
+  const normalized = path.replaceAll("\\", "/");
+  const cut = normalized.lastIndexOf("/");
+  return cut <= 0 ? (cut === 0 ? "/" : "") : join(normalized.slice(0, cut));
+}
+
+/** The final path segment of `path`. */
+function basenameOf(path: string): string {
+  const normalized = path.replaceAll("\\", "/");
+  return normalized.slice(normalized.lastIndexOf("/") + 1);
+}
+
+/** downloadFiles plus every spool beside them: everything that should be gone when a download
+ * is cancelled or deleted, but nothing whose absence means a broken file. */
+async function downloadFilesAndSpools(state: { outFile: string; parts: DownloadedParts }): Promise<string[]> {
   const named = downloadFiles(state);
-  return [...named, ...named.map((filePath) => `${filePath}.part`)];
-};
+  const spools = await Promise.all(named.map(spoolFilesOf));
+  return [...named, ...spools.flat()];
+}
 
 /** A plain progressive download (DIRECT_MP4), resumed via an HTTP Range request when
  * `state.bytesReceived > 0`. If the server doesn't actually honor the range (some don't, and just
  * send the whole file back with a 200 instead of a 206 Partial Content), this falls back to
  * restarting the file from scratch rather than corrupting it by appending a *second* full copy
- * onto what's already there. */
+ * onto what's already there.
+ *
+ * When the server advertises byte ranges and a size, the remainder is instead split into ranges
+ * and fetched over several connections at once (see downloadParallel.ts) - the download
+ * accelerator technique: the same bytes, but each chunk's round-trip latency overlaps the
+ * others' instead of queueing behind it. A server that stops honouring ranges partway (a chunk
+ * answered 200 instead of 206) falls back to the single connection, which resumes from however
+ * far the stitched chunks got - the download continues rather than failing. */
 async function downloadDirect(state: DownloadState, onProgress: (percent: number) => void): Promise<void> {
   const { link, controller } = state;
-  const resuming = state.bytesReceived > 0;
-  const headers = { ...(link.headers ?? {}), ...(resuming ? { Range: `bytes=${state.bytesReceived}-` } : {}) };
-  let rangeHonored = false;
-  let base = 0;
-  await getPlatform().downloads.fetchToFile({
-    url: link.url,
-    headers,
-    filePath: state.outFile,
-    append: (response) => {
-      rangeHonored = response.status === 206;
-      if (resuming && !rangeHonored) state.bytesReceived = 0;
-      base = state.bytesReceived;
-      return resuming && rangeHonored;
-    },
-    signal: controller.signal,
-    onProgress: (received, contentLength) => {
-      state.bytesReceived = base + received;
-      const total = rangeHonored ? base + (contentLength ?? 0) : (contentLength ?? 0);
-      if (total > 0) onProgress(Math.round((state.bytesReceived / total) * 100));
-    },
-  });
+  const baseHeaders = link.headers ?? {};
+  /** The classic path: one connection, resuming by Range like the app always did. `resuming` is
+   * read at call time, not captured above: after a chunked run falls back mid-download, the
+   * stitched chunks have already advanced bytesReceived, and the fallback must resume from
+   * there - a stale false would restart the file from byte 0 and corrupt it. */
+  const singleConnection = async () => {
+    const resuming = state.bytesReceived > 0;
+    const headers = { ...baseHeaders, ...(resuming ? { Range: `bytes=${state.bytesReceived}-` } : {}) };
+    let rangeHonored = false;
+    let base = 0;
+    await getPlatform().downloads.fetchToFile({
+      url: link.url,
+      headers,
+      filePath: state.outFile,
+      append: (response) => {
+        rangeHonored = response.status === 206;
+        if (resuming && !rangeHonored) state.bytesReceived = 0;
+        base = state.bytesReceived;
+        return resuming && rangeHonored;
+      },
+      signal: controller.signal,
+      onProgress: (received, contentLength) => {
+        state.bytesReceived = base + received;
+        const total = rangeHonored ? base + (contentLength ?? 0) : (contentLength ?? 0);
+        if (total > 0) onProgress(Math.round((state.bytesReceived / total) * 100));
+      },
+    });
+  };
+  if (connectionLimit() <= 1) return singleConnection();
+
+  // Probe with HEAD - a GET probe on a server that ignores Range would download the whole file
+  // into memory before this code ever got to decide. HEAD has no body; a server that answers it
+  // without a size, or without advertising ranges, simply keeps the single connection (today's
+  // behaviour) rather than risking a wrong split.
+  let totalBytes: number | null = null;
+  try {
+    const probe = await getPlatform().http.request({ url: link.url, method: "HEAD", headers: baseHeaders, signal: controller.signal });
+    if (probe.status >= 200 && probe.status < 300) {
+      const acceptRanges = (probe.headers["accept-ranges"]?.[0] ?? "").toLowerCase();
+      const length = Number(probe.headers["content-length"]?.[0] ?? "");
+      if (acceptRanges.includes("bytes") && Number.isFinite(length) && length > 0) totalBytes = length;
+    }
+  } catch {
+    totalBytes = null;
+  }
+  const remaining = totalBytes === null ? 0 : totalBytes - state.bytesReceived;
+  if (totalBytes === null || remaining < CHUNK_MIN_BYTES) return singleConnection();
+
+  // 8 MiB chunks: small enough that a pause or cancel never discards much, large enough that
+  // per-request overhead stays negligible. Never more than 64 chunks, whatever the size.
+  const chunkSize = Math.max(CHUNK_MIN_BYTES, Math.ceil(remaining / 64));
+  const chunkCount = Math.ceil(remaining / chunkSize);
+  const startBytes = state.bytesReceived;
+  const { files } = getPlatform();
+  const spoolOf = (i: number) => `${state.outFile}.${i}.part`;
+  const pieces: ParallelPiece[] = [];
+  for (let i = 0; i < chunkCount; i++) {
+    const start = startBytes + i * chunkSize;
+    const end = Math.min(totalBytes! - 1, start + chunkSize - 1);
+    pieces.push({
+      index: i,
+      path: spoolOf(i),
+      fetch: async () => {
+        // The response's own status is the verdict: only a 206's bytes count, so a server that
+        // answers a range request with the whole file (200) cannot corrupt the download - the
+        // spool is discarded and the run falls back to one connection (caught below).
+        const result = await getPlatform().downloads.fetchToFile({
+          url: link.url,
+          headers: { ...baseHeaders, Range: `bytes=${start}-${end}` },
+          filePath: spoolOf(i),
+          append: false,
+          buffered: true,
+          signal: controller.signal,
+        });
+        if (result.status !== 206) throw new Error(`the server stopped honouring ranges (HTTP ${result.status})`);
+      },
+    });
+  }
+  // A fresh start discards any spools an earlier failed run left (a spool is only trusted within
+  // a run; see downloadParallel.ts); a resume keeps whole ones and fetches only the rest. Both
+  // read bytesReceived as it is now - this function can also be reached as the fallback of a
+  // chunked run that already stitched some chunks.
+  const fresh = state.bytesReceived === 0;
+  if (fresh) await Promise.all(pieces.map((piece) => files.remove(piece.path).catch(() => {})));
+  try {
+    await fetchPiecesInParallel({
+      pieces,
+      signal: controller.signal,
+      appendPiece: async (piece) => {
+        const byteLength = (await files.stat(piece.path))?.size ?? 0;
+        if (piece.index === 0 && fresh) await files.rename(piece.path, state.outFile);
+        else await appendSpool(state.outFile, piece.path);
+        state.bytesReceived += byteLength;
+        onProgress(Math.round((state.bytesReceived / totalBytes!) * 100));
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    // Ranges stopped being honoured (or a chunk failed): continue over one connection from
+    // wherever the stitched chunks got to. An abort is the pause/cancel itself, not a failure.
+    logger.info("download", `${jobLabel(state.request)}: chunked transfer fell back to one connection (${error instanceof Error ? error.message : String(error)})`);
+    await Promise.all(pieces.map((piece) => files.remove(piece.path).catch(() => {})));
+    return singleConnection();
+  }
 }
+
+/** 8 MiB - the smallest chunk worth giving a connection of its own. */
+const CHUNK_MIN_BYTES = 8 * 1024 * 1024;
 
 /** A file-name-safe tag for a track: its language, else its label. */
 function subtitleTag(track: { label?: string | null; language?: string | null }): string {
@@ -368,7 +527,8 @@ async function cacheForOffline(state: DownloadState, subtitles: DownloadedSubtit
 }
 
 const removeQuietly = (filePath: string) => getPlatform().files.remove(filePath).catch(() => {});
-const removeDownloadFiles = (state: { outFile: string; parts: DownloadedParts }) => Promise.all(downloadFilesAndSpools(state).map(removeQuietly));
+const removeDownloadFiles = async (state: { outFile: string; parts: DownloadedParts }) =>
+  Promise.all((await downloadFilesAndSpools(state)).map(removeQuietly));
 
 /** The bytes on disk across every file of a download; null when one of them is missing. */
 async function downloadedSize(state: { outFile: string; parts: DownloadedParts }): Promise<number | null> {

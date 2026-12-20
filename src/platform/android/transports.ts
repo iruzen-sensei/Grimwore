@@ -74,6 +74,7 @@ export const androidFiles: FilesPort = {
   writeText: (path, value) => HibikiFiles.writeText({ path, value }),
   readBytes: async (path) => fromBase64((await HibikiFiles.readBytes({ path })).base64),
   writeBytes: (path, data) => HibikiFiles.writeBytes({ path, base64: toBase64(data) }),
+  appendFile: (target, source) => HibikiFiles.appendFile({ target, source }),
   mkdir: (path) => HibikiFiles.mkdir({ path }),
   remove: (path) => HibikiFiles.remove({ path }),
   rename: (from, to) => HibikiFiles.rename({ from, to }),

@@ -141,6 +141,30 @@ public class HibikiFilesPlugin extends Plugin {
         });
     }
 
+    /** The stitch step of a parallel/chunked download (core/api/downloadParallel.ts): moves one
+     *  piece spool onto the end of the target file, streamed, then removes the spool. The spool
+     *  is bounded by its piece (an HLS segment, a manga page, an 8 MiB chunk), so this copy is
+     *  never large - but it is still streamed rather than read whole, for the same reason
+     *  HibikiDownloadsPlugin's buffered path spools to a file instead of the heap. */
+    @PluginMethod
+    public void appendFile(PluginCall call) {
+        io(call, c -> {
+            File target = file(c, "target");
+            File source = file(c, "source");
+            File parent = target.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("could not create " + parent);
+            try (FileOutputStream out = new FileOutputStream(target, true);
+                 java.io.InputStream in = Files.newInputStream(source.toPath())) {
+                byte[] chunk = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(chunk)) != -1) out.write(chunk, 0, n);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            source.delete();
+            c.resolve();
+        });
+    }
+
     @PluginMethod
     public void mkdir(PluginCall call) {
         io(call, c -> {

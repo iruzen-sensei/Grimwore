@@ -1,14 +1,15 @@
 // The parts of Settings > Network that core itself acts on, on every platform: how many episode
-// downloads run at once and how long a source request may take. The renderer owns the settings
-// and hands them over at start and on every change (hibiki.network.configure); until then the
-// defaults below are what the app has always done. Also counts the bytes core's own requests
-// bring in, for the traffic statistics.
+// downloads run at once, how many connections each fetches its pieces over, and how long a source
+// request may take. The renderer owns the settings and hands them over at start and on every
+// change (hibiki.network.configure); until then the defaults below are what the app has always
+// done. Also counts the bytes core's own requests bring in, for the traffic statistics.
 import type { NetworkConfig } from "@shared/types";
 import { createHostTally } from "@shared/trafficByHost";
 import { logger } from "./logger";
 
 export const DEFAULT_NETWORK_CONFIG: NetworkConfig = {
   maxDownloads: 2,
+  connectionsPerDownload: 4,
   requestTimeoutMs: 25_000,
   proxy: "",
   doh: "off",
@@ -28,6 +29,7 @@ export function setNetworkConfig(next: Partial<NetworkConfig>): void {
     // Kept in the range the settings offer: a bad value from an old store must not stall downloads
     // (0) or outlive the extension worker's own 60s limit.
     maxDownloads: Math.min(4, Math.max(1, Math.round(next.maxDownloads ?? config.maxDownloads))),
+    connectionsPerDownload: Math.min(8, Math.max(1, Math.round(next.connectionsPerDownload ?? config.connectionsPerDownload))),
     requestTimeoutMs: Math.min(50_000, Math.max(5_000, next.requestTimeoutMs ?? config.requestTimeoutMs)),
   };
   for (const listener of listeners) listener(config);

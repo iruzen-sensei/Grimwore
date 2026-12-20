@@ -20,6 +20,7 @@ import {
   pagesOf,
   saveReadProgress,
   setChapterRead,
+  startChapterDownload,
 } from "./manga";
 
 vi.mock("../logger", () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -34,6 +35,8 @@ async function setup(options: {
   chapters?: MangaChapter[];
   pages?: MangaPage[];
   offline?: boolean;
+  /** Replaces the platform's fetchToFile for download tests. */
+  fetchToFile?: (request: { url: string; filePath: string }) => Promise<{ status: number; headers: Record<string, string[]>; bytesWritten: number }>;
 }) {
   const sqlite = new DatabaseSync(":memory:");
   const values = (sql: string, params: unknown[]) => sqlite.prepare(sql).all(...(params as SQLInputValue[])).map((row) => Object.values(row));
@@ -59,19 +62,25 @@ async function setup(options: {
     files: {
       join: (...parts: string[]) => parts.join("/"),
       exists: async (path: string) => files.has(path),
-      stat: async (_path: string) => null,
+      stat: async (path: string) => (files.has(path) ? { size: files.get(path)!.length, mtimeMs: 0, isDirectory: false } : null),
       list: async (dir: string) => [...files.keys()].filter((path) => path.startsWith(`${dir}/`)).map((path) => path.slice(dir.length + 1)).sort(),
       readText: async (_path: string) => "",
       writeText: async (_path: string) => undefined,
-      readBytes: async (_path: string) => new Uint8Array(),
+      readBytes: async (path: string) => files.get(path) ?? new Uint8Array(),
       writeBytes: async (path: string, data: Uint8Array) => void files.set(path, data),
       mkdir: async (_dir: string) => undefined,
       remove: async (path: string) => void files.delete(path),
-      rename: async (_from: string, _to: string) => undefined,
+      rename: async (from: string, to: string) => {
+        if (files.has(from)) {
+          files.set(to, files.get(from)!);
+          files.delete(from);
+        }
+      },
     },
     http: { request: async (_request: unknown) => { throw new Error("http not used"); } },
     downloads: {
-      fetchToFile: async ({ filePath }: { url: string; filePath: string }) => {
+      fetchToFile: async ({ filePath, url }: { url: string; filePath: string }) => {
+        if (options.fetchToFile) return options.fetchToFile({ url, filePath });
         files.set(filePath as string, new Uint8Array([1, 2, 3]));
         return { status: 200, headers: {}, bytesWritten: 3 };
       },
@@ -167,5 +176,40 @@ describe("chapters and pages", () => {
       { index: 0, url: "https://img.example/1.jpg" },
       { index: 1, url: "https://img.example/2.jpg" },
     ]);
+  });
+});
+
+describe("chapter downloads", () => {
+  it("fetches the pages over several connections at once and lands them all", async () => {
+    // More pages than the default 4 connections, each fetch held briefly so the test can see
+    // several in flight together - the thing the parallel fetcher exists to do.
+    const pages = Array.from({ length: 8 }, (_, i) => ({ index: i, url: `https://img.example/${i + 1}.jpg` }));
+    let inFlight = 0;
+    let peak = 0;
+    const { runtime, events, files } = await setup({
+      pages,
+      fetchToFile: async ({ filePath }) => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        inFlight--;
+        files.set(filePath, new Uint8Array([1, 2, 3]));
+        return { status: 200, headers: {}, bytesWritten: 3 };
+      },
+    });
+    await startChapterDownload(runtime, { sourceId: "apkm:1", mangaId: "m1", chapterId: "c1", chapterNumber: "1", chapterTitle: "Chapter 1", mangaTitle: "Manga" });
+    // startChapterDownload resolves once the job is queued; the chapter itself lands
+    // asynchronously, so wait for its "done" event.
+    await new Promise<void>((resolve) => {
+      const timer = setInterval(() => {
+        if (events.some((event) => event.status === "done" || event.status === "error")) resolve();
+      }, 10);
+      setTimeout(() => { clearInterval(timer); resolve(); }, 5_000);
+    });
+    const done = events.find((event) => event.status === "done");
+    expect(done?.pagesDone).toBe(8);
+    expect(done?.pagesTotal).toBe(8);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
   });
 });

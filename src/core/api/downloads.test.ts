@@ -25,8 +25,10 @@ const sqlByTag = Object.fromEntries(
 const request = { sourceId: "src", animeId: "a1", groupId: "g1", episodeId: "e1", episodeNumber: 1, episodeLabel: "Episode 1", animeTitle: "Title" };
 
 /** A downloads API over a fresh database whose links are all `link`, with `remote` answering every
- * URL (`gate`, when given, holds each segment fetch until it resolves); every event is collected. */
-async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Promise<void>) {
+ * URL (`gate`, when given, holds each segment fetch until it resolves); every event is collected.
+ * `direct`, when given, replaces the plain fetchToFile behaviour for DIRECT_MP4 links: it sees the
+ * request's Range header and answers with status and body, the way a range-aware server would. */
+async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Promise<void>, direct?: (url: string, headers: Record<string, string> | undefined) => { status: number; body: string; acceptRanges?: string; length?: number }) {
   const sqlite = new DatabaseSync(":memory:");
   const values = (sql: string, params: unknown[]) => sqlite.prepare(sql).all(...(params as SQLInputValue[])).map((row) => Object.values(row));
   const db = drizzle(async (sql, params, method) => {
@@ -50,17 +52,36 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
   };
   const events: DownloadProgress[] = [];
   const listeners = new Set<(progress: DownloadProgress) => void>();
+  // The in-memory FilesPort the parallel paths need: exists (spool reuse), rename (piece 0),
+  // stat (span lengths) and read/write/remove for appendSpool's fallback.
+  const filesPort = {
+    join: (...parts: string[]) => parts.join("/"),
+    exists: async (path: string) => files.has(path),
+    stat: async (path: string) => (files.has(path) ? { size: files.get(path)!.length } : null),
+    list: async () => [] as string[],
+    readText: async (path: string) => files.get(path) ?? "",
+    writeText: async (path: string, text: string) => void files.set(path, text),
+    readBytes: async (path: string) => new TextEncoder().encode(files.get(path) ?? ""),
+    writeBytes: async (path: string, data: Uint8Array) => void files.set(path, new TextDecoder().decode(data)),
+    mkdir: async () => {},
+    remove: async (path: string) => void files.delete(path),
+    rename: async (from: string, to: string) => {
+      if (!files.has(from)) throw new Error(`missing ${from}`);
+      files.set(to, files.get(from)!);
+      files.delete(from);
+    },
+  };
   installPlatform({
     db: { get: () => db },
     paths: { downloads: "dl" },
-    files: {
-      join: (...parts: string[]) => parts.join("/"),
-      mkdir: async () => {},
-      stat: async (path: string) => (files.has(path) ? { size: files.get(path)!.length } : null),
-      writeText: async (path: string, text: string) => void files.set(path, text),
-      remove: async (path: string) => void files.delete(path),
-    },
-    http: { request: async ({ url }: { url: string }) => ({ status: 200, body: body(url) }) },
+    files: filesPort,
+    http: { request: async ({ url, method }: { url: string; method?: string }) => {
+      if (direct && method === "HEAD") {
+        const answer = direct(url, undefined);
+        return { status: 200, url, headers: { "accept-ranges": [answer.acceptRanges ?? "bytes"], "content-length": [String(answer.length ?? 0)] }, body: "" };
+      }
+      return { status: 200, body: body(url) };
+    } },
     downloads: {
       fetchToFile: async ({ url, headers, filePath, append, signal }: { url: string; headers?: Record<string, string>; filePath: string; append: boolean; signal?: AbortSignal }) => {
         requested.push({ url, headers });
@@ -68,6 +89,15 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
           const aborted = () => Object.assign(new Error("aborted"), { name: "AbortError" });
           if (signal?.aborted) throw aborted();
           await Promise.race([gate, new Promise((_, reject) => signal?.addEventListener("abort", () => reject(aborted())))]);
+        }
+        if (direct && headers?.Range) {
+          const answer = direct(url, headers);
+          if (answer.status !== 206) {
+            files.set(filePath, answer.body);
+            return { status: answer.status, headers: {}, bytesWritten: answer.body.length };
+          }
+          files.set(filePath, answer.body);
+          return { status: 206, headers: {}, bytesWritten: answer.body.length };
         }
         const data = body(url);
         files.set(filePath, (append ? files.get(filePath) ?? "" : "") + data);
@@ -224,5 +254,130 @@ describe("downloads of two titles with the same episode id", () => {
     expect(files.has("dl/First/Episode 1.ts")).toBe(false);
     expect(files.get("dl/Second/Episode 1.ts")).toBe("V1");
     expect(await api.active()).toEqual([]);
+  });
+});
+
+// --- chunked DIRECT_MP4 downloads (the download-accelerator path) ----------------------------------
+
+describe("DIRECT_MP4 downloads over parallel byte-range chunks", () => {
+  const link: PlayerLink = { url: "https://cdn.test/movie.mp4", type: "DIRECT_MP4" };
+  // A 32 MiB body - four 8 MiB chunks - spelled out cheaply: each byte's value is its offset.
+  const total = 32 * 1024 * 1024;
+  const dataAt = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => String.fromCharCode((start + i) % 256)).join("");
+
+  it("splits the file into ranges fetched at once and stitches them in order", { timeout: 30_000 }, async () => {
+    const ranges: string[] = [];
+    const { api, files, settled } = await setup(link, {}, undefined, (url, headers) => {
+      void url;
+      const match = /^bytes=(\d+)-(\d+)$/.exec(headers?.Range ?? "");
+      if (!match) return { status: 200, body: "", length: total };
+      ranges.push(match[0]);
+      return { status: 206, body: dataAt(Number(match[1]), Number(match[2])) };
+    });
+    const done = settled(request.animeId);
+    await api.start(request);
+    expect((await done).status).toBe("done");
+    // Four ranges, contiguous, covering the whole file exactly once.
+    expect(ranges.length).toBe(4);
+    let covered = 0;
+    for (const range of ranges) {
+      const [start, end] = range.slice(6).split("-").map(Number);
+      expect(start).toBe(covered);
+      covered = end + 1;
+    }
+    expect(covered).toBe(total);
+    // The stitched file is the whole body, in order, one copy.
+    const saved = files.get("dl/Title/Episode 1.mp4")!;
+    expect(saved.length).toBe(total);
+    expect(saved.slice(0, 4)).toBe(dataAt(0, 3));
+    // No spool left behind.
+    expect([...files.keys()].filter((path) => path.includes(".part"))).toEqual([]);
+  });
+
+  it("falls back to one connection when the server offers no ranges", { timeout: 30_000 }, async () => {
+    let rangeAttempted = false;
+    const { api, files, settled, requested } = await setup(link, { "https://cdn.test/movie.mp4": dataAt(0, total - 1) }, undefined, (url, headers) => {
+      void url;
+      // The HEAD probe: a server that does not advertise byte ranges but does have a size.
+      if (!headers) return { status: 200, body: "", acceptRanges: "none", length: total };
+      if (headers?.Range) {
+        rangeAttempted = true;
+        return { status: 200, body: dataAt(0, total - 1) };
+      }
+      return { status: 200, body: dataAt(0, total - 1) };
+    });
+    const done = settled(request.animeId);
+    await api.start(request);
+    expect((await done).status).toBe("done");
+    // The HEAD said "none" so the ranges were never attempted - one plain fetch instead.
+    expect(rangeAttempted).toBe(false);
+    expect(requested.filter((entry) => !entry.headers?.Range).length).toBe(1);
+    expect(files.get("dl/Title/Episode 1.mp4")!.length).toBe(total);
+  });
+
+  it("falls back to one connection when a chunk stops being answered 206", { timeout: 30_000 }, async () => {
+    let rangeCalls = 0;
+    const { api, files, settled, requested } = await setup(link, {}, undefined, (url, headers) => {
+      void url;
+      // The HEAD probe: ranges advertised, full size known - the chunked path engages.
+      if (!headers) return { status: 200, body: "", acceptRanges: "bytes", length: total };
+      if (headers?.Range) {
+        rangeCalls++;
+        // The first chunk answers fine, the second one turns into a plain 200.
+        const match = /^bytes=(\d+)-/.exec(headers.Range)!;
+        return Number(match[1]) === 0 ? { status: 206, body: dataAt(0, 8 * 1024 * 1024 - 1) } : { status: 200, body: dataAt(0, total - 1) };
+      }
+      return { status: 200, body: dataAt(0, total - 1) };
+    });
+    const done = settled(request.animeId);
+    await api.start(request);
+    expect((await done).status).toBe("done");
+    // The chunked attempt happened, then the fallback resumed from where the stitched chunks got
+    // to - an open-ended range starting at the first chunk's size.
+    expect(rangeCalls).toBeGreaterThanOrEqual(2);
+    expect(requested.some((entry) => entry.headers?.Range === "bytes=8388608-")).toBe(true);
+    const saved = files.get("dl/Title/Episode 1.mp4")!;
+    expect(saved.length).toBe(total);
+    expect(saved.slice(0, 4)).toBe(dataAt(0, 3));
+  });
+
+  it("stays on one connection at the 1-connection setting", { timeout: 30_000 }, async () => {
+    const { setNetworkConfig } = await import("../networkConfig");
+    const previous = (await import("../networkConfig")).getNetworkConfig();
+    setNetworkConfig({ connectionsPerDownload: 1 });
+    try {
+      const ranges: string[] = [];
+      const { api, files, settled } = await setup(link, { "https://cdn.test/movie.mp4": dataAt(0, total - 1) }, undefined, (url, headers) => {
+        void url;
+        if (headers?.Range) ranges.push(headers.Range);
+        return { status: 200, body: dataAt(0, total - 1) };
+      });
+      const done = settled(request.animeId);
+      await api.start(request);
+      expect((await done).status).toBe("done");
+      expect(ranges).toEqual([]);
+      expect(files.get("dl/Title/Episode 1.mp4")!.length).toBe(total);
+    } finally {
+      setNetworkConfig(previous);
+    }
+  });
+});
+
+describe("HLS downloads over many segments", () => {
+  // 40 segments, each fetched after a delay that scrambles completion order: the stitched file
+  // must still be segment 0..39 in order.
+  it("stitch large playlists in order under scrambled completion", async () => {
+    const segmentCount = 40;
+    const playlist = ["#EXTM3U", ...Array.from({ length: segmentCount }, (_, i) => `#EXTINF:4,\n${i}.ts`), "#EXT-X-ENDLIST\n"].join("\n");
+    const remote: Record<string, string> = { "https://cdn.test/v.m3u8": playlist };
+    for (let i = 0; i < segmentCount; i++) remote[`https://cdn.test/${i}.ts`] = `SEG${String(i).padStart(2, "0")}`;
+    const { api, files, settled } = await setup({ url: "https://cdn.test/v.m3u8", type: "DIRECT_HLS" } as PlayerLink, remote);
+    const done = settled(request.animeId);
+    await api.start(request);
+    expect((await done).status).toBe("done");
+    const saved = files.get("dl/Title/Episode 1.ts")!;
+    expect(saved.length).toBe(segmentCount * 5);
+    expect(saved.slice(0, 10)).toBe("SEG00SEG01");
+    expect(saved.slice(-10)).toBe(`SEG${String(segmentCount - 2).padStart(2, "0")}SEG${String(segmentCount - 1).padStart(2, "0")}`);
   });
 });

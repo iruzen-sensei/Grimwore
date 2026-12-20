@@ -56,6 +56,11 @@ export interface FilesPort {
   writeText(path: string, text: string): Promise<void>;
   readBytes(path: string): Promise<Uint8Array>;
   writeBytes(path: string, data: Uint8Array): Promise<void>;
+  /** Moves a whole file onto the end of another, removing the source - the stitch step of a
+   * parallel or chunked download (core/api/downloadParallel.ts). Optional so an in-memory test
+   * platform can omit it; the download paths use it only through requireAppendFile, which
+   * fall back to read-then-write when it is absent. */
+  appendFile?(target: string, source: string): Promise<void>;
   /** Creates parent directories as needed. */
   mkdir(dir: string): Promise<void>;
   /** No-op when nothing exists at `path`. Directories are removed with their contents. */

@@ -885,7 +885,9 @@
       "trafficDays_one": "{{count}} day",
       "trafficDays_other": "{{count}} days",
       "trafficDayTotal": "Total",
-      "downloadsOpen": "Open"
+      "downloadsOpen": "Open",
+      "connectionsPerDownload": "Connections per download",
+      "connectionsPerDownloadHint": "How many connections one download fetches over at once - segments, pages, chunks. More is faster on high-latency lines; 1 is strictly one after another."
     }
   },
   "update": {

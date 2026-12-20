@@ -907,7 +907,9 @@
       "trafficDays_many": "{{count}} днів",
       "trafficDays_other": "{{count}} днів",
       "trafficDayTotal": "Усього",
-      "downloadsOpen": "Відкрити"
+      "downloadsOpen": "Відкрити",
+      "connectionsPerDownload": "З'єднань на завантаження",
+      "connectionsPerDownloadHint": "Скільки з'єднань одне завантаження використовує одночасно - сегменти, сторінки, частини. Більше - швидше на лініях із високою затримкою; 1 - строго по черзі."
     }
   },
   "update": {

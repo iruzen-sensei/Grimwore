@@ -41,6 +41,17 @@ export const electronFiles: FilesPort = {
     return new Uint8Array(await fs.readFile(target));
   },
   writeBytes: (target, data) => fs.writeFile(target, data),
+  // The stitch step of a parallel/chunked download: one piece spool onto the target's end, then
+  // the spool - now consumed - is removed. A spool is bounded by its piece (an HLS segment or an
+  // 8 MiB chunk), so reading it whole never holds more than that in memory.
+  async appendFile(target, source) {
+    const data = new Uint8Array(await fs.readFile(source));
+    try {
+      await fs.appendFile(target, data);
+    } finally {
+      await fs.rm(source, { force: true });
+    }
+  },
   async mkdir(dir) {
     await fs.mkdir(dir, { recursive: true });
   },

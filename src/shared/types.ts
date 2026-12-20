@@ -175,6 +175,10 @@ export type DohProvider = "off" | "cloudflare" | "google" | "adguard";
 export interface NetworkConfig {
   /** Episode downloads running at once, 1-4. */
   maxDownloads: number;
+  /** Simultaneous connections one download fetches its pieces over - HLS segments, manga pages,
+   * MP4 byte-range chunks. 1 is the classic strictly-sequential behaviour; the default overlaps
+   * request round-trips the way download accelerators (aria2, IDM) do. */
+  connectionsPerDownload: number;
   /** How long one source request may take before it counts as failed. */
   requestTimeoutMs: number;
   /** Desktop only: "http://host:port" (or https://, socks5://); empty for a direct connection. */

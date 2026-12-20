@@ -22,6 +22,8 @@ interface NetworkPrefsState {
   wifiOnlyAutoplay: boolean;
   /** Episode downloads running at once, 1-4. */
   maxDownloads: number;
+  /** Connections one download fetches its pieces over (HLS segments, manga pages, MP4 chunks), 1-8. */
+  connectionsPerDownload: number;
   /** How long one source request may take, in seconds. */
   requestTimeoutSeconds: number;
   /** Desktop only. */
@@ -29,6 +31,7 @@ interface NetworkPrefsState {
   /** Desktop only. */
   doh: DohProvider;
   setMaxDownloads: (count: number) => void;
+  setConnectionsPerDownload: (count: number) => void;
   setRequestTimeoutSeconds: (seconds: number) => void;
   setProxy: (proxy: string) => void;
   setDoh: (doh: DohProvider) => void;
@@ -46,10 +49,12 @@ export const useNetworkPrefsStore = create<NetworkPrefsState>()(
       wifiOnlyDownloads: false,
       wifiOnlyAutoplay: false,
       maxDownloads: 2,
+      connectionsPerDownload: 4,
       requestTimeoutSeconds: 25,
       proxy: "",
       doh: "off",
       setMaxDownloads: (maxDownloads) => set({ maxDownloads }),
+      setConnectionsPerDownload: (connectionsPerDownload) => set({ connectionsPerDownload }),
       setRequestTimeoutSeconds: (requestTimeoutSeconds) => set({ requestTimeoutSeconds }),
       setProxy: (proxy) => set({ proxy: proxy.trim() }),
       setDoh: (doh) => set({ doh }),
