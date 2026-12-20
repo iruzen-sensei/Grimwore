@@ -81,7 +81,6 @@ class ExtensionStore(private val root: File) {
         val api = inspected.apiVersion
         require(api != null && api in supportedVersions) {
             "This extension uses ${if (inspected.kind == app.hibiki.apk.ApkExtensionKind.ANIME) "Aniyomi" else "Mihon"} API ${api ?: "unknown"}; supported are ${supportedVersions.first}-${supportedVersions.last}"
-        }; supported are ${SUPPORTED_API_VERSIONS.first}-${SUPPORTED_API_VERSIONS.last}"
         }
         requireNotNull(inspected.signingFingerprint) { "The extension is not signed" }
 
