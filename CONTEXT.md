@@ -220,3 +220,36 @@ scripts/axml-dump.py (binary manifest strings).
 - Manga API version gate 1..6 (all wild extensions are 1.6).
 - Chapter identity: (sourceId, mangaId, chapterId) mirroring episode triple.
 - Reader route mirrors watch route's role (param route, not persisted).
+
+
+## Manga support part 2 — DONE (a3a6620, 2026-12-20)
+
+Everything in the part-1 TODO above is implemented and shipped in download/hibiki-3.4.0-manga.apk
+(CI green; manga classes verified present in the shipped dex). Summary of where things live now:
+
+- Shared: MANGA capability + kind, manga types + ChapterDownloadRequest (src/shared/types.ts),
+  hibiki.manga in hibikiApi.ts, IPC handles manga:* in shared/ipc.ts.
+- DB: read_progress / downloaded_chapters / cached_chapters (schema.ts, migration 0023_manga_reading).
+- Core: src/core/api/manga.ts (progress CRUD + continue-reading rollup with same-ms tie-break,
+  chaptersOf with offline cache, pagesOf serving downloads from disk, chapter download engine:
+  2 concurrent, page-at-a-time events on downloadsProgress, row written per page so partial
+  downloads stay offline-readable; files under downloads/<manga>/<chapter>/NNNN.ext).
+- Runtime: getChapterList/getPageList (shareRead); isApkSource covers apkm:; android port routes
+  to HibikiApk searchManga/latestManga/getMangaById/chapterList/pageList/filterMangaCatalog/
+  readMangaSettings/writeMangaSetting; electron apkHost routes getChapterList/getPageList (the
+  desktop Server.kt branches on the apkm: prefix); preload + main/ipc/manga.ts registered.
+- Renderer: routes/manga.$sourceId.$mangaId.tsx (chapter grid, unread filter, continue button,
+  per-chapter downloads + context menu, mobile bottom sheet), routes/read.$sourceId.$mangaId.
+  $chapterId.tsx (webtoon scroll + paged LTR/RTL with tap zones, preload ±2/+3, resume, auto-read
+  on last page, next/prev chapter, settings persisted in localStorage hibiki-reader-settings),
+  lib/titleRoute.ts (kind-aware card links), home Continue-reading row (cachedTitles lookup,
+  native card progress bar), downloads page MangaCard/ChapterRow + removal flow, __root back
+  handling + isWatching covers /read/ + route preloads, main.tsx /read/ startup redirect,
+  sources.tsx MANGA capability (BookOpen icon), en/ru/uk strings under manga.* + sources.capability.manga.
+- Tests: src/core/api/manga.test.ts (7, over real migrated node:sqlite); suites 335 + 452 green.
+- Tooling: scripts/kotlin-rig-setup.sh rebuilds the kotlinc typecheck rig after a recycle.
+
+Known follow-ups (deliberately not done): reader zoom/pinch (img is object-contain only), manga in
+library/history merge (library rows work - a manga is a title - but history entries don't record
+reading), chapter-update bell (newEpisodes is episodes-only), JS-source manga (dispatch cases
+exist; no JS source serves manga yet).
