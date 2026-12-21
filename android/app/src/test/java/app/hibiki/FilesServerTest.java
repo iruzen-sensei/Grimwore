@@ -160,12 +160,13 @@ public class FilesServerTest {
     }
 
     @Test
-    public void capsAnOpenEndedRangeAtThreeMegabytes() throws Exception {
+    public void capsAnOpenEndedRangeAtTheScaledCap() throws Exception {
         HttpURLConnection c = get("/f/" + encoded(bigFile.getCanonicalPath()), "bytes=0-");
         assertEquals(206, c.getResponseCode());
-        assertEquals(String.valueOf(FilesServer.MAX_REPLY_BYTES), c.getHeaderField("Content-Length"));
-        assertEquals("bytes 0-" + (FilesServer.MAX_REPLY_BYTES - 1) + "/" + bigFile.length(), c.getHeaderField("Content-Range"));
-        assertArrayEquals(slice(0, (int) FilesServer.MAX_REPLY_BYTES), body(c));
+        long cap = FilesServer.replyCapFor(bigFile.length());
+        assertEquals(String.valueOf(cap), c.getHeaderField("Content-Length"));
+        assertEquals("bytes 0-" + (cap - 1) + "/" + bigFile.length(), c.getHeaderField("Content-Range"));
+        assertArrayEquals(slice(0, (int) cap), body(c));
     }
 
     @Test
@@ -194,7 +195,7 @@ public class FilesServerTest {
             HttpURLConnection c = get("/f/" + encoded(bigFile.getCanonicalPath()), "bytes=" + next + "-");
             assertEquals(206, c.getResponseCode());
             byte[] got = body(c);
-            long expect = Math.min(FilesServer.MAX_REPLY_BYTES, bigFile.length() - next);
+            long expect = Math.min(FilesServer.replyCapFor(bigFile.length()), bigFile.length() - next);
             assertEquals("answer " + i + " length", expect, got.length);
             assertEquals(String.valueOf(expect), c.getHeaderField("Content-Length"));
             if (i == 0) first = got;

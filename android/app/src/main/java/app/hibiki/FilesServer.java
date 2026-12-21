@@ -36,8 +36,21 @@ final class FilesServer extends NanoHTTPD {
 
     /** Loopback port, fixed so an exported URL stays valid for the app's lifetime. */
     static final int PORT = 48655;
-    /** Every response body is at most this many bytes, Range or not. */
+    /** The least any capped Range reply carries: three megabytes. */
     static final long MAX_REPLY_BYTES = 3 * 1024 * 1024;
+    /** The most any capped reply carries. Above this a reply stops paying for itself: the
+     *  media stack's per-request work, not the byte count, is what a far seek waits on. */
+    static final long MAX_REPLY_CEILING = 16 * 1024 * 1024;
+
+    /** The cap a file of `size` streams in: one fortieth of it, clamped between floor and
+     *  ceiling. A 2 GB download answers in 16 MB pieces; a 120 MB episode in 3 MB ones. The
+     *  floor keeps small files from uselessly tiny replies, the ceiling keeps every reply
+     *  bounded - the whole-file failure this server exists to avoid stays avoided, while a
+     *  far seek into a large download needs a handful of round trips instead of dozens. */
+    static long replyCapFor(long size) {
+        long scaled = size / 40;
+        return Math.max(MAX_REPLY_BYTES, Math.min(MAX_REPLY_CEILING, scaled));
+    }
 
     private static final AtomicReference<FilesServer> server = new AtomicReference<>();
 
@@ -118,8 +131,8 @@ final class FilesServer extends NanoHTTPD {
         // not match requested Range") and demuxes short. A request without any Range is answered
         // whole as well - a short 200 would tell the client the resource itself is smaller than
         // it is, and the media element sizes the video by it.
-        if (bounds != null && openEnded(session.getHeaders().get("range")) && end - start + 1 > MAX_REPLY_BYTES) {
-            end = start + MAX_REPLY_BYTES - 1;
+        if (bounds != null && openEnded(session.getHeaders().get("range")) && end - start + 1 > replyCapFor(size)) {
+            end = start + replyCapFor(size) - 1;
         }
         long length = end - start + 1;
 
