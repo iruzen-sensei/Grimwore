@@ -28,7 +28,9 @@ preserved across any future upstream updates.
 | --- | --- | --- |
 | 2026-12-19/20 | `de9d249`..`d58a378` | Offline/large-file playback fixes (4 iterations, see CONTEXT.md); download accelerator (parallel piece fetching, `src/core/api/downloadParallel.ts`); Windows build pipeline; custom keystore signing |
 | 2026-12-20 | `7c7b329` | Manga repos: Komikku index parsing, capability fix (`.animeextension.` = PLAYBACK else MANGA), preinstalled yuzono manga-repo + cursed-manga-repo; download speed readout (`speedBytesPerSecond`, `formatSpeed`) |
-| 2026-12-20 | this session | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
+| 2026-12-20 | `05449d3` | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
+| 2026-12-21 | `f647cea` | "Sources fetch nothing" fix: keiyoushi extensions demand the default HTTP client carry no IgnoreGzip/Brotli interceptor - removed from both NetworkHelpers (Android + apk-host); okhttp-zstd added (their template's zstd DecompressionAlgorithm). JarFixer: 4 dex2jar/R8 families repaired (t1-t3 frames, <clinit> Object/Enum self-instantiation, coroutine-state allocation, inlined exception throws), CONVERTER_VERSION 3, COMPUTE_FRAMES with lenient common-superclass. Android verified end-to-end via live harness (`scripts/keiyoushi-test/drive.py`). Windows: one register-fusion case (z.o) remains - see Open items |
+| 2026-12-21 | `f75265f` | FilesServer: Range cap scales with file size (size/40, clamped 3-16 MB) - far seeks into 1-2 GB downloads need ~4x fewer round trips; test updated |
 
 Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
 

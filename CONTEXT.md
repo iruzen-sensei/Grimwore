@@ -321,3 +321,28 @@ marker `apk-keiyoushi-repository-seeded`, so installs that already seeded the yu
 AGENT-STATE.md is the durable session memory (goals, progress table, processes, upstream-merge
 playbook with the fork's crown jewels listed). Read it first every session; update it every session.
 Upstream akkirrai1337/hibiki is wired as remote `upstream` (latest seen: 040b2bcf, unmerged).
+
+
+## Session 2026-12-21: keiyoushi "sources fetch nothing" (f647cea + f75265f)
+
+Root cause on Android: keiyoushi's newer extensions run a client-shape guard at first fetch -
+the default OkHttp client must contain Cloudflare/UncaughtException/UserAgent interceptors and
+must NOT contain IgnoreGzipInterceptor or BrotliInterceptor (they add their own
+CompressionInterceptor, with a zstd DecompressionAlgorithm the host must provide). Fixed in
+both NetworkHelpers + okhttp-zstd on both platforms. Verified live: real AchyManga extension
+installed from the real keiyoushi release URL, loaded, sources answered.
+
+Windows desktop: dex2jar + R8 leave bad class files. Four families repaired in JarFixer
+(v3): invented frame type names (t1-t3), <clinit> self-instantiation (Object/Enum + synthesized
+<init>, enum-aware), library-allocated coroutine state classes (allocation+ctor rewritten to the
+state class, its <init> synthesized with the tail param), and exceptions inlined into state
+classes (athrown as IllegalStateException). All repaired classes get COMPUTE_FRAMES with a
+lenient getCommonSuperClass. One case remains (z.o: data-class + ArrayList share a dex
+register) - needs register tracking; documented in AGENT-STATE as queued.
+
+Seek delay on >1 GB downloads (f75265f): FilesServer's Range cap now scales with the file
+(size/40 clamped 3-16 MB). A far seek into a 2 GB movie does ~4x fewer round trips; replies
+stay bounded. FilesServerTest updated.
+
+Items NOT done this session (time went to the keiyoushi debugging): separate manga section
+(item 2), AI layer (item 4), UI polish (items 5+6). Plans recorded in AGENT-STATE.md.
