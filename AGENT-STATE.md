@@ -108,6 +108,25 @@ marker name (see keiyoushi's).
 - Scripts the agent writes go under `/home/z/my-project/scripts/` (workspace) — the repo of
   record for app code is GitHub `custom`.
 
+## Session 2026-12-21 (part 3): thorough audit + test pass (423fda8)
+
+The requested deep test pass over the new features. Audit found 16 issues (3 critical), all
+fixed: AI config lost on restart (now aiPrefsStore + aiSync, mirroring networkSync); one-way
+source isolation (lib/sourceKind.ts pickSourceOfKind is now the one rule at every surface);
+no manga source switcher (MangaSourcePicker + kind-aware sources page). Hardening: 30s
+AbortSignal timeouts, friendly per-locale ai.* error mapping, tab-bar owns fixed with prefix
+matching, manga genre chips/search buttons stay in-section, pool error states, auto-load
+sentinel for the manga catalog.
+
+New tests (26): sourceKind.test (isolation guarantee), uiStore.test (pick independence +
+persistence), locales.test (3-locale key/placeholder parity - would have caught the earlier
+broken-JSON session), ai.test +2 (timeout, armed signal), mangaQueries.test (request shapes,
+offset-0 fallback, join-key format). Gates: tsc -b, 357+485, Android green.
+
+Lesson recorded: renderer tests run in node without jsdom - zustand persist tests must stub
+localStorage/window BEFORE importing the store (dynamic import), or the persist binds
+noopStorage and writes go nowhere.
+
 ## Open items / known limits
 
 - Upstream `040b2bcf` (AniList imports) unmerged — nothing needs it yet; merge when the user

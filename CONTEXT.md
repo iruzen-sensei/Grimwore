@@ -346,3 +346,19 @@ stay bounded. FilesServerTest updated.
 
 Items NOT done this session (time went to the keiyoushi debugging): separate manga section
 (item 2), AI layer (item 4), UI polish (items 5+6). Plans recorded in AGENT-STATE.md.
+
+
+## Session 2026-12-21 (part 3): thorough audit + tests (423fda8)
+
+Deep test pass over everything from part 2. Audit -> 16 findings, 3 critical, all fixed:
+1) AI config lost on restart (aiPrefsStore + aiSync, networkSync-shaped; key reopens blank by
+   design, hint says stored one remains, host never returns it);
+2) source isolation was one-way - lib/sourceKind.ts (pickSourceOfKind) is now the single rule
+   used by home/catalog/search/spotlight/manga pages, and the sources page routes
+   install/select/uninstall/highlight by kind;
+3) no manga source switcher - MangaSourcePicker + kind-aware sources page.
+Plus: 30s AI timeouts, friendly ai.* errors per locale, tab-bar owns prefix matching, manga
+search/chips stay in-section, pool error states, manga catalog auto-load sentinel.
+
+26 new tests across 5 files (sourceKind, uiStore, locales parity, ai timeouts, manga query
+contracts). All gates green: tsc -b, 357+485, Android.
