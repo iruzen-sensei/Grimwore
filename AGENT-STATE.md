@@ -152,6 +152,38 @@ every sources card (en/ru/uk) - "no way out of manga mode" was mostly nobody see
 cards belong to which section. MissAV's dex still trips a JVM-verify corner on the Windows
 runner (Bad type on operand stack, z.o @188 m1 vs ArrayList) - open item below.
 
+## Session 2026-12-21 (part 5): RAM optimization per the user's guide (abcf9e0)
+
+Followed upload/ram-optimization-guide.md rules: measure first, one change at a time,
+before/after per change, skip list. Harness: scripts/ram-optimization/ (seed_chapter.py
+seeds a real 50-page 1600x2400 downloaded chapter + minimal JS source; run_session.cjs
+drives the packaged app under Xvfb via CDP and snapshots per-process PSS; RESULTS.md has
+the numbers). Key gotchas for future sessions: unpackaged prod main needs resources/
+migrations -> build with `npx electron-builder --dir --linux`; userData is .config/
+hibiki-desktop only when packaged; better-sqlite3 needs @electron/rebuild for the local
+electron; `npm run android:build` (cap sync) before android gradle; never `git add -A`
+without checking for Electron `core` crash dumps (~1 GB, GitHub rejects at 100 MB - now
+gitignored).
+
+MEASUREMENT FIRST found a real bug: CSP img-src was missing hibiki-download: - every <img>
+of a downloaded manga chapter was silently blocked (media-src/connect-src had it, fetch()
+worked, so nothing looked wrong; webtoon showed collapsed 24px rows). Fixed + cspSchemes.test
+(afa5a09).
+
+TRUE BASELINE (CSP fixed): boot 381, chapter-open 959 MB (renderer 666: ALL 50 pages decoded
+at once), scrolled 414. The "800+ MB" report is this scenario.
+
+FIX (abcf9e0): webtoon pages load in a window (page being read, 1 behind, 3 ahead;
+pageInLoadingWindow unit-tested). Off-window pages keep their wrapper (aspect-ratio
+placeholders from the first decoded page keep scroll geometry at full height) but drop the
+bitmap. Numbers: open 959->422 MB, scrolled 414->405, ~5 pages in memory while reading.
+
+Deliberately not changed (see RESULTS.md): shell (floor 377 MB, images were the cost),
+react-query gcTime (already bounded per query), PagedView preload (small, needed for
+snappiness), R8 off (documented APK-source reflection reason), posters (already
+density-capped + near-viewport). Android inherits the renderer fixes (same web code);
+on-device profiling needs hardware this sandbox lacks (no KVM).
+
 ## Open items / known limits
 
 - Upstream `040b2bcf` (AniList imports) unmerged — nothing needs it yet; merge when the user
