@@ -79,6 +79,7 @@ tasks.test {
     // The survey tests read the APK collection the extension ABI check downloads.
     System.getProperty("apk.only")?.let { systemProperty("apk.only", it) }
     System.getProperty("apk.live")?.let { systemProperty("apk.live", it) }
+    System.getProperty("apk.fixtures")?.let { systemProperty("apk.fixtures", it) }
     testLogging { showStandardStreams = true }
     systemProperty("apk.samples", rootDir.resolve("../.tmp/extension-abi/apk-yuzono").absolutePath)
     maxHeapSize = "1g"

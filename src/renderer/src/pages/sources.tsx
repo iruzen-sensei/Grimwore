@@ -79,6 +79,17 @@ const CAPABILITY_PRIORITY: SourceCapability[] = [
 ];
 
 const MAX_VISIBLE_CAPABILITIES = 3;
+
+/*
+ * Which section a card feeds, as a word rather than a glyph: an Aniyomi package plays video for
+ * the anime section, a Mihon one reads manga for the manga section. JS sources (no APK package)
+ * are the app's own: the anime section, unless their capabilities say manga-only.
+ */
+function kindBadgeOf(extension: MarketplaceExtension): "anime" | "manga" {
+  if (extension.apkPackage) return /\.animeextension\./.test(extension.apkPackage) ? "anime" : "manga";
+  return extension.capabilities.includes("PLAYBACK") ? "anime" : "manga";
+}
+const KIND_BADGE_KEYS = { anime: "sources.kindAnime", manga: "sources.kindManga" } as const;
 const UPDATE_ALL_CONCURRENCY = 3;
 
 const CAPABILITY_LABEL_KEYS: Record<SourceCapability, string> = {
@@ -883,6 +894,11 @@ function ExtensionCard({
                 {languageBadge(extension.lang)} · {versionLabel}
                 {extension.isNsfw && <span className="ml-1 font-bold text-rose-400">· {t("sources.nsfwBadge")}</span>}
               </p>
+              {/* Which section this source feeds, as a word: the 12px glyphs are indistinguishable
+                  at a glance, and "no way out of manga mode" was mostly nobody seeing which cards
+                  belong to which section. Colored to the section's own accent (play = anime,
+                  read = manga), sitting where the eye already is. */}
+              <span className={cn("shrink-0 rounded px-1 py-px text-[9.5px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
               {/* An Aniyomi extension (Android): runs natively, installed as one package with its sibling sources. */}
               {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[9.5px] font-bold tracking-wide text-muted">APK</span>}
               {extension.capabilities.length > 0 && (

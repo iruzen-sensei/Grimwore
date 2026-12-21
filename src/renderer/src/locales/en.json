@@ -515,7 +515,9 @@
     },
     "repositoriesTrustTitle": "Do you trust this repository?",
     "repositoriesTrustMessage": "Its sources run inside the app with the same rights as the app: they can see your data and your sign-ins to other sources. Only add repositories you trust.",
-    "repositoriesTrustConfirm": "I trust it, add"
+    "repositoriesTrustConfirm": "I trust it, add",
+    "kindAnime": "Anime",
+    "kindManga": "Manga"
   },
   "achievements": {
     "unlockedToast": "Achievement unlocked"

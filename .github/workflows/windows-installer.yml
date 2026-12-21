@@ -58,10 +58,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build the APK source host
+      - name: Fetch the host test fixtures (real extension APKs)
         working-directory: apk-host
         shell: bash
-        run: ./gradlew bundle -PbundleName=x64 --no-daemon
+        run: |
+          mkdir -p /tmp/apk-fixtures
+          curl -sL -o /tmp/apk-fixtures/missav.apk "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
+          curl -sL -o /tmp/apk-fixtures/achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+          ls -la /tmp/apk-fixtures
+
+      - name: Test and build the APK source host
+        working-directory: apk-host
+        shell: bash
+        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures=/tmp/apk-fixtures
 
       # `-- --publish never` passes the flag through npm to electron-builder itself. It sees the CI
       # environment variables and assumes a build there is meant to be released, so it goes looking

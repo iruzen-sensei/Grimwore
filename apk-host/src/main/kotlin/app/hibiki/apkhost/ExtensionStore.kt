@@ -8,6 +8,7 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.File
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.security.MessageDigest
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -87,7 +88,7 @@ class ExtensionStore(private val root: File) {
         val target = File(directory, "${inspected.packageName}.$EXTENSION")
         val icon = runCatching { readManifest(downloaded).iconPng }.getOrNull()
         synchronized(lock) {
-            downloaded.copyTo(target, overwrite = true)
+            replaceFile(downloaded, target)
             downloaded.delete()
             File(directory, "${inspected.packageName}.png").let { file -> if (icon != null) file.writeBytes(icon) else file.delete() }
         }
@@ -97,9 +98,66 @@ class ExtensionStore(private val root: File) {
     fun uninstall(packageName: String) {
         require(packageName.matches(PACKAGE_NAME_PATTERN)) { "Invalid package name: $packageName" }
         synchronized(lock) {
-            File(directory, "$packageName.$EXTENSION").delete()
-            File(directory, "$packageName.png").delete()
+            deleteFile(File(directory, "$packageName.$EXTENSION"))
+            deleteFile(File(directory, "$packageName.png"))
         }
+    }
+
+    /**
+     * Moves [source] onto [target], which already exists. Windows will not delete a file that
+     * anything still holds open - most often a virus scanner that has just noticed the new
+     * file, occasionally another instance of the app - and a single immediate attempt fails
+     * right there ("Tried to overwrite the destination, but failed to delete it"). So this
+     * retries for a while (the scanner usually lets go within a second or two), asks the JVM to
+     * release its own handles in between, and only then reports - in words that say what to do
+     * about it, not in the platform's.
+     */
+    private fun replaceFile(source: File, target: File) {
+        var lastError: Throwable? = null
+        for (attempt in 1..REPLACE_ATTEMPTS) {
+            try {
+                if (target.exists() && !target.delete()) {
+                    // copyTo(overwrite = true) would go through exactly this delete; going
+                    // straight at it keeps the retry loop honest about what is failing.
+                    throw IOException("delete did not remove $target")
+                }
+                source.copyTo(target, overwrite = false)
+                return
+            } catch (error: IOException) {
+                lastError = error
+                // Our own readers (apksig, apk-parser) are `use`-closed; anything the JVM still
+                // holds is garbage that has not been collected yet. One nudge per retry.
+                System.gc()
+                Thread.sleep(REPLACE_BACKOFF_MS * attempt)
+            }
+        }
+        throw IllegalStateException(
+            "Could not replace ${target.name}: the file is locked by another program for the whole retry window " +
+                "(${REPLACE_ATTEMPTS} attempts over ${(1..REPLACE_ATTEMPTS).sum() * REPLACE_BACKOFF_MS} ms). " +
+                "Most often this is the antivirus scanning the freshly written file, or a second copy of the app " +
+                "still running - close the other copy or pause the scanner, then try again.",
+            lastError,
+        )
+    }
+
+    /** Deletes a file, with the same patience as [replaceFile] and the same honest failure. */
+    private fun deleteFile(file: File) {
+        var lastError: Throwable? = null
+        for (attempt in 1..REPLACE_ATTEMPTS) {
+            if (!file.exists() || file.delete()) return
+            try {
+                if (!file.delete()) throw IOException("delete did not remove $file")
+            } catch (error: IOException) {
+                lastError = error
+            }
+            System.gc()
+            Thread.sleep(REPLACE_BACKOFF_MS * attempt)
+        }
+        throw IllegalStateException(
+            "Could not delete ${file.name}: the file is locked by another program. Most often this is the " +
+                "antivirus, or a second copy of the app still running - close the other copy, then try again.",
+            lastError,
+        )
     }
 
     // --- trust ----------------------------------------------------------------------------------------
@@ -128,6 +186,11 @@ class ExtensionStore(private val root: File) {
         private const val MANGA_METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
         private const val MANGA_METADATA_NSFW = "tachiyomi.extension.nsfw"
         private val PACKAGE_NAME_PATTERN = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+        /** How often replacing/deleting an installed file retries while a scanner holds it. */
+        const val REPLACE_ATTEMPTS = 6
+        /** The first back-off between attempts, in ms; grows by one unit each attempt. Read by
+         *  the retry tests to time a mid-window release, so it stays public. */
+        const val REPLACE_BACKOFF_MS = 250L
 
         /** extensions-lib v14 through v17 (hosters, seasons and related titles arrived in 16; 17 adds JsonObject extras to Video and Hoster). */
         val SUPPORTED_API_VERSIONS = 14..17

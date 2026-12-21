@@ -525,7 +525,9 @@
     },
     "repositoriesTrustTitle": "Доверяете этому репозиторию?",
     "repositoriesTrustMessage": "Источники из него работают внутри приложения с теми же правами, что и оно: видят ваши данные и входы в другие источники. Добавляйте только репозитории, которым доверяете.",
-    "repositoriesTrustConfirm": "Доверяю, добавить"
+    "repositoriesTrustConfirm": "Доверяю, добавить",
+    "kindAnime": "Аниме",
+    "kindManga": "Манга"
   },
   "achievements": {
     "unlockedToast": "Достижение открыто"

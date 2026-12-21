@@ -43,13 +43,6 @@ object JarFixer {
         "t3" to "java/lang/Object",
     )
 
-    /** What marks a class file as needing the rename: a constant-pool Utf8 entry whose whole
-     *  value is the invented name (tag 1, the name's length as two bytes big-endian, the name) -
-     *  how a CONSTANT_Class references it; it cannot match inside a longer string. */
-    private val needles = renames.keys.map { name ->
-        byteArrayOf(1, (name.length shr 8).toByte(), name.length.toByte()) + name.toByteArray(Charsets.UTF_8)
-    }
-
     private val remapper = object : Remapper() {
         override fun map(internalName: String): String = renames[internalName] ?: internalName
     }
@@ -148,9 +141,46 @@ object JarFixer {
         return changed
     }
 
+    /** Whether the class as read from the jar - before any repair - references an invented
+     *  type: as a bare class reference (super, interfaces, exceptions, a NEW/CHECKCAST owner)
+     *  or as a class-typed descriptor `L<name>;` in a field or method signature. Token-exact
+     *  on purpose: `Ljava/util/ObjectLike;` is a real class's name and must not match. The
+     *  first version of this check searched the REMAPPED output for the pre-rename names,
+     *  which can never contain them - the rename repair then never fired, and a class whose
+     *  only defect was the invented type was left unrewritten. */
     private fun needlesAny(node: ClassNode): Boolean {
-        val pool = writeClass(node) // cheap enough at fix-time scale; the renames are name-based
-        return needles.any { contains(pool, it) }
+        if (node.superName in renames) return true
+        if (node.interfaces.any { it in renames }) return true
+        node.outerClass?.let { if (it in renames) return true }
+        if (descMentionsInvented(node.signature)) return true
+        for (field in node.fields) {
+            if (field.desc in renames) return true
+            if (descMentionsInvented(field.desc) || descMentionsInvented(field.signature)) return true
+        }
+        for (method in node.methods) {
+            if (method.exceptions.any { it in renames }) return true
+            if (method.desc in renames || descMentionsInvented(method.desc) || descMentionsInvented(method.signature)) return true
+            for (annotation in listOfNotNull(node.visibleAnnotations, node.invisibleAnnotations, method.visibleAnnotations, method.invisibleAnnotations).flatten()) {
+                if (descMentionsInvented(annotation.desc)) return true
+            }
+            for (instruction in method.instructions) {
+                when (instruction) {
+                    is TypeInsnNode -> if (instruction.desc in renames) return true
+                    is FieldInsnNode -> if (instruction.owner in renames || descMentionsInvented(instruction.desc)) return true
+                    is MethodInsnNode -> if (instruction.owner in renames || descMentionsInvented(instruction.desc)) return true
+                    else -> {}
+                }
+            }
+        }
+        return false
+    }
+
+    /** Whether a (field or method) descriptor or signature mentions an invented type as one of
+     *  its class tokens: `L<invented>;`. Bare non-class descriptors never can. */
+    private fun descMentionsInvented(desc: String?): Boolean {
+        if (desc == null) return false
+        for (key in renames.keys) if (desc.contains("L$key;")) return true
+        return false
     }
 
     private fun mentionsLambda(node: ClassNode): Boolean =
@@ -522,12 +552,4 @@ object JarFixer {
             internalName.startsWith("okio/") || internalName.startsWith("eu/kanade/") ||
             internalName.startsWith("app/hibiki/") || internalName.startsWith("com/squareup/") ||
             internalName.startsWith("org/json/") || internalName.startsWith("org/jsoup/")
-
-    private fun contains(haystack: ByteArray, needle: ByteArray): Boolean {
-        outer@ for (i in 0..haystack.size - needle.size) {
-            for (j in needle.indices) if (haystack[i + j] != needle[j]) continue@outer
-            return true
-        }
-        return false
-    }
 }
