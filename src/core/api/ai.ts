@@ -228,3 +228,21 @@ export function aiProviderInfo(): AiProviderInfo {
     model: config.model,
   };
 }
+
+
+/** The whole AI surface as one object, the same shape on every platform: Android's bootstrap
+ *  spreads it into its in-proc api, the desktop's ipc/ai.ts binds the same functions to
+ *  channels. */
+export function createAiApi() {
+  return {
+    configure: (config: AiConfig) => {
+      setAiConfig(config);
+      return Promise.resolve();
+    },
+    info: () => Promise.resolve(aiProviderInfo()),
+    ping: () => aiPing(),
+    models: () => aiListModels(),
+    summarizeLibrary: (question?: string) => summarizeLibrary(question),
+    searchLibrary: (query: string) => searchLibrary(query),
+  };
+}

@@ -1612,8 +1612,8 @@ function MobileLanguagePicker() {
 
 /** Phone: the settings sections as one card of rows, like a system settings screen. */
 function MobileSettingsList({ categories, onOpen }: {
-  categories: Array<{ id: "appearance" | "general" | "player" | "network" | "tracking" | "home" | "data" | "diagnostics"; label: string; icon: typeof Sun }>;
-  onOpen: (id: "appearance" | "general" | "player" | "network" | "tracking" | "home" | "data" | "diagnostics") => void;
+  categories: Array<{ id: "ai" | "appearance" | "general" | "player" | "network" | "tracking" | "home" | "data" | "diagnostics"; label: string; icon: typeof Sun }>;
+  onOpen: (id: "ai" | "appearance" | "general" | "player" | "network" | "tracking" | "home" | "data" | "diagnostics") => void;
 }) {
   return (
     <motion.div initial={{ opacity: 0.6 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className="px-4 pb-6 pt-1">

@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Search, Home, LayoutGrid, Bookmark, Download, Radio, User, Settings } from "lucide-react";
+import { Bookmark, BookOpen, Check, Download, Home, LayoutGrid, Radio, Search, Settings, User } from "lucide-react";
+
 import { usePopoverTheme } from "@/lib/usePopoverTheme";
 import { useUiStore } from "@/stores/uiStore";
 import { useSpotlightStore } from "@/stores/spotlightStore";

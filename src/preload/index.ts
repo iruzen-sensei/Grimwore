@@ -2,7 +2,6 @@ import { contextBridge, ipcRenderer, webFrame } from "electron";
 import { IPC } from "@shared/ipc";
 import type { HibikiApi, LogEntry } from "@shared/hibikiApi";
 import type {
-  AiChatMessage,
   AiConfig,
   AiProviderInfo,
   AnimeTitle,

@@ -5,6 +5,7 @@ import type { HibikiApi } from "@shared/hibikiApi";
 import type { ExtensionRuntime } from "../extensions/runtime";
 import { createDownloadsApi } from "./downloads";
 import { createMangaApi } from "./manga";
+import { createAiApi } from "./ai";
 import { createExtensionsApi } from "./extensions";
 import { createLibraryApi } from "./library";
 import { createProfileApi } from "./profile";
@@ -19,6 +20,7 @@ export interface CoreApi extends Pick<HibikiApi, "ratings" | "library" | "progre
   sources: Omit<HibikiApi["sources"], "onChanged">;
   downloads: Omit<HibikiApi["downloads"], "onProgress">;
   manga: HibikiApi["manga"];
+  ai: HibikiApi["ai"];
   tracking: TrackingApi;
   newEpisodes: NonNullable<HibikiApi["newEpisodes"]>;
 }
@@ -39,6 +41,9 @@ export function createCoreApi(runtime: ExtensionRuntime): CoreApi {
     profile: createProfileApi(),
     downloads: createDownloadsApi(runtime),
     manga: createMangaApi(runtime),
+    // The AI layer is platform-neutral (an HTTP round trip); the same object serves Android's
+    // in-proc api and the desktop's IPC handlers.
+    ai: createAiApi(),
     tracking: createTrackingApi(runtime),
     newEpisodes: { checkDue: () => checkDue(runtime), getBell, setBell },
   };
