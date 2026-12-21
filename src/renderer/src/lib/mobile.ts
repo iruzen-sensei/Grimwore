@@ -72,8 +72,8 @@ export function installBackButton(goBack: () => void, goUp: () => boolean): () =
 // stayed blank for the whole animation and only popped in after it - a flash on every switch.
 
 // Tabs, and the screens that are part of one (the library's views; settings and sources under the
-// profile): moving between them fades in place rather than sliding.
-const TOP_LEVEL = new Set(["/", "/catalog", "/search", "/library", "/history", "/downloads", "/profile", "/settings", "/sources"]);
+// profile; the manga section's two screens): moving between them fades in place rather than sliding.
+const TOP_LEVEL = new Set(["/", "/catalog", "/search", "/library", "/history", "/downloads", "/profile", "/settings", "/sources", "/manga-home", "/manga-catalog"]);
 // The library's three views share one switch at their top: picking one only slides that switch's
 // highlight (see LibrarySegments) - the page itself doesn't move.
 const LIBRARY_VIEWS = new Set(["/library", "/history", "/downloads"]);

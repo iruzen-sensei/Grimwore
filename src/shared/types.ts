@@ -172,6 +172,30 @@ export interface PlayerLink {
 export type DohProvider = "off" | "cloudflare" | "google" | "adguard";
 
 /** Settings > Network as the host and core apply them. */
+/** The AI layer's settings (Settings > AI): an OpenAI-compatible endpoint. Empty baseUrl or
+ *  model means the layer is off - nothing calls out, and its UI shows its empty state. */
+export interface AiConfig {
+  /** The endpoint root, e.g. "http://127.0.0.1:11434/v1" (Ollama) - trailing slashes trimmed. */
+  baseUrl: string;
+  /** Optional: local servers ignore it, cloud ones need it. Never shown back anywhere. */
+  apiKey: string;
+  /** The provider's model id, e.g. "llama3.1" or "gpt-4o-mini". */
+  model: string;
+}
+
+/** One turn of a chat, OpenAI's shape. */
+export interface AiChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+/** What the settings page shows about the setup - the secret never crosses back. */
+export interface AiProviderInfo {
+  configured: boolean;
+  baseUrl: string;
+  model: string;
+}
+
 export interface NetworkConfig {
   /** Episode downloads running at once, 1-4. */
   maxDownloads: number;

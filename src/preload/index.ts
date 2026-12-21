@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer, webFrame } from "electron";
 import { IPC } from "@shared/ipc";
 import type { HibikiApi, LogEntry } from "@shared/hibikiApi";
 import type {
+  AiChatMessage,
+  AiConfig,
+  AiProviderInfo,
   AnimeTitle,
   NetworkConfig,
   TrafficSnapshot,
@@ -313,6 +316,14 @@ const api: HibikiApi = {
   },
   // Diagnostics: the renderer both writes into the shared log (its own playback/resolve failures,
   // which main never sees) and reads it back for the Settings preview / "Export log".
+  ai: {
+    configure: (config: AiConfig): Promise<void> => ipcRenderer.invoke(IPC.aiConfigure, config),
+    info: (): Promise<AiProviderInfo> => ipcRenderer.invoke(IPC.aiInfo),
+    ping: (): Promise<string> => ipcRenderer.invoke(IPC.aiPing),
+    models: (): Promise<string[]> => ipcRenderer.invoke(IPC.aiModels),
+    summarizeLibrary: (question?: string): Promise<string> => ipcRenderer.invoke(IPC.aiSummarizeLibrary, question),
+    searchLibrary: (query: string): Promise<Array<{ title: string; why: string }>> => ipcRenderer.invoke(IPC.aiSearchLibrary, query),
+  } as HibikiApi["ai"],
   network: {
     configure: (config: NetworkConfig): Promise<void> => ipcRenderer.invoke(IPC.networkConfigure, config),
     resetCloudflare: (): Promise<void> => ipcRenderer.invoke(IPC.networkResetCloudflare),

@@ -19,6 +19,7 @@ import { registerMarketplaceHandlers } from "./ipc/marketplace";
 import { repairMissingResolverDependencies } from "../core/api/extensions";
 import { registerDownloadHandlers } from "./ipc/downloads";
 import { registerMangaHandlers } from "./ipc/manga";
+import { registerAiHandlers } from "./ipc/ai";
 import { registerProfileBannerHandlers } from "./ipc/profileBanner";
 import { installPlayerHeaderInjector, registerPlayerHeaderOrigin, registerPlayerHeaders, unregisterPlayerHeaders } from "./playerHeaders";
 import { imageBytesThisSession, installImageStats } from "./imageStats";
@@ -385,6 +386,7 @@ app.whenReady().then(async () => {
   extensionRuntime = runtime;
 
   registerSourceHandlers(runtime);
+  registerAiHandlers();
   registerMarketplaceHandlers(runtime);
   registerLibraryHandlers(runtime);
   registerTrackingHandlers(runtime);
@@ -394,7 +396,7 @@ app.whenReady().then(async () => {
   // can still be running long after the window is recreated (e.g. closed and reopened via the
   // dock/taskbar on macOS).
   registerDownloadHandlers(runtime);
-registerMangaHandlers(runtime);
+  registerMangaHandlers(runtime);
   registerProfileBannerHandlers();
   installPlayerHeaderInjector();
   installImageStats();

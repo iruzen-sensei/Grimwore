@@ -23,6 +23,7 @@ const SNAP_POINT = (MIN_FULL_WIDTH + COMPACT_WIDTH) / 2;
 const navigation = [
   { to: "/", labelKey: "nav.home", icon: Home },
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid },
+  { to: "/manga-home", labelKey: "nav.manga", icon: BookOpen },
   { to: "/search", labelKey: "nav.search", icon: Search },
   { to: "/library", labelKey: "library.title", icon: Bookmark },
   { to: "/downloads", labelKey: "downloads.title", icon: Download },
@@ -113,7 +114,7 @@ function NavLink({
   compact,
   badgeCount = 0,
 }: {
-  to: "/" | "/catalog" | "/search" | "/library" | "/downloads" | "/sources" | "/settings" | "/profile";
+  to: "/" | "/catalog" | "/manga-home" | "/manga-catalog" | "/search" | "/library" | "/downloads" | "/sources" | "/settings" | "/profile";
   label: string;
   icon: typeof Home;
   compact: boolean;

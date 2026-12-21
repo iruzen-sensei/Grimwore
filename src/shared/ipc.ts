@@ -146,6 +146,13 @@ export const IPC = {
   diagnosticsMemory: "diagnostics:memory",
   appGetVersion: "app:getVersion",
   networkConfigure: "network:configure",
+  // The AI layer (Settings > AI): configure/test, summarize and natural-language search.
+  aiConfigure: "ai:configure",
+  aiInfo: "ai:info",
+  aiPing: "ai:ping",
+  aiModels: "ai:models",
+  aiSummarizeLibrary: "ai:summarizeLibrary",
+  aiSearchLibrary: "ai:searchLibrary",
   networkResetCloudflare: "network:resetCloudflare",
   networkTraffic: "network:traffic",
   networkSourceCacheSize: "network:sourceCacheSize",

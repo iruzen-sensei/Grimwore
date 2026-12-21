@@ -1055,6 +1055,144 @@ function UpscaleRow() {
   );
 }
 
+
+// The AI layer's settings: an OpenAI-compatible endpoint (cloud or a fully local Ollama/LM
+// Studio server), tested in place. The library summary and natural-language search run on it -
+// nothing model-shaped ships inside the APK itself (a useful model is GB-sized; the app speaks
+// the open standard instead). Same cards and rows as the rest of this page.
+function AiSection() {
+  const { t } = useTranslation();
+  const [baseUrl, setBaseUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [model, setModel] = useState("");
+  const [models, setModels] = useState<string[]>([]);
+  const [status, setStatus] = useState<{ kind: "idle" | "testing" | "ok" | "error"; message?: string }>({ kind: "idle" });
+  const [summary, setSummary] = useState<string | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+
+  // The config the main process already holds - shown back so a reopen shows what was set.
+  useEffect(() => {
+    void hibiki.ai.info().then((info) => {
+      setBaseUrl(info.baseUrl);
+      setModel(info.model);
+    }).catch(() => undefined);
+  }, []);
+
+  const save = () => {
+    void hibiki.ai.configure({ baseUrl, apiKey, model }).then(() => setStatus({ kind: "idle" }));
+  };
+
+  const test = async () => {
+    setStatus({ kind: "testing" });
+    try {
+      const reply = await hibiki.ai.ping();
+      setStatus({ kind: "ok", message: reply });
+      // The picker fills once the endpoint answers - a server without /models keeps free text.
+      void hibiki.ai.models().then(setModels).catch(() => setModels([]));
+    } catch (error) {
+      setStatus({ kind: "error", message: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
+  const askSummary = async () => {
+    setSummaryBusy(true);
+    setSummary(null);
+    try {
+      setSummary(await hibiki.ai.summarizeLibrary());
+    } catch (error) {
+      setSummary(t("settings.ai.error", { message: error instanceof Error ? error.message : String(error) }));
+    } finally {
+      setSummaryBusy(false);
+    }
+  };
+
+  return (
+    <SettingsSection>
+      <h2 className="mb-1 text-xl font-bold text-text">{t("settings.ai.title")}</h2>
+      <p className="mb-6 text-sm leading-relaxed text-muted">{t("settings.ai.hint")}</p>
+      <SettingsGroup>
+        <div className="px-4 py-3">
+          <p className="text-sm font-semibold text-text">{t("settings.ai.baseUrl")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.baseUrlHint")}</p>
+          <input
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            onBlur={save}
+            placeholder="http://127.0.0.1:11434/v1"
+            spellCheck={false}
+            className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none transition-colors focus:border-accent"
+          />
+        </div>
+        <div className="px-4 py-3">
+          <p className="text-sm font-semibold text-text">{t("settings.ai.key")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.keyHint")}</p>
+          <input
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            onBlur={save}
+            type="password"
+            placeholder="sk-…"
+            spellCheck={false}
+            className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none transition-colors focus:border-accent"
+          />
+        </div>
+        <div className="px-4 py-3">
+          <p className="text-sm font-semibold text-text">{t("settings.ai.model")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.modelHint")}</p>
+          {models.length > 0 ? (
+            <select
+              value={model}
+              onChange={(e) => { setModel(e.target.value); void hibiki.ai.configure({ baseUrl, apiKey, model: e.target.value }); }}
+              className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none focus:border-accent"
+            >
+              {models.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          ) : (
+            <input
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              onBlur={save}
+              placeholder="llama3.1"
+              spellCheck={false}
+              className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none transition-colors focus:border-accent"
+            />
+          )}
+        </div>
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => void test()}
+            disabled={status.kind === "testing" || !baseUrl || !model}
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" strokeWidth={2} />
+            {status.kind === "testing" ? t("settings.ai.testing") : t("settings.ai.test")}
+          </button>
+          {status.kind === "ok" && <p className="min-w-0 truncate text-xs font-semibold text-emerald-500">{t("settings.ai.ok", { reply: status.message ?? "" })}</p>}
+          {status.kind === "error" && <p className="min-w-0 truncate text-xs font-semibold text-rose-500">{status.message}</p>}
+        </div>
+      </SettingsGroup>
+      <div className="mt-4">
+        <SettingsGroup>
+          <div className="px-4 py-3">
+            <p className="text-sm font-semibold text-text">{t("settings.ai.summaryTitle")}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.summaryHint")}</p>
+            <button
+              type="button"
+              onClick={() => void askSummary()}
+              disabled={summaryBusy || !baseUrl || !model}
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
+            >
+              {summaryBusy ? t("settings.ai.thinking") : t("settings.ai.askSummary")}
+            </button>
+            {summary && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-text">{summary}</p>}
+          </div>
+        </SettingsGroup>
+      </div>
+    </SettingsSection>
+  );
+}
+
 function NetworkSection() {
   const { t } = useTranslation();
   const homeRefresh = useNetworkPrefsStore((s) => s.homeRefresh);
@@ -1214,6 +1352,7 @@ export function SettingsPage() {
     { id: "general" as const, label: t("settings.general"), icon: SlidersHorizontal },
     { id: "player" as const, label: t("settings.player.title"), icon: MonitorPlay },
     { id: "network" as const, label: t("settings.network.title"), icon: Wifi },
+    { id: "ai" as const, label: t("settings.ai.title"), icon: Sparkles },
     { id: "tracking" as const, label: t("tracking.settings.title"), icon: RefreshCw },
     ...(hasSource ? [{ id: "home" as const, label: t("settings.home.title"), icon: Home }] : []),
     // Backups write and read a file through the desktop's save/open dialogs; the phone has none yet.
@@ -1427,6 +1566,7 @@ export function SettingsPage() {
       )}
 
       {activeCategory === "network" && <NetworkSection />}
+      {activeCategory === "ai" && <AiSection />}
       {activeCategory === "tracking" && <div className="space-y-4"><DeviceSyncSection /><TrackingSection /></div>}
       {activeCategory === "home" && <HomeSortSection />}
       {activeCategory === "data" && <BackupSection />}

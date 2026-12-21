@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Bookmark, Home, LayoutGrid, Radio, User } from "lucide-react";
+import { Bookmark, BookOpen, Home, LayoutGrid, Radio, User } from "lucide-react";
 import { useSourceUpdateCount } from "@/lib/sourceUpdates";
 import { cn } from "@/lib/cn";
 import { AvatarNavIcon } from "@/components/AvatarNavIcon";
@@ -14,6 +14,7 @@ import { AvatarNavIcon } from "@/components/AvatarNavIcon";
 const tabs = [
   { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"] },
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid, owns: ["/catalog"] },
+  { to: "/manga-home", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga-home", "/manga-catalog", "/manga"] },
   { to: "/sources", labelKey: "nav.sources", icon: Radio, owns: ["/sources"] },
   { to: "/library", labelKey: "library.title", icon: Bookmark, owns: ["/library", "/history", "/downloads"] },
   { to: "/profile", labelKey: "nav.profile", icon: User, owns: ["/profile", "/settings"] },

@@ -56,6 +56,10 @@ const PERSISTED_PAGES: Record<string, PersistedPage> = {
   "/profile": lazyPage(() => import("@/pages/profile").then((module) => module.ProfilePage)),
   "/settings": lazyPage(() => import("@/pages/settings").then((module) => module.SettingsPage)),
   "/sources": lazyPage(() => import("@/pages/sources").then((module) => module.SourcesPage)),
+  // The manga section's own two screens (item 2): persisted like the rest so they keep their
+  // scroll and state, keyed apart from the anime pages' queries.
+  "/manga-home": lazyPage(() => import("@/pages/mangaHome").then((module) => module.MangaHomePage)),
+  "/manga-catalog": lazyPage(() => import("@/pages/mangaCatalog").then((module) => module.MangaCatalogPage)),
 };
 
 // A lazy page has no DOM of its own until its chunk arrives. Keep the same page background in

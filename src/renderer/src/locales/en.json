@@ -8,7 +8,8 @@
     "profile": "Profile",
     "settings": "Settings",
     "customize": "Show in the sidebar",
-    "search": "Search"
+    "search": "Search",
+    "manga": "Manga"
   },
   "onboarding": {
     "getStarted": "Get started",
@@ -888,6 +889,24 @@
       "downloadsOpen": "Open",
       "connectionsPerDownload": "Connections per download",
       "connectionsPerDownloadHint": "How many connections one download fetches over at once - segments, pages, chunks. More is faster on high-latency lines; 1 is strictly one after another."
+    },
+    "ai": {
+      "title": "AI",
+      "hint": "An OpenAI-compatible endpoint. Point it at a cloud API, or a fully local server - Ollama and LM Studio answer at http://127.0.0.1:11434/v1 and http://127.0.0.1:1234/v1, free and offline. The app never ships a model of its own; it speaks the open standard to whichever you run.",
+      "baseUrl": "Endpoint",
+      "baseUrlHint": "The server's root, e.g. http://127.0.0.1:11434/v1",
+      "key": "API key",
+      "keyHint": "Optional - local servers need none. Stored only in the app's settings, never shown back.",
+      "model": "Model",
+      "modelHint": "The provider's model id, e.g. llama3.1 or gpt-4o-mini",
+      "test": "Test",
+      "testing": "Testing…",
+      "ok": "Connected: {{reply}}",
+      "summaryTitle": "Library summary",
+      "summaryHint": "What your library is heavy on, what's half-finished, what you evidently like - in the model's words.",
+      "askSummary": "Summarize my library",
+      "thinking": "Thinking…",
+      "error": "Failed: {{message}}"
     }
   },
   "update": {
@@ -1128,6 +1147,17 @@
     },
     "downloadsSection": "Manga chapters",
     "deleteChapterFiles": "Delete {{count}} page file",
-    "deleteChapterFiles_other": "Delete {{count}} page files"
+    "deleteChapterFiles_other": "Delete {{count}} page files",
+    "homeHeroTitle": "On {{source}}",
+    "popularSection": "Popular on {{source}}",
+    "openCatalog": "Open manga catalog",
+    "backHome": "Manga home",
+    "catalogTitle": "Manga catalog",
+    "catalogOf": "Everything {{source}} lists, by its own orderings",
+    "catalogNone": "No manga source installed",
+    "emptyTitle": "No manga sources yet",
+    "emptyText": "Add a manga source (Mihon/keiyoushi extensions install as \"apkm:\" sources) and the manga section fills in here.",
+    "openSources": "Open sources",
+    "loadMore": "Load more"
   }
-}
+}\n

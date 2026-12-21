@@ -6,6 +6,10 @@ import { clearSectionTitle } from "@/lib/sectionTitleMemory";
 interface UiState {
   theme: "light" | "dark";
   activeSourceId: string | null;
+  // The manga section's own pick, kept apart from the anime one so installing a manga source
+  // never re-points the anime home/catalog at it (and vice versa) - each section browses its
+  // own kind only.
+  activeMangaSourceId: string | null;
   sidebarWidth: number;
   // Sidebar entries the user hid from its context menu, by route. Settings can never be in here: it is
   // the way back to everything else.
@@ -68,6 +72,7 @@ interface UiState {
   homeSortBySource: Record<string, string>;
   setTheme: (theme: "light" | "dark") => void;
   setActiveSourceId: (id: string | null) => void;
+  setActiveMangaSourceId: (id: string | null) => void;
   setSidebarWidth: (width: number) => void;
   setNavHidden: (to: string, hidden: boolean) => void;
   setEpisodesNewestFirst: (newestFirst: boolean) => void;
@@ -90,6 +95,7 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       theme: "dark",
       activeSourceId: null,
+      activeMangaSourceId: null,
       sidebarWidth: 236,
       hiddenNav: [],
       episodesNewestFirst: false,
@@ -121,6 +127,10 @@ export const useUiStore = create<UiState>()(
           clearSectionTitle("catalog");
           return { activeSourceId };
         }),
+      // The manga section keeps no remembered titles of its own yet, so there is nothing to
+      // clear on a switch - the same guard as above only for the anime side.
+      setActiveMangaSourceId: (activeMangaSourceId) =>
+        set((state) => (state.activeMangaSourceId === activeMangaSourceId ? state : { activeMangaSourceId })),
       setSidebarWidth: (sidebarWidth) => set({ sidebarWidth }),
       setEpisodesNewestFirst: (episodesNewestFirst) => set({ episodesNewestFirst }),
       setEpisodesView: (episodesView) => set({ episodesView }),

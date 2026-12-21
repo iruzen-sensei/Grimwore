@@ -2,6 +2,8 @@
 // Electron preload (src/preload/index.ts) is checked against it, and so another platform can
 // implement the same surface without going through Electron IPC.
 import type {
+  AiConfig,
+  AiProviderInfo,
   NetworkConfig,
   TrafficSnapshot,
   AnimeTitle,
@@ -312,6 +314,21 @@ export interface HibikiApi {
     /** Takes effect on the next start. */
     setHardwareAcceleration(enabled: boolean): Promise<void>;
     onDeepLinkWatch(callback: (target: DeepLinkWatchTarget) => void): () => void;
+  };
+  /** The AI layer (Settings > AI) - an OpenAI-compatible endpoint the app speaks to. */
+  ai: {
+    /** Hands the settings over; an empty baseUrl/model turns the layer off. */
+    configure(config: AiConfig): Promise<void>;
+    /** What the settings page shows: configured, where it points. The key never comes back. */
+    info(): Promise<AiProviderInfo>;
+    /** One short round-trip - "test connection". The model's own reply, capped. */
+    ping(): Promise<string>;
+    /** The provider's model ids, for the picker. A server without /models answers []. */
+    models(): Promise<string[]>;
+    /** A natural-language summary of the local library. */
+    summarizeLibrary(question?: string): Promise<string>;
+    /** Natural-language search over the local library: matches with a reason each. */
+    searchLibrary(query: string): Promise<Array<{ title: string; why: string }>>;
   };
   network: {
     /** Settings > Network, handed over at start and on every change. */
