@@ -193,8 +193,8 @@ async function main() {
         if (!scroller) return { err: "no scroller" };
         const loadedBefore = [...document.images].filter(i => i.complete && i.naturalWidth > 0).length;
         const distance = scroller.scrollHeight - scroller.clientHeight;
-        for (let i = 1; i <= 30; i++) {
-          scroller.scrollTop = (distance / 30) * i;
+        for (let i = 1; i <= 12; i++) {
+          scroller.scrollTop = (distance / 12) * i;
           scroller.dispatchEvent(new Event("scroll"));
           await new Promise(r => setTimeout(r, 300));
         }

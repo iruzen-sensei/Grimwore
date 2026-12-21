@@ -339,10 +339,64 @@ function pageSrc(sourceId: string, url: string): string {
   return downloadFileUrl(url);
 }
 
+/**
+ * One webtoon page, released unless it is inside the loading window around the page currently
+ * being read. Both native `loading="lazy"` (Chromium starts an image 1250-2500px before the
+ * viewport) and a plain IntersectionObserver margin (the placeholder heights are small until
+ * decoded, so pages streamed into the margin one after another - a cascade that ended with the
+ * whole chapter decoded anyway, measured 666 MB for 50 pages) were measured to decode
+ * everything at once. A window measured in pages does not depend on layout at all: the page
+ * being read, one behind it (still settling out of the window is fine - it reloads from local
+ * disk instantly, and network pages are the browser's own cache to re-fill) and a few ahead.
+ *
+ * A page outside the window keeps its wrapper (the chapter's length must not change as the
+ * scroll moves - collapsing placeholders behind the reader would yank the position) but drops
+ * the decoded image: an empty <img> with no src holds no bitmap. That is the release half of
+ * the memory story: 50 pages scrolled through leave 50 empty wrappers, not 50 bitmaps.
+ */
+const WEBTOON_BEHIND = 1;
+const WEBTOON_AHEAD = 3;
+
+/** Whether page [index] belongs to the loading window centred on [current] - pure, so the
+ *  window's shape is testable without a rendered scroll (see webtoonWindow.test.ts). */
+export function pageInLoadingWindow(index: number, current: number): boolean {
+  return index >= current - WEBTOON_BEHIND && index <= current + WEBTOON_AHEAD;
+}
+
+function WindowedPage({ src, alt, inWindow, aspectRatio, onFirstDecode }: { src: string; alt: string; inWindow: boolean; aspectRatio: number | null; onFirstDecode: (ratio: number) => void }) {
+  return (
+    <div className="w-full">
+      <SmoothImage
+        src={inWindow ? src : undefined}
+        alt={alt}
+        className="h-auto w-full select-none"
+        // The chapter's shape, learned from the first page that decoded: every page keeps its
+        // row the height it will be once loaded, so the scroll geometry never moves as pages
+        // enter and leave the window - the position yank of a growing document is exactly what
+        // made the viewport-margin approach cascade. A page that has not been loaded yet shows
+        // its reserved space instead.
+        style={aspectRatio && !inWindow ? { aspectRatio: String(aspectRatio) } : undefined}
+        onLoad={(event) => {
+          const img = event.currentTarget;
+          if (img.naturalWidth > 0) onFirstDecode(img.naturalWidth / img.naturalHeight);
+        }}
+        draggable={false}
+      />
+    </div>
+  );
+}
+
 /** Webtoon: every page stacked, lazily loading, its scroll position deciding the current page. */
 function WebtoonView({ sourceId, pages, onVisiblePage, onTap }: { sourceId: string; pages: MangaPage[]; onVisiblePage: (index: number) => void; onTap: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // Which page the window is centred on (see WindowedPage): the scroll handler below moves it,
+  // throttled with the progress write it already shares a settle-timer with.
+  const [windowIndex, setWindowIndex] = useState(0);
+  // The chapter's page shape, learned from the first page that decodes (pages of one chapter
+  // are near enough the same aspect) - reserved-height placeholders for the not-yet-loaded
+  // ones, so the scroll geometry stops moving around as the window slides.
+  const [aspectRatio, setAspectRatio] = useState<number | null>(null);
 
   // Which page is centered decides "where reading stands" - checked as the scroll settles, not
   // on every pixel, so the writes stay rare.
@@ -359,6 +413,7 @@ function WebtoonView({ sourceId, pages, onVisiblePage, onTap }: { sourceId: stri
           if (node && node.offsetTop <= mid) current = index;
         });
         onVisiblePage(current);
+        setWindowIndex(current);
       }, 250);
     };
     container.addEventListener("scroll", onScroll, { passive: true });
@@ -379,12 +434,12 @@ function WebtoonView({ sourceId, pages, onVisiblePage, onTap }: { sourceId: stri
             }}
             className="w-full"
           >
-            <SmoothImage
+            <WindowedPage
               src={pageSrc(sourceId, page.url)}
               alt={`Page ${index + 1}`}
-              className="h-auto w-full select-none"
-              loading="lazy"
-              draggable={false}
+              inWindow={pageInLoadingWindow(index, windowIndex)}
+              aspectRatio={aspectRatio}
+              onFirstDecode={setAspectRatio}
             />
           </div>
         ))}

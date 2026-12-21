@@ -362,3 +362,11 @@ search/chips stay in-section, pool error states, manga catalog auto-load sentine
 
 26 new tests across 5 files (sourceKind, uiStore, locales parity, ai timeouts, manga query
 contracts). All gates green: tsc -b, 357+485, Android.
+
+
+## Session 2026-12-21 (part 4): Windows locked-file installs (74e5e58)
+
+The reported "Tried to overwrite the destination" was the final install step failing on a
+locked file. Proven not our leak (fd-counting against real APKs); fixed with retries +
+plain-words errors in ExtensionStore; JarFixer detection bug fixed; host :test now runs in CI
+with real fixture APKs; Anime/Manga badges on sources cards. 92/92 host, 361+488 JS.

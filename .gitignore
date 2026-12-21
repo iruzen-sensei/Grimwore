@@ -37,3 +37,4 @@ docs/*.md
 .tmp/
 apk-host/build/
 apk-host/.gradle/
+core

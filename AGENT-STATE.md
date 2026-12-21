@@ -127,6 +127,31 @@ Lesson recorded: renderer tests run in node without jsdom - zustand persist test
 localStorage/window BEFORE importing the store (dynamic import), or the persist binds
 noopStorage and writes go nowhere.
 
+## Session 2026-12-21 (part 4): Windows install-over-locked-file (74e5e58)
+
+User report: every extension install/update failed with "Tried to overwrite the destination,
+but failed to delete it" (exts\\*.ext), anime sources stopped installing, and the app looked
+stuck in "manga mode". Investigated with fd-counting tests against the real MissAV + AchyManga
+APKs: the host leaks nothing (ApkFile use{}-closed, ApkVerifier closes) - the lock is external
+(antivirus on the freshly written file, or a second app instance), and the old code had ZERO
+retries and JVM-internal wording.
+
+Fix: ExtensionStore.replaceFile/deleteFile - 6 attempts, growing backoff (~3s), GC nudges,
+and a plain-words error naming the usual suspects; uninstall no longer fails silently. Proven
+by ReplaceRetryTest: a lock released mid-window lets the install through.
+
+Found along the way (because the host suite was finally RUN - no workflow ever had): the
+JarFixer invented-type detection searched the REMAPPED output for pre-rename names (never
+matches) - the rename repair never fired; detection now reads the raw class (token-exact,
+super/interfaces/descriptors/instructions).
+
+CI: release.yml + windows-installer.yml now run host :test (not just bundle) with real fixture
+APKs (fetch with retry + ZIP-magic validation; $PWD-relative paths - bash /tmp vs JVM /tmp on
+Windows differ). Host tests: 92/92. JS: 361 + 488. UI: colored Anime/Manga word badges on
+every sources card (en/ru/uk) - "no way out of manga mode" was mostly nobody seeing which
+cards belong to which section. MissAV's dex still trips a JVM-verify corner on the Windows
+runner (Bad type on operand stack, z.o @188 m1 vs ArrayList) - open item below.
+
 ## Open items / known limits
 
 - Upstream `040b2bcf` (AniList imports) unmerged — nothing needs it yet; merge when the user
