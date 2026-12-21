@@ -386,13 +386,17 @@ jobs:
       - name: Fetch the host test fixtures (real extension APKs)
         working-directory: apk-host
         run: |
-          mkdir -p /tmp/apk-fixtures
-          curl -sL -o /tmp/apk-fixtures/missav.apk "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
-          curl -sL -o /tmp/apk-fixtures/achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+          # Repo-relative path, and -f on curl: a 404 page saved as .apk must fail the step
+          # here, not surface as "skip: no fixture" in the suites below.
+          mkdir -p "$PWD/apk-fixtures"
+          curl -fsSL -o "$PWD/apk-fixtures/missav.apk" "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
+          curl -fsSL -o "$PWD/apk-fixtures/achymanga.apk" "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+          test "$(wc -c < "$PWD/apk-fixtures/missav.apk")" -gt 100000
+          test "$(wc -c < "$PWD/apk-fixtures/achymanga.apk")" -gt 100000
 
       - name: Test and bundle the APK source host
         working-directory: apk-host
-        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures=/tmp/apk-fixtures
+        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures="$PWD/apk-fixtures"
 
       - name: Build the AppImage
         env:

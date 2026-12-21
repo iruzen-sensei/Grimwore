@@ -62,15 +62,21 @@ jobs:
         working-directory: apk-host
         shell: bash
         run: |
-          mkdir -p /tmp/apk-fixtures
-          curl -sL -o /tmp/apk-fixtures/missav.apk "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
-          curl -sL -o /tmp/apk-fixtures/achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
-          ls -la /tmp/apk-fixtures
+          # A repo-relative path, not /tmp: on the Windows runner, bash's /tmp and the JVM's
+          # /tmp (C:\tmp of the current drive) are different directories, and the gradle -D
+          # flag would silently point at an empty one ("skip: no fixture" for a whole suite).
+          mkdir -p "$PWD/apk-fixtures"
+          curl -fsSL -o "$PWD/apk-fixtures/missav.apk" "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
+          curl -fsSL -o "$PWD/apk-fixtures/achymanga.apk" "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+          # Fail the step right here rather than letting the suites skip on a 404 page.
+          test "$(wc -c < "$PWD/apk-fixtures/missav.apk")" -gt 100000
+          test "$(wc -c < "$PWD/apk-fixtures/achymanga.apk")" -gt 100000
+          ls -la "$PWD/apk-fixtures"
 
       - name: Test and build the APK source host
         working-directory: apk-host
         shell: bash
-        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures=/tmp/apk-fixtures
+        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures="$PWD/apk-fixtures"
 
       # `-- --publish never` passes the flag through npm to electron-builder itself. It sees the CI
       # environment variables and assumes a build there is meant to be released, so it goes looking

@@ -33,6 +33,17 @@ class ReplaceRetryTest {
         exts = File(data, "exts").apply { mkdirs() }
     }
 
+    /** True while this JVM runs on Windows: the platform whose delete refuses an open handle,
+     *  which is the lock shape the retry exists for. Linux deletes around open handles, so the
+     *  locked-file simulations can only run where the lock is real. */
+    private val isWindows = System.getProperty("os.name").lowercase().contains("win")
+
+    /** Holds [target] open in this JVM: on Windows that makes delete refuse (the lock under
+     *  test); on POSIX it does not (delete unlinks regardless), so the callers guard on
+     *  [isWindows] first. */
+    private fun holdOpen(target: File): java.io.RandomAccessFile =
+        java.io.RandomAccessFile(target, "rw").let { it.getFD(); it }
+
     @AfterTest
     fun tearDown() {
         if (::exts.isInitialized) exts.setWritable(true)
@@ -44,6 +55,11 @@ class ReplaceRetryTest {
         return file
     }
 
+    /** A fresh temp copy of the fixture: the store consumes the file it is given (moves it
+     *  into exts/ and deletes the source), so the shared fixture must never be passed in. */
+    private fun freshOf(source: File): File =
+        File.createTempFile("fixture", ".apk").apply { source.copyTo(this, overwrite = true) }
+
     @Test
     fun `a locked destination is retried and then reported in plain words`() {
         val file = assumeApk() ?: return
@@ -52,14 +68,15 @@ class ReplaceRetryTest {
         val target = File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.ext")
         assertTrue(target.isFile)
 
-        // Make every delete of it fail, the way a locked file does on Windows. On Linux this
-        // is the directory's write permission; the JVM's delete() throws/succeeds identically
-        // to a lock for our purposes - a delete that does not remove the file.
-        exts.setWritable(false)
+        // Make every delete of it fail, the way a locked file does on Windows. On Windows an
+        // open handle on the target is the true lock; on Linux the directory's write
+        // permission is the reliable refusal (an open handle there unlinks anyway).
+        val held = if (isWindows) holdOpen(target) else null
+        if (held == null) exts.setWritable(false)
 
         val started = System.currentTimeMillis()
         try {
-            store.install(file, null)
+            store.install(freshOf(file), null)
             fail("install over a locked file should not have succeeded")
         } catch (expected: IllegalStateException) {
             val elapsed = System.currentTimeMillis() - started
@@ -72,6 +89,7 @@ class ReplaceRetryTest {
             // And it is not the platform's wording.
             assertTrue("Tried to overwrite" !in message, "the platform's raw wording should be gone: $message")
         } finally {
+            held?.close()
             exts.setWritable(true)
         }
     }
@@ -79,8 +97,9 @@ class ReplaceRetryTest {
     @Test
     fun `uninstalling a locked file is retried and then reported the same way`() {
         val file = assumeApk() ?: return
-        store.install(file, null)
-        exts.setWritable(false)
+        store.install(freshOf(file), null)
+        val held = if (isWindows) holdOpen(File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.ext")) else null
+        if (held == null) exts.setWritable(false)
         try {
             store.uninstall("eu.kanade.tachiyomi.extension.all.achymanga")
             fail("uninstalling a locked file should not have succeeded")
@@ -89,6 +108,7 @@ class ReplaceRetryTest {
             assertTrue("locked" in message, "the message should say the file is locked: $message")
             assertTrue("Tried to overwrite" !in message, "no platform wording: $message")
         } finally {
+            held?.close()
             exts.setWritable(true)
         }
     }
@@ -96,20 +116,24 @@ class ReplaceRetryTest {
     @Test
     fun `a released lock within the window lets the install through`() {
         val file = assumeApk() ?: return
-        store.install(file, null)
+        store.install(freshOf(file), null)
         val target = File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.ext")
-        exts.setWritable(false)
-        // Another program (the scanner) lets go part-way through the retry window.
+        val held = if (isWindows) holdOpen(target) else null
+        if (held == null) exts.setWritable(false)
+        // Another program (the scanner) lets go part-way through the retry window: on Windows
+        // that is the held handle closing, on Linux the directory becoming writable again.
         Thread {
             Thread.sleep(ExtensionStore.REPLACE_BACKOFF_MS * 2 + 100)
+            runCatching { held?.close() }
             exts.setWritable(true)
         }.start()
         val started = System.currentTimeMillis()
-        val installed = store.install(file, null)
+        val installed = store.install(freshOf(file), null)
         val elapsed = System.currentTimeMillis() - started
         assertEquals("eu.kanade.tachiyomi.extension.all.achymanga", installed.packageName)
         assertTrue(target.isFile, "the replaced file is in place")
         assertTrue(elapsed >= ExtensionStore.REPLACE_BACKOFF_MS * 2, "it did wait for the release: ${elapsed} ms")
+        held?.close()
         // Nothing was left behind from the waits.
         assertTrue(File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.png").isFile || File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.png").exists().not())
         // And a plain re-read still works.
@@ -118,9 +142,9 @@ class ReplaceRetryTest {
 
     @Test
     fun `the plain happy path still installs and replaces in one attempt`() {
-        val file = assumeApk() ?: return
-        val first = store.install(file, null)
-        val second = store.install(file, null)
+        assumeApk() ?: return
+        val first = store.install(freshOf(assumeApk()!!), null)
+        val second = store.install(freshOf(assumeApk()!!), null)
         assertEquals(first.packageName, second.packageName)
         assertTrue(File(exts, "${first.packageName}.ext").isFile)
         // No .part leftovers from any path.
