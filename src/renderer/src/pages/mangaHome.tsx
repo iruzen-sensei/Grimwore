@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BookOpen } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
-import { isMangaSourceId } from "@/lib/titleRoute";
+import { pickSourceOfKind, sourcesOfKind } from "@/lib/sourceKind";
 import { AnimeCard, PosterGridSkeleton, PosterRow, PosterRowSkeleton, PosterGrid } from "@/components/AnimeCard";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MobileSearchButton } from "@/components/MobileSearchButton";
 import { DownloadsButton } from "@/components/DownloadsIndicator";
+import { MangaSourcePicker } from "@/components/MangaSourcePicker";
 import { isMobile } from "@/lib/mobile";
 import { useUiStore } from "@/stores/uiStore";
 import { useFilterCatalog, usePersistedQueryOptions, readPersisted, writePersisted } from "@/lib/persistedQuery";
@@ -30,10 +31,11 @@ export function MangaHomePage() {
   const { t } = useTranslation();
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
-  // Only manga-capable sources, ever: the section is the point (item 2's "so it doesn't mess
-  // with the anime player's home"), and an anime source installed here can answer neither.
-  const mangaSources = useMemo(() => (sources.data ?? []).filter((s) => isMangaSourceId(s.id) || s.capabilities.includes("MANGA")), [sources.data]);
-  const source = mangaSources.find((s) => s.id === activeMangaSourceId) ?? mangaSources[0];
+  // The section's whole point: only manga sources, ever, through the same shared rule the anime
+  // pages use from their side (pickSourceOfKind) - so neither section answers with the other's
+  // source, whatever the active ids or install order happen to be.
+  const source = pickSourceOfKind(sources.data, "manga", activeMangaSourceId);
+  const mangaSources = useMemo(() => sourcesOfKind(sources.data, "manga"), [sources.data]);
   const settings = useFilterCatalog(source?.id);
   const sortOptions = settings.data?.sortOptions ?? [];
   const sortMode = pickRelevanceSort(sortOptions);
@@ -95,13 +97,14 @@ export function MangaHomePage() {
   const popular = useMemo(() => poolTitles.slice(0, 18), [poolTitles]);
 
   return <div className="relative min-h-full bg-app-bg pb-12">
-    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork /></div>}
+    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork kind="manga" /></div>}
     {sources.isLoading && <MangaSkeleton />}
     {mangaSources.length === 0 && sources.isSuccess && <EmptyManga />}
     {source && <>
       {/* A compact hero: the top of the popular ranking. Same poster card the anime home uses;
           a full-bleed carousel would need its own chunk for little gain on a section page. */}
       <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
+        <MangaSourcePicker compact />
         {hero.isError && pool.isError ? <ErrorBanner message={(hero.error as Error).message} className="mb-6" onRetry={() => void refresh()} /> : (
           heroSlides.length > 0 && <MangaSection title={t("manga.homeHeroTitle", { source: source.name })}>
             {isMobile
@@ -120,7 +123,7 @@ export function MangaHomePage() {
         </MangaSection>}
         {pool.isError && !hero.isError && <ErrorBanner message={(pool.error as Error).message} onRetry={() => void pool.refetch()} className="mb-6" />}
         <MangaSection title={t("manga.popularSection", { source: source.name })} action={t("manga.openCatalog")} to="/manga-catalog">
-          {pool.isPending ? (isMobile ? <PosterRowSkeleton /> : <PosterGridSkeleton count={15} />) : (
+          {pool.isPending ? (isMobile ? <PosterRowSkeleton /> : <PosterGridSkeleton count={15} />) : pool.isError ? null : (
             isMobile ? <PosterRow>{popular.map(item => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterRow> : <PosterGrid>{popular.map(item => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterGrid>
           )}
         </MangaSection>

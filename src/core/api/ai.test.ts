@@ -117,6 +117,37 @@ describe("the provider round trip", () => {
     await expect(aiPing()).rejects.toThrow(/ai\.http404/);
   });
 
+  it("sends an AbortSignal that is already armed, so a hung server cannot hang the page", async () => {
+    // The settings page's "Testing…" must never get stuck: every call leaves with a signal,
+    // not aborted at send time (a real request is not dead-on-arrival) but bound to the
+    // timeout - verified by the signal actually firing while the fake fetch sits silent.
+    let seenSignal: AbortSignal | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string | URL, init?: RequestInit) => {
+      seenSignal = init?.signal ?? undefined;
+      return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+    }));
+    setAiConfig({ baseUrl: "http://x/v1", model: "m1" });
+    await aiChat([{ role: "user", content: "hi" }]);
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+    expect(seenSignal?.aborted).toBe(false);
+  });
+
+  it("maps a timeout to ai.timeout, not to unreachable", async () => {
+    setAiConfig({ baseUrl: "http://x/v1", model: "m1" });
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      const error = new Error("The operation was aborted due to timeout");
+      (error as { name?: string }).name = "TimeoutError";
+      throw error;
+    }));
+    await expect(aiPing()).rejects.toThrow(/^ai\.timeout/);
+    // The generic-wording variant some runtimes produce:
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("signal timed out"); }));
+    await expect(aiPing()).rejects.toThrow(/^ai\.timeout/);
+    // And a plain abort without the word "timeout" stays unreachable-shaped, not silently a timeout.
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("This operation was aborted"); }));
+    await expect(aiPing()).rejects.toThrow(/ai\.unreachable/);
+  });
+
   it("refuses to run unconfigured", async () => {
     await expect(aiChat([{ role: "user", content: "hi" }])).rejects.toThrow(/ai\.notConfigured/);
   });

@@ -10,6 +10,10 @@ export const isMobile = document.documentElement.classList.contains("mobile");
 
 /** Phone search remembers what it last searched, so opening it again (MobileSearchButton) shows it. */
 export const mobileSearchMemory = { query: "" };
+/** And which section it was opened from - a search started on a manga page searches manga
+ *  sources, one started on an anime page the anime pick. Set at open time by the button; read
+ *  by the search page. Starts as anime (the section the app opens onto). */
+export const mobileSearchKindMemory: { kind: "anime" | "manga" } = { kind: "anime" };
 
 // --- the system Back key ------------------------------------------------------------------------
 // Whatever is on top answers first: an open sheet or menu registers a handler while it is open and

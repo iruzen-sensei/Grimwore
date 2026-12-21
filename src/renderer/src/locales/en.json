@@ -906,7 +906,16 @@
       "summaryHint": "What your library is heavy on, what's half-finished, what you evidently like - in the model's words.",
       "askSummary": "Summarize my library",
       "thinking": "Thinking…",
-      "error": "Failed: {{message}}"
+      "error": "Failed: {{message}}",
+      "keyHintStored": "Optional - local servers need none. One is already saved: blank here does not mean forgotten.",
+      "errNotConfigured": "Set the endpoint and model first.",
+      "errTimeout": "The server took too long to answer (30 s). If it is still loading the model, try again in a moment.",
+      "errUnreachable": "Could not reach the server. Check that it is running and the address is right.",
+      "errNoLibrary": "Nothing to summarize yet - add some titles to your library first.",
+      "errUnparsed": "The model's answer was not in the expected shape. Try again, or a different model.",
+      "errEmpty": "The model returned an empty answer. Try again, or a different model.",
+      "err401": "The server rejected the API key (401).",
+      "err404": "No such model on this server (404). Check the model name."
     }
   },
   "update": {
@@ -1148,16 +1157,17 @@
     "downloadsSection": "Manga chapters",
     "deleteChapterFiles": "Delete {{count}} page file",
     "deleteChapterFiles_other": "Delete {{count}} page files",
-    "homeHeroTitle": "On {{source}}",
+    "homeHeroTitle": "Trending on {{source}}",
     "popularSection": "Popular on {{source}}",
     "openCatalog": "Open manga catalog",
     "backHome": "Manga home",
     "catalogTitle": "Manga catalog",
-    "catalogOf": "Everything {{source}} lists, by its own orderings",
+    "catalogOf": "{{source}}'s catalog, in its own orderings",
     "catalogNone": "No manga source installed",
     "emptyTitle": "No manga sources yet",
     "emptyText": "Add a manga source (Mihon/keiyoushi extensions install as \"apkm:\" sources) and the manga section fills in here.",
     "openSources": "Open sources",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "pickSource": "Manga source"
   }
 }

@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { useContinueWatching } from "@/lib/continueWatching";
 import { useUiStore } from "@/stores/uiStore";
 import { pickRelevanceSort } from "@/lib/catalogSort";
+import { pickSourceOfKind } from "@/lib/sourceKind";
 import { isCellular, isDataSaverActive } from "@/lib/connectionQuality";
 import { useNetworkPrefsStore, type HomeRefreshMode } from "@/stores/networkPrefsStore";
 import type { AnimeTitle } from "@shared/types";
@@ -99,7 +100,9 @@ export function CatalogPage() {
   const { t } = useTranslation();
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const activeSourceId = useUiStore((s) => s.activeSourceId);
-  const source = sources.data?.find((s) => s.id === activeSourceId) ?? sources.data?.[0];
+  // Only an anime source, ever: with just a manga source installed the anime home shows its
+  // own empty state instead of answering with a manga source's listings (pickSourceOfKind).
+  const source = pickSourceOfKind(sources.data, "anime", activeSourceId);
   // The source's own best-known order, once we know what it offers (undefined = its default listing).
   const settings = useFilterCatalog(source?.id);
   // A user-picked override (Settings > Home) wins whenever the current source still actually offers

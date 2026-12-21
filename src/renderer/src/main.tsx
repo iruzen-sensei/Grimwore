@@ -6,6 +6,7 @@ import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react
 import { routeTree } from "./routeTree.gen";
 import "./lib/i18n";
 import { startNetworkSync } from "./lib/networkSync";
+import { startAiSync } from "./lib/aiSync";
 import { startNewEpisodeChecks } from "./lib/newEpisodes";
 import { startActiveDownloads } from "./stores/activeDownloadsStore";
 import "./styles/globals.css";
@@ -24,6 +25,7 @@ const queryClient = new QueryClient({
 
 // Settings > Network to the host, and the traffic counter running from the first request.
 startNetworkSync();
+startAiSync();
 startNewEpisodeChecks(queryClient);
 // What is downloading right now, for the downloads indicator - from the first screen on.
 startActiveDownloads();

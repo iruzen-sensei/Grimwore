@@ -13,7 +13,8 @@ import { useUiStore } from "@/stores/uiStore";
 import { useSearchFiltersStore } from "@/stores/searchFiltersStore";
 import { useSearchHistoryStore } from "@/stores/searchHistoryStore";
 import { activeFilterCount, toSearchRequestFilters } from "@/lib/searchFilters";
-import { isMobile, mobileSearchMemory } from "@/lib/mobile";
+import { isMobile, mobileSearchMemory, mobileSearchKindMemory } from "@/lib/mobile";
+import { pickSourceOfKind } from "@/lib/sourceKind";
 import { useFilterCatalog } from "@/lib/persistedQuery";
 
 const PAGE_SIZE = 30;
@@ -30,7 +31,11 @@ function useSearchResults(query: string) {
   const longEnough = query.length >= MIN_QUERY_LENGTH;
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const activeSourceId = useUiStore((s) => s.activeSourceId);
-  const source = sources.data?.find((s) => s.id === activeSourceId) ?? sources.data?.[0];
+  const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
+    // Same rule as the home page: never settle on a source of the other kind.
+// The kind the search was opened from (a manga page's button searches manga, an anime page's
+// the anime pick) - with the same never-cross-kinds rule as everywhere else.
+const source = pickSourceOfKind(sources.data, mobileSearchKindMemory.kind, mobileSearchKindMemory.kind === "manga" ? activeMangaSourceId : activeSourceId);
   const filters = useSearchFiltersStore((s) => s.filters);
   const hasFilters = activeFilterCount(filters) > 0;
 

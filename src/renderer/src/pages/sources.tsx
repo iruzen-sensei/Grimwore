@@ -148,6 +148,16 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
 
   const activeSourceId = useUiStore((s) => s.activeSourceId);
   const setActiveSourceId = useUiStore((s) => s.setActiveSourceId);
+  // The sources page serves both sections: a card's tap routes to its own kind's pick, and the
+  // highlight shows a source as active for its own kind only (the fallbacks below never let a
+  // manga source inherit the anime pick's place, or the other way round).
+  const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
+  const setActiveMangaSourceId = useUiStore((s) => s.setActiveMangaSourceId);
+  const sourceKindOf_ = (id: string) => (id.startsWith("apkm:") ? "manga" : "anime") as "manga" | "anime";
+  const selectSource = (id: string) => {
+    if (sourceKindOf_(id) === "manga") setActiveMangaSourceId(id);
+    else setActiveSourceId(id);
+  };
 
   const installedSources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const repositories = useQuery({ queryKey: ["repositories"], queryFn: () => hibiki.sources.repositories.list() });
@@ -308,14 +318,18 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
       const origin = openRepository && openRepositoryResult?.ok && openRepositoryResult.extensions.some((e) => e.id === extension.id) ? openRepository : originByExtensionId.get(extension.id) ?? "";
       const updated = await hibiki.sources.install(extension, origin);
       queryClient.setQueryData(["sources"], updated);
-      if (hadNoSources) setActiveSourceId(extension.id);
+      // The first source ever installed becomes the pick of its own kind: with no anime source
+      // and only a manga one, the manga section gets its pick and the anime home shows its own
+      // empty state - the old behavior re-pointed the anime pages at the manga source instead.
+      if (hadNoSources) selectSource(extension.id);
     } catch (error) {
       setInstallErrors((prev) => ({ ...prev, [extension.id]: error instanceof Error ? error.message : String(error) }));
     } finally {
       installingIdsRef.current.delete(extension.id);
       setInstallingIds((prev) => { const next = new Set(prev); next.delete(extension.id); return next; });
     }
-  }, [installedSources.data, originByExtensionId, openRepository, openRepositoryResult, queryClient, setActiveSourceId]);
+  // selectSource reads both setters; stable zustand setters, so the callback identity holds.
+  }, [installedSources.data, originByExtensionId, openRepository, openRepositoryResult, queryClient, setActiveSourceId, setActiveMangaSourceId]);
 
   const updateAll = useCallback(async () => {
     if (updateAllInProgressRef.current) return;
@@ -344,6 +358,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
     const updated = await hibiki.sources.uninstall(id);
     queryClient.setQueryData(["sources"], updated);
     if (activeSourceId === id) setActiveSourceId(null);
+    if (activeMangaSourceId === id) setActiveMangaSourceId(null);
   }
 
   async function addRepository(url: string): Promise<string | null> {
@@ -508,14 +523,15 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                 installedVersions={installedVersions}
                 installingIds={installingIds}
                 installErrors={installErrors}
-                activeSourceId={activeSourceId ?? installedSources.data?.[0]?.id ?? null}
+                activeSourceId={activeSourceId ?? installedSources.data?.find((s) => !s.id.startsWith("apkm:"))?.id ?? null}
                 onOpenSettings={setSettingsSourceId}
                 sourcesWithSettings={sourcesWithSettings}
                 onInstall={installExtension}
                 onUpdateAll={() => void updateAll()}
                 updateAllInProgress={updateAllInProgress}
                 onUninstall={uninstallExtension}
-                onSelect={setActiveSourceId}
+                onSelect={selectSource}
+                activeMangaSourceId={activeMangaSourceId ?? installedSources.data?.find((s) => s.id.startsWith("apkm:"))?.id ?? null}
               />
             </motion.div>
           ) : (
@@ -668,6 +684,7 @@ function ExtensionsTab({
   updateAllInProgress,
   onUninstall,
   onSelect,
+  activeMangaSourceId,
 }: {
   state: "loading" | "error" | "loaded";
   errorMessage: string;
@@ -691,6 +708,7 @@ function ExtensionsTab({
    * built from carry no settings of their own. */
   sourcesWithSettings: Set<string>;
   onSelect: (id: string) => void;
+  activeMangaSourceId: string | null;
 }) {
   const { t } = useTranslation();
   const { shown: availableShown, sentinel } = useProgressiveList(available.length);
@@ -709,7 +727,7 @@ function ExtensionsTab({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
             <AnimatePresence initial={false}>
               {updateAvailable.map((extension) => (
-                <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
+                <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId || extension.id === activeMangaSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
               ))}
             </AnimatePresence>
           </div>
@@ -721,7 +739,7 @@ function ExtensionsTab({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
             <AnimatePresence initial={false}>
               {upToDate.map((extension) => (
-                <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable={false} installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
+                <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable={false} installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId || extension.id === activeMangaSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
               ))}
             </AnimatePresence>
           </div>

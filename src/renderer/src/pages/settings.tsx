@@ -14,6 +14,7 @@ import { SKIP_TIMER_MAX_SECONDS, SKIP_TIMER_MIN_SECONDS, WATCHED_THRESHOLD_MAX_P
 import { useAutoQualityCap } from "@/lib/connectionQuality";
 import { isWebGpuAvailable, type UpscaleMode } from "@/features/player/upscaler";
 import { useUiStore } from "@/stores/uiStore";
+import { useAiPrefsStore } from "@/stores/aiPrefsStore";
 import { ACCENT_PRESETS, BACKGROUND_THEME_PRESETS, CUSTOM_BACKGROUND_THEME_ID, customBackgroundGradientCss, DEFAULT_ACCENT, DEFAULT_MOBILE_ACCENT, DEFAULT_MOBILE_ACCENT_LIGHT } from "@/lib/theme";
 import { sortLabel } from "@/lib/catalogSort";
 import { SelectDropdown } from "@/components/SelectDropdown";
@@ -1057,30 +1058,48 @@ function UpscaleRow() {
 
 
 // The AI layer's settings: an OpenAI-compatible endpoint (cloud or a fully local Ollama/LM
-// Studio server), tested in place. The library summary and natural-language search run on it -
-// nothing model-shaped ships inside the APK itself (a useful model is GB-sized; the app speaks
-// the open standard instead). Same cards and rows as the rest of this page.
+// Studio server). The values live in stores/aiPrefsStore (persisted across restarts, pushed to
+// the host by lib/aiSync on every change), so this page is only their face: no blur-time
+// clearing, no losing the key because a reopen happened to come before a blur. The key field
+// starts blank on a reopen by design - the host never hands it back - and the hint under it
+// says the stored one is still in place, so blank never reads as "forgotten".
 function AiSection() {
   const { t } = useTranslation();
-  const [baseUrl, setBaseUrl] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("");
+  const baseUrl = useAiPrefsStore((s) => s.baseUrl);
+  const apiKey = useAiPrefsStore((s) => s.apiKey);
+  const model = useAiPrefsStore((s) => s.model);
+  const setBaseUrl = useAiPrefsStore((s) => s.setBaseUrl);
+  const setApiKey = useAiPrefsStore((s) => s.setApiKey);
+  const setModel = useAiPrefsStore((s) => s.setModel);
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState<{ kind: "idle" | "testing" | "ok" | "error"; message?: string }>({ kind: "idle" });
   const [summary, setSummary] = useState<string | null>(null);
   const [summaryBusy, setSummaryBusy] = useState(false);
+  // Whether a stored key exists (without reading it): info() answers configured/baseUrl/model
+  // only, so this comes from the store the page itself reads - the one place the key exists
+  // renderer-side, never displayed.
+  const hasStoredKey = apiKey.trim().length > 0;
 
-  // The config the main process already holds - shown back so a reopen shows what was set.
-  useEffect(() => {
-    void hibiki.ai.info().then((info) => {
-      setBaseUrl(info.baseUrl);
-      setModel(info.model);
-    }).catch(() => undefined);
-  }, []);
-
-  const save = () => {
-    void hibiki.ai.configure({ baseUrl, apiKey, model }).then(() => setStatus({ kind: "idle" }));
+  // A provider's raw error mapped to a sentence a person can act on; anything unmapped keeps
+  // the provider's own message, which is usually the more useful one.
+  const friendlyError = (error: unknown): string => {
+    const raw = error instanceof Error ? error.message : String(error);
+    const code = raw.split(":")[0];
+    const mapped: Record<string, string> = {
+      "ai.notConfigured": t("settings.ai.errNotConfigured"),
+      "ai.timeout": t("settings.ai.errTimeout"),
+      "ai.unreachable": t("settings.ai.errUnreachable"),
+      "ai.noLibrary": t("settings.ai.errNoLibrary"),
+      "ai.unparsed": t("settings.ai.errUnparsed"),
+      "ai.empty": t("settings.ai.errEmpty"),
+    };
+    if (mapped[code]) return mapped[code];
+    if (code.startsWith("ai.http401")) return t("settings.ai.err401");
+    if (code.startsWith("ai.http404")) return t("settings.ai.err404");
+    return raw;
   };
+
+  const configured = baseUrl.length > 0 && model.length > 0;
 
   const test = async () => {
     setStatus({ kind: "testing" });
@@ -1088,9 +1107,12 @@ function AiSection() {
       const reply = await hibiki.ai.ping();
       setStatus({ kind: "ok", message: reply });
       // The picker fills once the endpoint answers - a server without /models keeps free text.
-      void hibiki.ai.models().then(setModels).catch(() => setModels([]));
+      const list = await hibiki.ai.models().catch(() => []);
+      // What the server lists, deduplicated against what is typed (a model id that is not in
+      // the list yet still needs selecting, so the typed value stays available as itself).
+      setModels([...new Set([model, ...list].filter((m) => m.length > 0))]);
     } catch (error) {
-      setStatus({ kind: "error", message: error instanceof Error ? error.message : String(error) });
+      setStatus({ kind: "error", message: friendlyError(error) });
     }
   };
 
@@ -1100,7 +1122,7 @@ function AiSection() {
     try {
       setSummary(await hibiki.ai.summarizeLibrary());
     } catch (error) {
-      setSummary(t("settings.ai.error", { message: error instanceof Error ? error.message : String(error) }));
+      setSummary(friendlyError(error));
     } finally {
       setSummaryBusy(false);
     }
@@ -1116,8 +1138,7 @@ function AiSection() {
           <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.baseUrlHint")}</p>
           <input
             value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            onBlur={save}
+            onChange={(e) => { setBaseUrl(e.target.value); if (status.kind === "ok") setStatus({ kind: "idle" }); }}
             placeholder="http://127.0.0.1:11434/v1"
             spellCheck={false}
             className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none transition-colors focus:border-accent"
@@ -1125,11 +1146,10 @@ function AiSection() {
         </div>
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.key")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.keyHint")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{hasStoredKey ? t("settings.ai.keyHintStored") : t("settings.ai.keyHint")}</p>
           <input
             value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            onBlur={save}
+            onChange={(e) => { setApiKey(e.target.value); if (status.kind === "ok") setStatus({ kind: "idle" }); }}
             type="password"
             placeholder="sk-…"
             spellCheck={false}
@@ -1139,19 +1159,19 @@ function AiSection() {
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.model")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.modelHint")}</p>
-          {models.length > 0 ? (
+          {models.length > 1 ? (
             <select
-              value={model}
-              onChange={(e) => { setModel(e.target.value); void hibiki.ai.configure({ baseUrl, apiKey, model: e.target.value }); }}
+              value={models.includes(model) ? model : ""}
+              onChange={(e) => setModel(e.target.value)}
               className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none focus:border-accent"
             >
+              {!models.includes(model) && model.length > 0 && <option value={model}>{model}</option>}
               {models.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           ) : (
             <input
               value={model}
-              onChange={(e) => setModel(e.target.value)}
-              onBlur={save}
+              onChange={(e) => { setModel(e.target.value); if (status.kind === "ok") setStatus({ kind: "idle" }); }}
               placeholder="llama3.1"
               spellCheck={false}
               className="mt-2 w-full rounded-lg border border-border bg-app-bg px-3 py-2 text-sm text-text outline-none transition-colors focus:border-accent"
@@ -1162,7 +1182,7 @@ function AiSection() {
           <button
             type="button"
             onClick={() => void test()}
-            disabled={status.kind === "testing" || !baseUrl || !model}
+            disabled={status.kind === "testing" || !configured}
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" strokeWidth={2} />
@@ -1180,7 +1200,7 @@ function AiSection() {
             <button
               type="button"
               onClick={() => void askSummary()}
-              disabled={summaryBusy || !baseUrl || !model}
+              disabled={summaryBusy || !configured}
               className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
             >
               {summaryBusy ? t("settings.ai.thinking") : t("settings.ai.askSummary")}

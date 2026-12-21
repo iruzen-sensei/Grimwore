@@ -6,15 +6,17 @@ import { useSourceUpdateCount } from "@/lib/sourceUpdates";
 import { cn } from "@/lib/cn";
 import { AvatarNavIcon } from "@/components/AvatarNavIcon";
 
-// The phone's whole navigation: five places, each owning the screens reached from it. History and
+// The phone's whole navigation: six places, each owning the screens reached from it. History and
 // downloads live under the library, settings under the profile - the desktop sidebar's other
 // entries, one level down. Sources are a tab of their own, one tap from anywhere: switching where the
 // anime comes from used to be profile > settings > sources. Search is an icon on the screens that
 // browse (MobileSearchButton) and belongs to no tab - the one it was opened from stays lit.
+// The manga tab owns the section's screens outright: its home and catalog, and a manga title's
+// page and reader (the /manga/... detail routes) - the tab stays lit under all four.
 const tabs = [
   { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"] },
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid, owns: ["/catalog"] },
-  { to: "/manga-home", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga-home", "/manga-catalog", "/manga"] },
+  { to: "/manga-home", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga-home", "/manga-catalog", "/manga/$sourceId/$mangaId", "/read/$sourceId/$mangaId/$chapterId"] },
   { to: "/sources", labelKey: "nav.sources", icon: Radio, owns: ["/sources"] },
   { to: "/library", labelKey: "library.title", icon: Bookmark, owns: ["/library", "/history", "/downloads"] },
   { to: "/profile", labelKey: "nav.profile", icon: User, owns: ["/profile", "/settings"] },
@@ -23,7 +25,12 @@ const tabs = [
 type TabPath = (typeof tabs)[number]["to"];
 
 function tabFor(pathname: string): TabPath | null {
-  return tabs.find((tab) => (tab.owns as readonly string[]).includes(pathname))?.to ?? null;
+  // Exact entries first; then the param-route ones (a manga title's page, the reader), whose
+  // literal "/manga/$sourceId/..." shape is matched as a prefix with the params filled in.
+  const exact = tabs.find((tab) => (tab.owns as readonly string[]).includes(pathname));
+  if (exact) return exact.to;
+  const prefix = tabs.find((tab) => (tab.owns as readonly string[]).some((owned) => owned.includes("$") && pathname.startsWith(owned.slice(0, owned.indexOf("$")))));
+  return prefix?.to ?? null;
 }
 
 /**

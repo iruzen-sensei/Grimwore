@@ -19,6 +19,7 @@ import { MobileSearchButton } from "@/components/MobileSearchButton";
 import { DownloadsButton } from "@/components/DownloadsIndicator";
 import type { AnimeTitle } from "@shared/types";
 import { useFilterCatalog } from "@/lib/persistedQuery";
+import { pickSourceOfKind } from "@/lib/sourceKind";
 
 // What "browse" can be sorted by is the source's business: it declares its own orders in
 // getSettings().sortOptions and gets the chosen id back as `sort` - the menu is exactly that list.
@@ -40,7 +41,8 @@ export function CatalogBrowsePage() {
   const { sort: requestedMode } = parseCatalogSearch(search);
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const activeSourceId = useUiStore((s) => s.activeSourceId);
-  const source = sources.data?.find((s) => s.id === activeSourceId) ?? sources.data?.[0];
+  // Same rule as the home page: never settle on a source of the other kind.
+  const source = pickSourceOfKind(sources.data, "anime", activeSourceId);
   const setRequestedMode = (next: string) => navigate({ to: "/catalog", search: { sort: next }, replace: true });
 
   // Same key as the filter panel's query, so the source is asked once for both.

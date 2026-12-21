@@ -50,10 +50,19 @@ export function isAiConfigured(config: AiConfig = getAiConfig()): boolean {
 
 // --- the provider call --------------------------------------------------------------------------
 
+/** How long any one provider call may take. A local server that is still loading the model
+ *  into memory can sit silent for tens of seconds; past this the settings page says so instead
+ *  of showing "Testing…" forever (the first version had no bound at all). */
+export const AI_REQUEST_TIMEOUT_MS = 30_000;
+
+function aiTimeoutSignal(): AbortSignal {
+  return AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS);
+}
+
 /** One round-trip to the provider: POST {baseUrl}/chat/completions in OpenAI's shape. Any
- *  failure is reported as a plain Error whose message the UI shows verbatim - the renderer
- *  has no error taxonomy to translate, and a provider's own message ("connection refused",
- *  "model not found") is already the most useful text there is. */
+ *  failure is reported as a plain Error with a stable `ai.` prefix (the settings page maps
+ *  those prefixes to friendly text; anything else is shown as the provider's own message,
+ *  which is usually the more useful one). */
 export async function aiChat(messages: AiChatMessage[], opts: { maxTokens?: number; temperature?: number } = {}): Promise<string> {
   if (!isAiConfigured()) throw new Error("ai.notConfigured");
   const url = `${config.baseUrl}/chat/completions`;
@@ -73,10 +82,14 @@ export async function aiChat(messages: AiChatMessage[], opts: { maxTokens?: numb
         ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
       },
       body: JSON.stringify(body),
+      signal: aiTimeoutSignal(),
     });
   } catch (error) {
-    // fetch's own TypeError ("fetch failed") carries nothing a person can act on.
-    throw new Error(`ai.unreachable: ${config.baseUrl} (${error instanceof Error ? error.message : String(error)})`);
+    // A timeout reads as unreachable-with-a-reason; fetch's own TypeError ("fetch failed")
+    // carries nothing a person can act on either way.
+    const reason = error instanceof Error ? error.message : String(error);
+    if (reason.includes("timed out") || (error as { name?: string })?.name === "TimeoutError") throw new Error("ai.timeout");
+    throw new Error(`ai.unreachable: ${config.baseUrl} (${reason})`);
   }
   if (!response.ok) {
     const text = await response.text().catch(() => "");
@@ -95,6 +108,7 @@ export async function aiListModels(): Promise<string[]> {
   if (!config.baseUrl) throw new Error("ai.notConfigured");
   const response = await fetch(`${config.baseUrl}/models`, {
     headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {},
+    signal: aiTimeoutSignal(),
   }).catch(() => {
     throw new Error(`ai.unreachable: ${config.baseUrl}`);
   });

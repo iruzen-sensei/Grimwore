@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ChevronUp, Clock, CornerDownLeft, LayoutGrid, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { hibiki, searchSource } from "@/lib/hibiki";
+
+import { pickSourceOfKind } from "@/lib/sourceKind";import { hibiki, searchSource } from "@/lib/hibiki";
 import { animeTitle } from "@/components/AnimeCard";
 import { FilterSections, FiltersControl, pickedCount, useLiveFilters } from "@/components/CatalogFilters";
 import { SmoothImage } from "@/components/SmoothImage";
@@ -39,7 +40,8 @@ export function SearchSpotlight() {
   const router = useRouter();
   const activeSourceId = useUiStore((s) => s.activeSourceId);
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
-  const sourceId = (sources.data?.find((s) => s.id === activeSourceId) ?? sources.data?.[0])?.id;
+    // The quick-search panel searches the anime pick of the same rule as the home page.
+const sourceId = pickSourceOfKind(sources.data, "anime", activeSourceId)?.id;
 
   // A different source has its own filter ids and options - stale ones would mean nothing to it.
   const resetFilters = useSearchFiltersStore((s) => s.resetFilters);

@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Loader2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
-import { isMangaSourceId } from "@/lib/titleRoute";
+import { pickSourceOfKind } from "@/lib/sourceKind";
 import { AnimeCard, PosterGrid, PosterGridSkeleton } from "@/components/AnimeCard";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { isMobile } from "@/lib/mobile";
@@ -12,6 +12,7 @@ import { useUiStore } from "@/stores/uiStore";
 import { useFilterCatalog } from "@/lib/persistedQuery";
 import { MobileSearchButton } from "@/components/MobileSearchButton";
 import { DownloadsButton } from "@/components/DownloadsIndicator";
+import { MangaSourcePicker } from "@/components/MangaSourcePicker";
 import { PullToRefresh, refetchFromFirstPage } from "@/components/PullToRefresh";
 
 // The manga section's catalog: the anime catalog's own body (poster grid, the source's own sort
@@ -24,8 +25,7 @@ export function MangaCatalogPage() {
   const queryClient = useQueryClient();
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
-  const mangaSources = useMemo(() => (sources.data ?? []).filter((s) => isMangaSourceId(s.id) || s.capabilities.includes("MANGA")), [sources.data]);
-  const source = mangaSources.find((s) => s.id === activeMangaSourceId) ?? mangaSources[0];
+  const source = pickSourceOfKind(sources.data, "manga", activeMangaSourceId);
   const settings = useFilterCatalog(source?.id);
   const sortOptions = settings.data?.sortOptions ?? [];
   const sort = useMemo(() => sortOptions.find((o) => o.id === "latest")?.id ?? sortOptions.find((o) => o.id === "popular")?.id ?? sortOptions[0]?.id, [sortOptions]);
@@ -39,10 +39,26 @@ export function MangaCatalogPage() {
     staleTime: 10 * 60_000,
   });
   const items = useMemo(() => list.data?.pages.flatMap((page) => page) ?? [], [list.data]);
+  const catalogAutoLoad = useUiStore((s) => s.catalogAutoLoad);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  // Same auto-load arrangement as the anime catalog: the sentinel starts the fetch before the
+  // bottom is reached, and the manual button is there for whoever turned the setting off.
+  useEffect(() => {
+    if (!catalogAutoLoad) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting && list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); },
+      { rootMargin: "300px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [catalogAutoLoad, list.hasNextPage, list.isFetchingNextPage, list.fetchNextPage]);
 
   return <div className="relative min-h-full bg-app-bg pb-12">
-    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork /></div>}
+    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork kind="manga" /></div>}
     <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
+      <MangaSourcePicker compact />
       <div className="mb-6 flex items-end justify-between gap-3 mobile:mb-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[22px]">{t("manga.catalogTitle")}</h1>
@@ -66,10 +82,14 @@ export function MangaCatalogPage() {
         {list.isError && <ErrorBanner message={(list.error as Error).message} onRetry={() => void list.refetch()} className="mb-6" />}
         {list.isPending ? <PosterGridSkeleton count={15} /> : <PosterGrid>{items.map((item) => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterGrid>}
         {list.hasNextPage && (
-          <div className="mt-8 flex justify-center">
-            <button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage} className="inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-5 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60">
-              {list.isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />}{t("manga.loadMore")}
-            </button>
+          <div ref={loadMoreRef} className="mt-8 flex justify-center">
+            {catalogAutoLoad ? (
+              list.isFetchingNextPage && <div className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-accent" />
+            ) : (
+              <button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage} className="rounded-xl bg-text/[.08] px-5 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60">
+                {t("manga.loadMore")}
+              </button>
+            )}
           </div>
         )}
       </>}

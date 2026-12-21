@@ -1,17 +1,21 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import { mobileSearchMemory } from "@/lib/mobile";
+import { mobileSearchMemory, mobileSearchKindMemory } from "@/lib/mobile";
 import { cn } from "@/lib/cn";
 
 /**
- * Phone only: the way into search, as an icon at the top of the screens that browse (home, catalog)
- * - search is something done from there, not a place of its own, and its tab went to the sources.
- * Comes back with what was last searched.
+ * Phone only: the way into search, as an icon at the top of the screens that browse (home, catalog,
+ * the manga section's two) - search is something done from there, not a place of its own, and its
+ * tab went to the sources. Comes back with what was last searched, in the kind of whichever
+ * section it was opened from (see mobileSearchKindMemory) - a search started on a manga page
+ * searches manga sources, not the anime pick.
  */
-export function MobileSearchButton({ overArtwork = false, className }: {
+export function MobileSearchButton({ overArtwork = false, kind = "anime", className }: {
   /** Over the home hero's artwork: a dark glass disc, legible on any picture. */
   overArtwork?: boolean;
+  /** Which section's sources the search page should search when opened from here. */
+  kind?: "anime" | "manga";
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -20,7 +24,10 @@ export function MobileSearchButton({ overArtwork = false, className }: {
     <button
       type="button"
       aria-label={t("nav.search")}
-      onClick={() => void navigate({ to: "/search", search: { q: mobileSearchMemory.query } })}
+      onClick={() => {
+        mobileSearchKindMemory.kind = kind;
+        void navigate({ to: "/search", search: { q: mobileSearchMemory.query } });
+      }}
       className={cn(
         "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
         overArtwork
