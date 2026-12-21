@@ -55,6 +55,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
     implementation("com.squareup.okhttp3:okhttp-brotli:5.3.2")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.3.2")
+    // Mihon-era extensions (the keiyoushi template) build a per-source CompressionInterceptor
+    // with a zstd DecompressionAlgorithm, resolved from the host like the other OkHttp pieces.
+    implementation("com.squareup.okhttp3:okhttp-zstd:5.3.2")
     implementation("org.jsoup:jsoup:1.23.2")
     implementation("org.json:json:20250517")
     implementation("org.nanohttpd:nanohttpd:2.3.1")

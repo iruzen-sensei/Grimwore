@@ -20,7 +20,7 @@ import java.net.URLClassLoader
  */
 object ExtensionLoader {
     /** Bumped when the conversion or the repairs change, so jars made by an older host are made again. */
-    const val CONVERTER_VERSION = 2
+    const val CONVERTER_VERSION = 3
 
     /** Class files for [apk], converted now unless an up-to-date copy is in [cacheDir]. */
     fun jarFor(extension: InstalledApkExtension, cacheDir: File): File {

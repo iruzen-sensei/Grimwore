@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.network
 import android.content.Context
 import android.webkit.WebSettings
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
-import eu.kanade.tachiyomi.network.interceptor.IgnoreGzipInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
 import okhttp3.Cache
@@ -11,15 +10,20 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.brotli.BrotliInterceptor
 import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
  * Host implementation of the Aniyomi network service. The client mirrors Aniyomi's: cookies shared
- * with the WebView, User-Agent defaulting, Brotli, a small response cache, and Cloudflare
+ * with the WebView, User-Agent defaulting, a small response cache, and Cloudflare
  * challenges solved through a hidden WebView. DNS falls back to DNS-over-HTTPS when the network's
  * resolver refuses a host.
+ *
+ * The default client carries no encoding interceptors. Mihon-era extensions (keiyoushi and
+ * everything built on their template) check the host client at first fetch and refuse to run
+ * when it holds IgnoreGzipInterceptor or BrotliInterceptor - they add their own
+ * CompressionInterceptor per source instead. OkHttp's transparent gzip remains the default
+ * for every request, which is what these extensions are compiled against.
  */
 class NetworkHelper(context: Context) {
     private val appContext = context.applicationContext
@@ -37,8 +41,6 @@ class NetworkHelper(context: Context) {
         .addInterceptor(FailureRecordingInterceptor())
         .addInterceptor(UncaughtExceptionInterceptor())
         .addInterceptor(UserAgentInterceptor(::defaultUserAgentProvider))
-        .addNetworkInterceptor(IgnoreGzipInterceptor())
-        .addNetworkInterceptor(BrotliInterceptor)
 
     /** Without the Cloudflare interceptor, for hosts that must not be loaded in a WebView. */
     val nonCloudflareClient: OkHttpClient by lazy { clientBuilder().build() }
