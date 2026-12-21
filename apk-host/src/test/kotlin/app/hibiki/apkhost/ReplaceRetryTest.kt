@@ -64,7 +64,9 @@ class ReplaceRetryTest {
     fun `a locked destination is retried and then reported in plain words`() {
         val file = assumeApk() ?: return
         // Install once so the target exists: the replace path then has something to delete.
-        store.install(file, null)
+        // A fresh copy: the store consumes the file it is given, and this suite's tests share
+        // the one fixture - passing it directly would leave the next test with nothing.
+        store.install(freshOf(file), null)
         val target = File(exts, "eu.kanade.tachiyomi.extension.all.achymanga.ext")
         assertTrue(target.isFile)
 
