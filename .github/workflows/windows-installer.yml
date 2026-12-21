@@ -66,11 +66,16 @@ jobs:
           # /tmp (C:\tmp of the current drive) are different directories, and the gradle -D
           # flag would silently point at an empty one ("skip: no fixture" for a whole suite).
           mkdir -p "$PWD/apk-fixtures"
-          curl -fsSL -o "$PWD/apk-fixtures/missav.apk" "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
-          curl -fsSL -o "$PWD/apk-fixtures/achymanga.apk" "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
-          # Fail the step right here rather than letting the suites skip on a 404 page.
-          test "$(wc -c < "$PWD/apk-fixtures/missav.apk")" -gt 100000
-          test "$(wc -c < "$PWD/apk-fixtures/achymanga.apk")" -gt 100000
+          fetch() { # fetch <name> <url> - retries, then verifies it is a real APK
+            for i in 1 2 3; do
+              curl -fsSL --retry 3 --retry-delay 5 -o "$PWD/apk-fixtures/$1" "$2" && break || sleep 5
+            done
+            if ! head -c4 "$PWD/apk-fixtures/$1" | od -An -tx1 | grep -q "50 4b 03 04"; then
+              echo "::error::fixture $1 is not a ZIP/APK (curl or upstream failed)"; ls -la "$PWD/apk-fixtures"; exit 1
+            fi
+          }
+          fetch missav.apk "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
+          fetch achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
           ls -la "$PWD/apk-fixtures"
 
       - name: Test and build the APK source host
