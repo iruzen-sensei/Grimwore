@@ -5,15 +5,19 @@ import react from "@vitejs/plugin-react";
 import electron from "vite-plugin-electron/simple";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import { buildSecret } from "./scripts/buildSecret";
+import { buildId } from "./scripts/buildId";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 // AniList's client id (core/tracking/anilist.ts), from wherever the Kotlin app's build finds its own
 // (see scripts/buildSecret.ts). Not a secret - it is in every sign-in URL - but it belongs to
 // whoever registered it, so it stays out of the repository.
 const anilistClientId = buildSecret("ANILIST_CLIENT_ID", root);
+// The build stamp the renderer shows in Settings → Data (see scripts/buildId.ts).
+const hibikiBuildId = buildId(root);
 
 export default defineConfig({
   root: "src/renderer",
+  define: { __HIBIKI_BUILD_ID__: JSON.stringify(hibikiBuildId) },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src/renderer/src", import.meta.url)),

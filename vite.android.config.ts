@@ -9,6 +9,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import { buildSecret } from "./scripts/buildSecret";
+import { buildId } from "./scripts/buildId";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const shim = (name: string) => path.join(root, `src/platform/android/shims/${name}.ts`);
@@ -48,7 +49,7 @@ const aliases = {
 
 export default defineConfig({
   root: "src/renderer",
-  define: { __APP_VERSION__: JSON.stringify(version), __ANILIST_CLIENT_ID__: JSON.stringify(anilistClientId) },
+  define: { __APP_VERSION__: JSON.stringify(version), __ANILIST_CLIENT_ID__: JSON.stringify(anilistClientId), __HIBIKI_BUILD_ID__: JSON.stringify(buildId(root)) },
   resolve: { alias: aliases },
   plugins: [
     TanStackRouterVite({

@@ -30,7 +30,11 @@ nsis:
   # release.yml has to *find* this file afterwards - globbing for any .exe in the output
   # directory would also match the uninstaller electron-builder writes there while building. A
   # fixed, predictable name makes that lookup exact instead of a guess.
-  artifactName: ${productName}-v${version}-setup.${ext}
+  # The build id (commit + day, scripts/buildId.ts - the SAME value the app shows in
+  # Settings → Data) goes into the name so two builds of the same 3.4.0 can never be confused:
+  # every build of this fork was "hibiki-v3.4.0-setup.exe", and "did nothing change?" became
+  # unanswerable. CI sets HIBIKI_BUILD_ID before this runs; export it for a local build.
+  artifactName: ${productName}-v${version}-${env.HIBIKI_BUILD_ID}-setup.${ext}
   # Windows' own "Apps & features" list already shows the version, publisher, and install date as
   # separate fields (see the second line under the app name) - electron-builder's own default for
   # this title is "${productName} ${version}", which just repeats the version a second time right

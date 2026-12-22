@@ -89,6 +89,10 @@ export class ApkHostProcess {
       );
       this.child = child;
       let output = "";
+      // The host's own words while failing to start, carried into the timeout/exit errors: a stack
+      // trace from the trimmed runtime, a class it could not load - so one screenshot says why, not
+      // only that it never came up. Capped, and flattened to one line for the dialog it ends up in.
+      let stderrTail = "";
       let settled = false;
       const fail = (message: string) => {
         if (settled) return;
@@ -98,7 +102,11 @@ export class ApkHostProcess {
         child.kill();
         reject(new ApkHostError(message));
       };
-      const timer = setTimeout(() => fail("The APK source host did not start in time"), START_TIMEOUT_MS);
+      const failWithOutput = (message: string) => {
+        const tail = `${stderrTail}\n${output}`.trim();
+        fail(tail ? `${message}: ${tail.replace(/\s+/g, " ").slice(-360)}` : message);
+      };
+      const timer = setTimeout(() => failWithOutput("The APK source host did not start in time"), START_TIMEOUT_MS);
       child.stdout!.setEncoding("utf8");
       child.stdout!.on("data", (chunk: string) => {
         if (settled) return;
@@ -114,12 +122,13 @@ export class ApkHostProcess {
       });
       child.stderr!.setEncoding("utf8");
       child.stderr!.on("data", (chunk: string) => {
+        stderrTail = (stderrTail + chunk).slice(-1024);
         for (const line of chunk.split(/\r?\n/)) if (line.trim()) logger.debug("apk-host", line);
       });
       child.on("error", (error) => fail(`The APK source host could not be started: ${error.message}`));
       child.on("exit", (code) => {
         logger.info("apk-host", `exited with ${code}`);
-        fail(`The APK source host exited (${code}) before it was ready`);
+        failWithOutput(`The APK source host exited (${code}) before it was ready`);
         this.reset(child);
       });
     });

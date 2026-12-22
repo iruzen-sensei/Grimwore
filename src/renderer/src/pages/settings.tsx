@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, FastForward, Gauge, HardDrive, BarChart3, Download, Globe, ShieldCheck, ShieldOff, Smartphone, Wifi, LogIn, LogOut, MemoryStick, ArrowDownToLine, ArrowUpDown, Ban, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, FileText, FolderOpen, Home, Info, Languages, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, SlidersHorizontal, Sparkles, Sun, Timer, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { buildId } from "@/lib/buildId";
 import { isMobile, useBackHandler } from "@/lib/mobile";
 import { motion } from "motion/react";
 import { MobilePageHeader } from "@/components/MobilePageHeader";
@@ -555,9 +556,11 @@ function BackupSection() {
       )}
 
       {version && (
-        <p className="flex items-center gap-1.5 px-1 text-xs text-muted">
+        <p className="flex select-text items-center gap-1.5 px-1 text-xs text-muted">
           <Info className="h-3 w-3 shrink-0" strokeWidth={2} />
-          {t("settings.data.version", { version })}
+          {/* The build id (commit + day, baked in by vite) makes two builds of the same version
+              tellable apart - the line to read out when reporting "nothing changed". */}
+          {t("settings.data.version", { version: buildId() ? `${version} (${buildId()})` : version })}
         </p>
       )}
     </SettingsSection>

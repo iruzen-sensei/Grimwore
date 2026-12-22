@@ -83,6 +83,15 @@ jobs:
         shell: bash
         run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures="$PWD/apk-fixtures"
 
+      # The build id (commit + day) - the same value scripts/buildId.ts bakes into the app's
+      # Settings → Data line, and electron-builder stamps into the installer's file name
+      # (${env.HIBIKI_BUILD_ID} in electron-builder.yml). Written to GITHUB_ENV so the vite build
+      # and electron-builder see the identical string: the file you installed and the build the
+      # app says it is can never disagree.
+      - name: Stamp the build id
+        shell: bash
+        run: echo "HIBIKI_BUILD_ID=$(git rev-parse --short=7 HEAD)-$(date +%F)" >> "$GITHUB_ENV"
+
       # `-- --publish never` passes the flag through npm to electron-builder itself. It sees the CI
       # environment variables and assumes a build there is meant to be released, so it goes looking
       # for a GH_TOKEN and fails the job *after* the installer has already been built.
