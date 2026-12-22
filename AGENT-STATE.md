@@ -31,6 +31,7 @@ preserved across any future upstream updates.
 | 2026-12-20 | `05449d3` | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
 | 2026-12-21 | `f647cea` | "Sources fetch nothing" fix: keiyoushi extensions demand the default HTTP client carry no IgnoreGzip/Brotli interceptor - removed from both NetworkHelpers (Android + apk-host); okhttp-zstd added (their template's zstd DecompressionAlgorithm). JarFixer: 4 dex2jar/R8 families repaired (t1-t3 frames, <clinit> Object/Enum self-instantiation, coroutine-state allocation, inlined exception throws), CONVERTER_VERSION 3, COMPUTE_FRAMES with lenient common-superclass. Android verified end-to-end via live harness (`scripts/keiyoushi-test/drive.py`). Windows: one register-fusion case (z.o) remains - see Open items |
 | 2026-12-21 | `f75265f` | FilesServer: Range cap scales with file size (size/40, clamped 3-16 MB) - far seeks into 1-2 GB downloads need ~4x fewer round trips; test updated |
+| 2026-12-22 | `ffe9346`..`8cd2070` | Manga fetching fixed for real (dex ground truth vs baksmali, CONVERTER_VERSION 4; MangaDex 62 / MangaMillion 108 sources link, AchyManga live-verified); host READY before conversion (the Windows install timeout); one home/catalog for both kinds (`browseKind`); desktop range cap; tappable tags; deep audit committed (`docs/AUDIT-2026-12-22.md`); Apple-brief transition polish (interruptible page transitions, desktop gets them, press feedback, reduced-motion) |
 
 Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
 
@@ -183,6 +184,27 @@ react-query gcTime (already bounded per query), PagedView preload (small, needed
 snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
+
+## Session 2026-12-22 (part 8): audit doc escaped .gitignore + artifact provenance + transition polish (50ac9e2, 8cd2070)
+
+1. The audit write-up (docs/AUDIT-2026-12-22.md) was never actually in the repo: .gitignore's
+   `docs/*.md` silently swallowed it while the commit message claimed it. Force-added in 50ac9e2.
+2. Artifact provenance, verified not assumed: the download/ exe is CI's cbefcfe
+   windows-installer build (artifact size 158,391,261 vs file 158,382,409 - zip overhead);
+   apk-host/build/libs/apk-host.jar (16:16) byte-identical to a fresh `--rerun-tasks` build from
+   HEAD, so the exe's host jar IS the ground-truth fix; the download/ APK is a local debug build
+   of the same source (CI's assembleRelease is the 9.68 MB one). Gates at HEAD: tsc 0, renderer
+   368, main 492+3 skipped.
+3. TRANSITION POLISH (8cd2070), per the Apple "fluid interfaces" brief the user supplied:
+   usePageTransition was mobile-only (desktop hard-cut between pages) and restarted interrupted
+   transitions from the canned edge frame instead of the page's live value. Now: desktop plays
+   the same fade/slide pair; a mid-flight reversal reads getComputedStyle BEFORE canceling the
+   running animation, so the new one starts from the actual on-screen opacity/translateX
+   (computedTranslateX parses matrix/matrix3d). Reduced-motion gaps closed: BottomSheet's
+   spring/LEAVE collapse to no-travel (scrim fades still carry it), Modal cross-fades, SheetBody
+   release snaps. Press feedback: `.press` utility (globals.css) on AnimeCard's Link - a
+   compositor-only scale(0.97) on :active, tween dropped under prefers-reduced-motion.
+   The sheet already had velocity handoff + rubber-band + symmetric exit - left as built.
 
 ## Session 2026-12-22 (part 7): the timeout + the packaged-class audit (a9ed4b6, 015e6be)
 
