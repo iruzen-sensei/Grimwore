@@ -185,6 +185,41 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-22 (part 11): the screenshot named it - a version pin, and invisible transitions (4254eae)
+
+Sandbox was RECYCLED between sessions: /home/z/my-project/hibiki vanished (only download/,
+scripts/, skills/, upload/ survive). Re-cloned from GitHub custom (scripts/restore-hibiki.sh
+rebuilds only the PRISTINE base + playback patches - it predates parts 1-10, do NOT use it).
+npm ci takes ~4 min fresh; gradle/SDK caches are gone too, so Android/gradle verification is
+CI-only now.
+
+The user's screenshot (VLM-readable via `z-ai vision -i <file>`) showed Cin.blue failing with
+"Failed resolution of: Lokhttp3/brotli/Brotli" - grepped the DELIVERED APK's dex: zero
+okhttp3/brotli/Brotli classes. Root cause: android/app pinned okhttp-brotli (and
+dnsoverhttps) 4.12.0 against okhttp core 5.3.2; keiyoushi templates reference the 5.x-only
+okhttp3.brotli.Brotli object (4.12 ships BrotliInterceptor only - verified against both
+jars). Fix: pin all OkHttp side-modules to 5.3.2. Guard: HostApiLinkageTest on BOTH the
+Android app (java) and apk-host (kotlin) asserts every compileOnly-contract class resolves
+(brotli both eras, DoH, zstd, brotli-dec, injekt=uy.kohesive.injekt, rxjava1, serialization,
+nanohttpd, jsoup). Android's test runs in CI (:app:testReleaseUnitTest).
+
+Transitions "there isn't even a transition animation": two compounding causes in usePage-
+Transition - (1) a tab's FIRST visit of a session skipped the animation entirely (shownPages
+WeakSet), and most early taps are first visits; (2) later visits were a 160ms 40%-opacity
+fade = imperceptible. Now: first visits animate; tabs do a Material fade-through (opacity 0,
+translateY 10px, 260ms); detail pages keep the directional slide; reduced-motion = pure fade.
+VERIFIED in mobile layout (index.html class="mobile" + Xvfb 390x844 + getAnimations()
+sampling after real tab-bar clicks): every switch runs a 260ms animation on the page box
+(box "/catalog" etc. in the dump). Same trick works for any future "I see X" report - DOM
+dumps and animation counts are the sandbox's eyes.
+
+"Crashing the app" on manga sources: install/plugin paths are fully guarded (run() catches
+Throwable; ApkExtensionStore is in-app file ops). One real process-killer found: ApkImageProxy
+ran with catch(Exception) on a WebView request thread - an Error (OOM on a huge page) took the
+whole app down; now catches Throwable. quickjs (JavaScriptEngine) is timeout+use-guarded per
+call. If a crash persists on a device, the next lead would need logcat or a repro step - ask
+WHICH action dies (install? open catalog? open a chapter?).
+
 ## Session 2026-12-22 (part 10): the second "nothing changed" round - three real bugs, not a stale install (4d3ff55)
 
 User reinstalled caea715 clean (old app deleted first) and STILL saw all three symptoms - so
