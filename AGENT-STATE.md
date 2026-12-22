@@ -220,6 +220,19 @@ whole app down; now catches Throwable. quickjs (JavaScriptEngine) is timeout+use
 call. If a crash persists on a device, the next lead would need logcat or a repro step - ask
 WHICH action dies (install? open catalog? open a chapter?).
 
+CI follow-up (same session): the first push of the linkage tests went RED on both sides - the
+tests asserted two classes that never existed. The null2264 injekt fork declares Injekt as a
+top-level Kotlin PROPERTY (getInjekt()/setInjekt() on InjektKt; extension bytecode calls those
+accessors, then InjektScope's methods - there is NO uy.kohesive.injekt.Injekt class), and
+nanohttpd's org.* is the Maven GROUP id while the package stays fi.iki.elonen. Correct FQCNs:
+uy.kohesive.injekt.InjektKt, uy.kohesive.injekt.api.InjektScope, fi.iki.elonen.NanoHTTPD.
+Found by reproducing the host test locally (gradle needs JAVA_HOME=/tmp/jdk21 - a downloaded
+Temurin 21; the sandbox's Debian JDK is rejected by gradle 8.14 toolchain detection, and
+gradle toolchain auto-download is not configured). Also hardened the windows fixture fetch
+(--retry-all-errors: the flake was a connection-level failure, which --retry alone misses).
+Delivered 8410d3f: APK dex contains Lokhttp3/brotli/Brotli (the class Cin.blue could not
+resolve), exe asar carries the build id + fade-through, host jar dir has okhttp-brotli-5.3.2.
+
 ## Session 2026-12-22 (part 10): the second "nothing changed" round - three real bugs, not a stale install (4d3ff55)
 
 User reinstalled caea715 clean (old app deleted first) and STILL saw all three symptoms - so
