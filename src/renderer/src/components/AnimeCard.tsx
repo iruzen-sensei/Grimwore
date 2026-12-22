@@ -174,8 +174,9 @@ export const AnimeCard = memo(function AnimeCard({ anime, progress, source, comp
     to={route.to}
     params={route.params}
     // content-visibility stays off on the phone: there cards sit in sideways rows, and an off-screen
-    // card's 440px placeholder height stretched the whole row to it.
-    className="group block w-full [contain-intrinsic-size:auto_440px] [content-visibility:auto] mobile:[content-visibility:visible]"
+    // card's 440px placeholder height stretched the whole row to it. `press` (globals.css) answers
+    // the finger the frame the card goes down.
+    className="press group block w-full [contain-intrinsic-size:auto_440px] [content-visibility:auto] mobile:[content-visibility:visible]"
   >
     <PosterCard
       title={title}

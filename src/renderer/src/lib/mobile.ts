@@ -69,9 +69,10 @@ export function installBackButton(goBack: () => void, goUp: () => boolean): () =
 
 // --- page transitions ---------------------------------------------------------------------------
 // Only the incoming page moves - the outgoing one is already gone (hidden or unmounted) by the
-// time the route resolves. Switching tabs is a short fade in place; going
-// to a title slides in from the right, coming back from the left. Nothing for the player: the screen
-// turns on the way in and out, and a slide on top of that only reads as a stutter.
+// time the route resolves. Switching tabs is a short fade in place; going to a title slides in
+// from the right, coming back from the left. Nothing for the player: the screen turns on the way
+// in and out, and a slide on top of that only reads as a stutter. Desktop plays the same pair:
+// the hard cut between sidebar pages was the one place navigation still felt unpolished.
 // Never from fully transparent: the WebView does not draw a layer at opacity 0, so the new page
 // stayed blank for the whole animation and only popped in after it - a flash on every switch.
 
@@ -95,13 +96,23 @@ function historyIndex(): number {
   return (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
 }
 
-/** Animates the page box that `pathname` shows, each time it changes (phone only). */
+/** The x part of a computed `transform` ("matrix(...)" / "matrix3d(...)" / "none"), in px. */
+function computedTranslateX(transform: string): number {
+  if (transform === "none") return 0;
+  const values = transform.slice(transform.indexOf("(") + 1, -1).split(",").map(Number);
+  // matrix(a,b,c,d,tx,ty) has 6 entries; matrix3d(...) has 16, with tx at index 12.
+  return values.length === 6 ? values[4] : values[12];
+}
+
+/** Animates the page box that `pathname` shows, each time it changes. */
 export function usePageTransition(pathname: string): void {
   const previous = useRef<{ pathname: string; index: number } | null>(null);
   // The transition waiting for its first frame, so a newer navigation can call it off.
   const pending = useRef<(() => void) | null>(null);
+  // The animation already under way, so a navigation that lands mid-flight can pick the page up
+  // from where it actually is on screen instead of teleporting it back to the canned start frame.
+  const running = useRef<Animation | null>(null);
   useLayoutEffect(() => {
-    if (!isMobile) return;
     pending.current?.();
     pending.current = null;
     const from = previous.current;
@@ -118,10 +129,23 @@ export function usePageTransition(pathname: string): void {
     if (!box) return;
 
     const fade = TOP_LEVEL.has(pathname) && TOP_LEVEL.has(from.pathname);
-    // A tab fades in place - a place of its own, not something arriving from anywhere.
-    const start: Keyframe = fade
-      ? { opacity: 0.4 }
-      : { opacity: 0.5, transform: `translateX(${index < from.index ? -32 : 32}px)` };
+    // A quick reversal catches the previous transition still under way. The computed style is
+    // read before the cancel, while the running animation's effect still applies, so the new
+    // transition starts from the page's live on-screen value - restarting it from the canned
+    // edge frame is what a fast back-and-forth read as: the page jumping backwards mid-slide.
+    const anim = running.current;
+    let start: Keyframe;
+    if (anim && anim.playState === "running") {
+      const style = getComputedStyle(box);
+      start = { opacity: Math.min(parseFloat(style.opacity), 1), transform: `translateX(${computedTranslateX(style.transform)}px)` };
+      anim.cancel();
+      running.current = null;
+    } else {
+      // A tab fades in place - a place of its own, not something arriving from anywhere.
+      start = fade
+        ? { opacity: 0.4 }
+        : { opacity: 0.5, transform: `translateX(${index < from.index ? -32 : 32}px)` };
+    }
     const options: KeyframeAnimationOptions = fade
       ? { duration: 160, easing: "ease-out" }
       : { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
@@ -139,11 +163,13 @@ export function usePageTransition(pathname: string): void {
       frame = requestAnimationFrame(() => {
         pending.current = null;
         reset();
-        box.animate([start, { opacity: 1, transform: "none" }], options);
+        running.current = box.animate([start, { opacity: 1, transform: "none" }], options);
       });
     });
     pending.current = () => {
       cancelAnimationFrame(frame);
+      running.current?.cancel();
+      running.current = null;
       reset();
     };
   }, [pathname]);

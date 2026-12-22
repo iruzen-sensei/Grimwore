@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, animate, motion, useDragControls, useIsPresent, useMotionValue, type MotionValue } from "motion/react";
+import { AnimatePresence, animate, motion, useDragControls, useIsPresent, useMotionValue, useReducedMotion, type MotionValue } from "motion/react";
 import { usePopoverTheme } from "@/lib/usePopoverTheme";
 import { useBackHandler } from "@/lib/mobile";
 import { cn } from "@/lib/cn";
@@ -36,6 +36,7 @@ export function BottomSheet({
   const popoverTheme = usePopoverTheme();
   const drag = useDragControls();
   const y = useMotionValue(0);
+  const reducedMotion = useReducedMotion();
   useBackHandler(open, onClose);
 
   // Prewarmed: built once the page is idle (or when first opened), then only hidden.
@@ -62,7 +63,7 @@ export function BottomSheet({
       role="dialog"
       aria-modal="true"
       aria-hidden={!open || undefined}
-      transition={{ type: "spring", stiffness: 420, damping: 40 }}
+      transition={reducedMotion ? INSTANT : SHEET_SPRING}
       drag="y"
       dragListener={false}
       dragControls={drag}
@@ -79,7 +80,7 @@ export function BottomSheet({
         <div className="mx-auto h-1 w-10 rounded-full bg-text/20" />
         {title && <div className="px-5 pb-1 pt-3 text-[15px] font-bold text-text">{title}</div>}
       </div>
-      <SheetBody y={y} onClose={onClose}>{children}</SheetBody>
+      <SheetBody y={y} onClose={onClose} instant={reducedMotion === true}>{children}</SheetBody>
       {/* A visible rule, so the list reads as passing under the footer rather than ending in the
           air. (A fade mask instead cost a GPU pass every frame of the rise.) */}
       {footer && <div className="shrink-0 border-t border-text/10 px-4 py-3">{footer}</div>}
@@ -99,7 +100,7 @@ export function BottomSheet({
         />
         {sheet({
           initial: { y: "100%" },
-          animate: open ? { y: 0 } : { y: "100%", transition: LEAVE },
+          animate: open ? { y: 0 } : { y: "100%", transition: reducedMotion ? INSTANT : LEAVE },
           onAnimationComplete: () => {
             if (!open) setHidden(true);
           },
@@ -121,7 +122,7 @@ export function BottomSheet({
             onClick={onClose}
             className="absolute inset-0 bg-black/55"
           />
-          {sheet({ initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%", transition: LEAVE } })}
+          {sheet({ initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%", transition: reducedMotion ? INSTANT : LEAVE } })}
         </SheetLayer>
       )}
     </AnimatePresence>,
@@ -132,6 +133,11 @@ export function BottomSheet({
 // Leaves on a short curve: the spring's long settling tail kept the closed sheet on the page for most
 // of a second.
 const LEAVE = { duration: 0.22, ease: [0.4, 0, 1, 1] as const };
+// The rise, and what every one of the sheet's transitions collapses to under
+// prefers-reduced-motion: no travel at all. The scrim's opacity fade still plays (an opacity
+// change carries the change on its own), so the sheet's arrival stays legible without the slide.
+const SHEET_SPRING = { type: "spring", stiffness: 420, damping: 40 } as const;
+const INSTANT = { duration: 0 } as const;
 
 /** The full-screen layer; lets touches through once the sheet is leaving, so the page under it scrolls at once. */
 function SheetLayer({ children }: { children: React.ReactNode }) {
@@ -147,7 +153,7 @@ const CLOSE_VELOCITY = 500;
  * instead of the list, as the handle does; any other gesture scrolls. Touch events, not the pointer
  * drag, because the browser takes a vertical pan over and cancels the pointer once it starts.
  */
-function SheetBody({ y, onClose, children }: { y: MotionValue<number>; onClose: () => void; children: React.ReactNode }) {
+function SheetBody({ y, onClose, instant, children }: { y: MotionValue<number>; onClose: () => void; instant: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -184,7 +190,7 @@ function SheetBody({ y, onClose, children }: { y: MotionValue<number>; onClose: 
       if (mode !== "pull") return;
       mode = "scroll";
       if (y.get() > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY) closeRef.current();
-      else animate(y, 0, { type: "spring", stiffness: 420, damping: 40 });
+      else animate(y, 0, instant ? INSTANT : SHEET_SPRING);
     };
     body.addEventListener("touchstart", onStart, { passive: true });
     body.addEventListener("touchmove", onMove, { passive: false });

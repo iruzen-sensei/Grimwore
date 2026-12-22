@@ -322,3 +322,21 @@ textarea {
     transform: scaleX(1);
   }
 }
+
+/* Press feedback for the poster grids' cards (AnimeCard): the card answers the finger on the
+   frame it goes down, instead of only once navigation lands somewhere else. A transform, not a
+   repaint or a filter, so it rides the compositor like every other motion here; and a hair under
+   the poster's hover-grown scale, so it reads as the same hand pressing, not two effects
+   fighting. Under reduced motion the scale still applies instantly - feedback without travel -
+   only the tween is dropped (same trade the skeleton above makes). */
+.press {
+  transition: transform 120ms ease-out;
+}
+.press:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .press {
+    transition: none;
+  }
+}
