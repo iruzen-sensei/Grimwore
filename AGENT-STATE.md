@@ -184,6 +184,39 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-22 (part 6): manga fetching + unified pages + big-file stutter + tappable tags (f760257)
+
+1. MANGA SOURCES FETCH NOTHING - FIXED (ffe9346). Reproduced with the real AchyManga
+   (Mihon) fixture: 7/75 classes failed the JVM verifier. Root causes: dex2jar writes the
+   WRONG OWNER for a new/invoke (dex's `new ArrayList` -> `new m1`); the invented-type
+   renames (t1->Object) clobbered REAL classes named t1; R8's base-class ctor refs
+   (new q1 + Object.<init>) are invalid JVM; fused-register receivers merged to Object;
+   one athrow of a StringBuilder. JarFixer now baksmalis the apk (DexGroundTruth.kt),
+   aligns each method's reference events (allocations pair via their consuming <init>
+   descriptor - the converter MOVES them, order-pairing swaps them!), restores owners where
+   the converted reference does not resolve, renames skip real jar classes, ctor calls are
+   normalized to the allocation's class (synthesized when R8 inlined it), and a final
+   JVM-oracle pass links each class and inserts a receiver checkcast (or a Throwable cast
+   before an athrow) at the exact bci the verifier names (byte-level offset walk in the
+   encoded code - never patch by owner-matching alone, a wrong cast once hit `this`).
+   CONVERTER_VERSION -> 4. SamplesTest now also exercises mangaAdapters and runs on CI
+   (fixtures fallback). MissAV 1/1 + AchyManga 2/2 sources, 92/92 host tests.
+2. Mochiku researched: sky4302/mochiku = Komikku fork (README credits Komikku/TachiyomiSY/
+   Mihon for ALL parsers + extension sandboxes; its additions are UI). No custom scrapers
+   exist to port - the sources ARE the Mihon extension APKs, which we run.
+3. SEPARATE MANGA PAGES REMOVED (a4bc788): one home + one catalog, a persisted
+   uiStore.browseKind decides the body; sources-page selection and the nav's Manga tab
+   (now a mode switch) set it. Mobile tab bar: manga tab lights under manga routes.
+4. 3-4GB VIDEO STUTTER (6cb70bd): the desktop hibiki-download:// handler answered open-ended
+   Range (bytes=N-) with the whole rest of the file - the exact shape Android's FilesServer
+   proved stutters; ported the scaled cap (size/40, 3-16MB) to main/downloadRangeCap.ts
+   (tested). Subtitles correlate because cues drive extra seeks/time updates.
+5. TAPPABLE TAGS (f760257): GenreChip fell dead when no genre filter matched by name;
+   now falls back to a query intent (text search of the same source), both catalog bodies
+   consume it with a dismissible Results-for-tag chip. en/ru/uk.
+
+JS gates at push: tsc 0, renderer 368, main suite green.
+
 ## Open items / known limits
 
 - Upstream `040b2bcf` (AniList imports) unmerged — nothing needs it yet; merge when the user
