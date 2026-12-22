@@ -25,6 +25,9 @@ export function createElectronPlatform(getWindow: () => BrowserWindow | null): P
   const apkLocation = locateApkHost(systemLocateOptions(app.getAppPath(), app.isPackaged ? process.resourcesPath : null));
   const apkHost = apkLocation ? new ApkHostProcess(apkLocation, path.join(app.getPath("userData"), "apk-host")) : null;
   setApkHost(apkHost);
+  // Boot is when the JVM should come up, not the first install click: an antivirus's first-scan
+  // delay of the runtime then happens while the user is still browsing (apkHost.warmUp).
+  apkHost?.warmUp();
   // The pages APK sources load (a player embed whose requests give away the video) run as hidden windows here.
   if (apkHost) new PageBridge(apkHost, createElectronPageDriver);
   return {

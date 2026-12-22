@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { useTranslation } from "react-i18next";
-import { Play, Radio, RefreshCw, ShieldAlert, WifiOff, BookOpen } from "lucide-react";
+import { Play, Radio, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
 import { titleRoute } from "@/lib/titleRoute";
 import { AnimeCard, PosterGrid, PosterGridSkeleton, PosterRow, PosterRowSkeleton, animeTitle } from "@/components/AnimeCard";
@@ -18,9 +18,8 @@ import { isMobile } from "@/lib/mobile";
 import { cn } from "@/lib/cn";
 import { useContinueWatching } from "@/lib/continueWatching";
 import { useUiStore } from "@/stores/uiStore";
-import { MangaSourcePicker } from "@/components/MangaSourcePicker";
 import { pickRelevanceSort } from "@/lib/catalogSort";
-import { pickSourceOfKind, sourcesOfKind } from "@/lib/sourceKind";
+import { pickSourceOfKind } from "@/lib/sourceKind";
 import { isCellular, isDataSaverActive } from "@/lib/connectionQuality";
 import { useNetworkPrefsStore, type HomeRefreshMode } from "@/stores/networkPrefsStore";
 import type { AnimeTitle } from "@shared/types";
@@ -98,14 +97,12 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 /**
- * The one home page, for both kinds of source: whichever the app is browsing (the kind of the
- * source last picked on the sources page, or the nav's Manga tab) decides which body renders.
- * The bodies are separate components on purpose - each carries its own hooks, so flipping kinds
- * swaps bodies cleanly instead of reshaping one component's hook list mid-session.
+ * The one home page, for both kinds of content: the anime body's rows (hero, popular, latest,
+ * continue watching) plus its manga continue-reading row - manga has no home of its own; its
+ * browsing lives in the catalog (an in-page Anime | Manga filter there).
  */
 export function CatalogPage() {
-  const browseKind = useUiStore((s) => s.browseKind);
-  return browseKind === "manga" ? <MangaHomeBody /> : <AnimeHomeBody />;
+  return <AnimeHomeBody />;
 }
 
 function AnimeHomeBody() {
@@ -391,141 +388,3 @@ function SourceUnavailable({ name, error, retrying, onRetry }: { name: string; e
   </div>;
 }
 function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center p-8"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }
-
-// --- the manga home body (what the separate manga home page was) ---------------------------
-
-function MangaHomeBody() {
-  const { t } = useTranslation();
-  const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
-  const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
-  // The section's whole point: only manga sources, ever, through the same shared rule the anime
-  // pages use from their side (pickSourceOfKind) - so neither section answers with the other's
-  // source, whatever the active ids or install order happen to be.
-  const source = pickSourceOfKind(sources.data, "manga", activeMangaSourceId);
-  const mangaSources = useMemo(() => sourcesOfKind(sources.data, "manga"), [sources.data]);
-  const settings = useFilterCatalog(source?.id);
-  const sortOptions = settings.data?.sortOptions ?? [];
-  const sortMode = pickRelevanceSort(sortOptions);
-
-  const settingsReady = settings.isFetched || settings.data !== undefined;
-  const heroPersisted = usePersistedQueryOptions("manga-hero", source?.id, sortMode ?? "", () => hibiki.sources.search(source!.id, { limit: HERO_SLIDE_COUNT, sort: sortMode }));
-  const hero = useQuery({
-    queryKey: ["manga-hero", source?.id, sortMode ?? ""],
-    enabled: !!source && settingsReady,
-    staleTime: 30 * 60_000,
-    ...heroPersisted,
-  });
-
-  const savedPool = useMemo(() => readPersisted<SavedPool>("manga-pool", source?.id, sortMode ?? ""), [source?.id, sortMode]);
-  const poolOffset = useMemo(() => savedPool?.data.offset ?? Math.floor(Math.random() * 101), [source?.id]);
-  const poolSeed = savedPool?.data.offset === poolOffset ? savedPool : undefined;
-  const pool = useQuery({
-    queryKey: ["manga-pool", source?.id, poolOffset, sortMode ?? ""],
-    enabled: !!source && settingsReady,
-    staleTime: 30 * 60_000,
-    initialData: poolSeed?.data.titles,
-    initialDataUpdatedAt: poolSeed?.savedAt,
-    queryFn: async () => {
-      let window = await hibiki.sources.search(source!.id, { offset: poolOffset, limit: POOL_WINDOW, sort: sortMode });
-      if (window.length === 0 && poolOffset !== 0) window = await hibiki.sources.search(source!.id, { offset: 0, limit: POOL_WINDOW, sort: sortMode });
-      writePersisted<SavedPool>("manga-pool", source!.id, sortMode ?? "", { offset: poolOffset, titles: window });
-      return window;
-    },
-  });
-
-  const continueReadingQuery = useQuery({ queryKey: ["mangaContinueReading"], queryFn: () => hibiki.manga.continueReading(12), staleTime: 30_000 });
-  const readingRows = continueReadingQuery.data ?? [];
-  const readingTitles = useQuery({
-    queryKey: ["mangaContinueReadingTitles", readingRows.map((row) => `${row.sourceId}:${row.mangaId}`).join("|")],
-    enabled: readingRows.length > 0,
-    queryFn: () => hibiki.sources.cachedTitles(readingRows.map((row) => ({ sourceId: row.sourceId, animeId: row.mangaId }))),
-    staleTime: 5 * 60_000,
-  });
-  const continueReading = useMemo(
-    () =>
-      readingRows
-        .map((progress) => {
-          const title = readingTitles.data?.[`${progress.sourceId}:${progress.mangaId}`]?.title ?? null;
-          return title ? { title, progress } : null;
-        })
-        .filter((entry): entry is { title: AnimeTitle; progress: (typeof readingRows)[number] } => entry !== null),
-    [readingRows, readingTitles.data],
-  );
-
-  const queryClient = useQueryClient();
-  const refresh = () => Promise.all([
-    sources.refetch(),
-    ...(source ? [hero.refetch(), pool.refetch()] : []),
-    queryClient.invalidateQueries({ queryKey: ["mangaContinueReading"] }),
-  ]);
-
-  const heroSlides = useMemo(() => hero.data ?? [], [hero.data]);
-  const poolTitles = useMemo(() => pool.data ?? [], [pool.data]);
-  const popular = useMemo(() => poolTitles.slice(0, 18), [poolTitles]);
-
-  return <div className="relative min-h-full bg-app-bg pb-12">
-    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork kind="manga" /></div>}
-    {sources.isLoading && <MangaSkeleton />}
-    {mangaSources.length === 0 && sources.isSuccess && <EmptyManga />}
-    {source && <>
-      {/* A compact hero: the top of the popular ranking. Same poster card the anime home uses;
-          a full-bleed carousel would need its own chunk for little gain on a section page. */}
-      <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
-        <MangaSourcePicker compact />
-        {hero.isError && pool.isError ? <ErrorBanner message={(hero.error as Error).message} className="mb-6" onRetry={() => void refresh()} /> : (
-          heroSlides.length > 0 && <MangaSection title={t("manga.homeHeroTitle", { source: source.name })}>
-            {isMobile
-              ? <PosterRow>{heroSlides.slice(0, 10).map((slide) => <AnimeCard key={`${slide.sourceId}:${slide.id}`} anime={slide} />)}</PosterRow>
-              : <PosterGrid>{heroSlides.map((slide) => <AnimeCard key={`${slide.sourceId}:${slide.id}`} anime={slide} />)}</PosterGrid>}
-          </MangaSection>
-        )}
-        {continueReading.length > 0 && <MangaSection title={t("manga.continueReading")}>
-          <PosterRow>{continueReading.map(({ title, progress }) => (
-            <AnimeCard
-              key={`${progress.sourceId}:${progress.mangaId}`}
-              anime={title}
-              progress={progress.read ? 100 : progress.pages > 0 ? (progress.page / progress.pages) * 100 : undefined}
-            />
-          ))}</PosterRow>
-        </MangaSection>}
-        {pool.isError && !hero.isError && <ErrorBanner message={(pool.error as Error).message} onRetry={() => void pool.refetch()} className="mb-6" />}
-        <MangaSection title={t("manga.popularSection", { source: source.name })} action={t("manga.openCatalog")} to="/catalog">
-          {pool.isPending ? (isMobile ? <PosterRowSkeleton /> : <PosterGridSkeleton count={15} />) : pool.isError ? null : (
-            isMobile ? <PosterRow>{popular.map(item => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterRow> : <PosterGrid>{popular.map(item => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterGrid>
-          )}
-        </MangaSection>
-      </div>
-    </>}
-  </div>;
-}
-
-function MangaSection({ title, action, to, children }: { title: string; action?: string; to?: "/catalog"; children: React.ReactNode }) {
-  return <section className="mb-10">
-    <div className="mb-5 flex items-center justify-between gap-3 mobile:mb-3">
-      <h2 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[19px]">{title}</h2>
-      {action && to && <Link to={to} className="text-sm font-semibold text-muted transition-colors hover:text-accent-text mobile:shrink-0 mobile:text-[13px]">{action} →</Link>}
-    </div>
-    {children}
-  </section>;
-}
-
-function MangaSkeleton() {
-  return <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
-    <div className="skeleton mb-5 h-8 w-56 rounded-lg" />
-    <PosterRowSkeleton />
-    <div className="skeleton mt-10 mb-5 h-8 w-44 rounded-lg" />
-    <PosterRowSkeleton />
-  </div>;
-}
-
-function EmptyManga() {
-  const { t } = useTranslation();
-  return <div className="flex min-h-[calc(100vh-160px)] items-center justify-center p-8">
-    <div className="max-w-sm text-center">
-      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><BookOpen className="h-6 w-6 text-muted" strokeWidth={1.75} /></div>
-      <h1 className="text-xl font-bold text-text">{t("manga.emptyTitle")}</h1>
-      <p className="mt-3 text-sm leading-6 text-muted">{t("manga.emptyText")}</p>
-      <Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg">{t("manga.openSources")}</Link>
-    </div>
-  </div>;
-}

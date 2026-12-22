@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import { Radio, BookOpen } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
+import { cn } from "@/lib/cn";
 import { AnimeCard, PosterGrid, PosterGridSkeleton } from "@/components/AnimeCard";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useUiStore } from "@/stores/uiStore";
@@ -36,12 +37,37 @@ const PAGE_SIZE = 18;
 // requires an active match for this exact route) - reading straight off the location instead keeps
 // working no matter which route is actually current.
 /**
- * The one catalog page, for both kinds of source - the same shape as the home page's dispatcher:
- * whichever kind the app is browsing decides which body renders, and each body keeps its own hooks.
+ * The one catalog page, for both kinds of source. There is no manga page or tab anywhere: the
+ * kind is a filter HERE - the two bodies below are the anime and manga halves of the same
+ * browsing UI, sharing this page and this toolbar. Each body keeps its own hooks.
  */
 export function CatalogBrowsePage() {
+  const { t } = useTranslation();
   const browseKind = useUiStore((s) => s.browseKind);
-  return browseKind === "manga" ? <MangaCatalogBody /> : <AnimeCatalogBody />;
+  const setBrowseKind = useUiStore((s) => s.setBrowseKind);
+  return (
+    <>
+      <div className="bg-app-bg px-8 pt-6 mobile:px-4 mobile:pt-2">
+        <div className="inline-flex rounded-full border border-border bg-text/[.04] p-0.5">
+          {(["anime", "manga"] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={browseKind === kind}
+              onClick={() => setBrowseKind(kind)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors",
+                browseKind === kind ? "bg-accent text-accent-fg" : "text-muted hover:text-text",
+              )}
+            >
+              {t(kind === "anime" ? "common.anime" : "common.manga")}
+            </button>
+          ))}
+        </div>
+      </div>
+      {browseKind === "manga" ? <MangaCatalogBody /> : <AnimeCatalogBody />}
+    </>
+  );
 }
 
 function AnimeCatalogBody() {

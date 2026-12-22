@@ -78,10 +78,37 @@ jobs:
           fetch achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
           ls -la "$PWD/apk-fixtures"
 
+      # testOnBundledRuntime: the whole suite again, executed BY the trimmed runtime the installer
+      # ships - a module the jlink set forgot would only surface on a real install otherwise.
       - name: Test and build the APK source host
         working-directory: apk-host
         shell: bash
-        run: ./gradlew test bundle -PbundleName=x64 --no-daemon -Dapk.fixtures="$PWD/apk-fixtures"
+        run: ./gradlew test testOnBundledRuntime bundle -PbundleName=x64 --no-daemon -Dapk.fixtures="$PWD/apk-fixtures"
+
+      # The host exactly as an installed app runs it: MainKt on the trimmed runtime from the bundle -
+      # the suites above run the code, this runs the PAIR a user's machine executes. "READY <port>"
+      # is the same handshake the app itself waits for (src/platform/electron/apkHost.ts); a runtime
+      # missing a module or a jar that will not load dies right here, on this real Windows machine,
+      # instead of as "manga sources won't install" on somebody's desktop.
+      - name: Smoke the packaged host (trimmed runtime, real spawn)
+        working-directory: apk-host
+        shell: bash
+        run: |
+          set -euo pipefail
+          DATA="$(mktemp -d)"
+          ./build/bundle-x64/runtime/bin/java.exe -cp "build/bundle-x64/lib/*" app.hibiki.apkhost.MainKt \
+            --data "$DATA" --token smoketoken --image-base hibiki-apk-image://img > host-smoke.log 2>&1 &
+          HOST=$!
+          trap 'kill $HOST 2>/dev/null || true' EXIT
+          READY=""
+          for i in $(seq 1 90); do
+            if grep -Eq '^READY [0-9]+' host-smoke.log; then READY=$(grep -Eo '^READY [0-9]+' host-smoke.log | head -1); break; fi
+            kill -0 $HOST 2>/dev/null || break
+            sleep 1
+          done
+          cat host-smoke.log
+          if [ -z "$READY" ]; then echo "::error::the packaged host never became READY"; exit 1; fi
+          echo "packaged host answered: $READY"
 
       # The build id (commit + day) - the same value scripts/buildId.ts bakes into the app's
       # Settings → Data line, and electron-builder stamps into the installer's file name

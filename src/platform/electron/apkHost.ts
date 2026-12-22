@@ -15,7 +15,11 @@ export const APK_IMAGE_SCHEME = "hibiki-apk-image";
 const IMAGE_BASE = `${APK_IMAGE_SCHEME}://img`;
 const ICON_BASE = `${APK_IMAGE_SCHEME}://icon`;
 const TOKEN_HEADER = "X-Hibiki-Token";
-const START_TIMEOUT_MS = 45_000;
+// Generous on purpose: on a real Windows machine an antivirus can hold an unsigned java.exe on
+// its FIRST launch for well over a minute (a heuristic scan of the trimmed runtime), while every
+// launch after that is near-instant (the verdict is cached). The host is also warmed up at boot
+// (warmUp), so a slow first scan happens while nobody is waiting on a spinner.
+const START_TIMEOUT_MS = 120_000;
 
 export interface ApkHostLocation {
   /** The `java` executable. */
@@ -169,6 +173,17 @@ export class ApkHostProcess {
       child.stdin?.end();
       setTimeout(() => child.kill(), 2_000).unref();
     });
+  }
+
+  /**
+   * Starts the host without asking anything of it, at app boot. The JVM is then READY by the time
+   * a first source install or extension listing needs it - without this, the app only spawns it
+   * when a user is already staring at an install spinner, which is exactly when an antivirus's
+   * first-scan delay of the runtime shows up as "the host did not start in time". A failure here
+   * is only logged: the next real call retries the start and reports the error properly.
+   */
+  warmUp(): void {
+    this.start().catch((error) => logger.warn("apk-host", `warm-up did not come up (the next call retries): ${error instanceof Error ? error.message : error}`));
   }
 
   async fetchRaw(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {

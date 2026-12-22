@@ -1,25 +1,21 @@
 import { useEffect, useRef } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Bookmark, BookOpen, Home, LayoutGrid, Radio, User } from "lucide-react";
+import { Bookmark, Home, LayoutGrid, Radio, User } from "lucide-react";
 import { useSourceUpdateCount } from "@/lib/sourceUpdates";
 import { cn } from "@/lib/cn";
 import { AvatarNavIcon } from "@/components/AvatarNavIcon";
-import { useUiStore } from "@/stores/uiStore";
 
-// The phone's whole navigation: six places, each owning the screens reached from it. History and
+// The phone's whole navigation: five places, each owning the screens reached from it. History and
 // downloads live under the library, settings under the profile - the desktop sidebar's other
 // entries, one level down. Sources are a tab of their own, one tap from anywhere: switching where the
 // anime comes from used to be profile > settings > sources. Search is an icon on the screens that
 // browse (MobileSearchButton) and belongs to no tab - the one it was opened from stays lit.
-// The manga tab owns the section's screens outright: its home and catalog, and a manga title's
-// page and reader (the /manga/... detail routes) - the tab stays lit under all four.
+// A title's page (anime or manga - a manga title's page and reader are just pages too) belongs
+// to the tab it was opened from; that tab stays lit under it.
 const tabs = [
-  { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"], kind: "anime" as const },
+  { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"] },
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid, owns: ["/catalog"] },
-  // The manga tab is a browse-mode switch, not its own screens anymore: it lands on the shared
-  // home page with the manga body, and stays lit under a manga title's page and the reader.
-  { to: "/", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga/$sourceId/$mangaId", "/read/$sourceId/$mangaId/$chapterId"], kind: "manga" as const },
   { to: "/sources", labelKey: "nav.sources", icon: Radio, owns: ["/sources"] },
   { to: "/library", labelKey: "library.title", icon: Bookmark, owns: ["/library", "/history", "/downloads"] },
   { to: "/profile", labelKey: "nav.profile", icon: User, owns: ["/profile", "/settings"] },
@@ -28,8 +24,9 @@ const tabs = [
 type TabPath = (typeof tabs)[number]["to"];
 
 function tabFor(pathname: string): TabPath | null {
-  // Exact entries first; then the param-route ones (a manga title's page, the reader), whose
-  // literal "/manga/$sourceId/..." shape is matched as a prefix with the params filled in.
+  // Exact entries first; then the param-route ones, whose literal "/anime/$sourceId/..." shape is
+  // matched as a prefix with the params filled in. A title's page or the reader matches no tab
+  // (they belong to the tab they were opened from), so it falls through to the caller's memory.
   const exact = tabs.find((tab) => (tab.owns as readonly string[]).includes(pathname));
   if (exact) return exact.to;
   const prefix = tabs.find((tab) => (tab.owns as readonly string[]).some((owned) => owned.includes("$") && pathname.startsWith(owned.slice(0, owned.indexOf("$")))));
@@ -81,10 +78,6 @@ export function MobileTabBar() {
   const owner = tabFor(pathname);
   if (owner) lastTab.current = owner;
   const active = owner ?? lastTab.current;
-  // Two tabs share "/" (Home, Manga): each is lit only while its own kind is being browsed -
-  // and a manga title's page or the reader is manga territory whichever kind the store says.
-  const browseKind = useUiStore((s) => s.browseKind);
-  const kindHere = pathname.startsWith("/manga/") || pathname.startsWith("/read/") ? "manga" : browseKind;
 
   return (
     <nav
@@ -92,18 +85,13 @@ export function MobileTabBar() {
       style={{ bottom: "calc(0.625rem + var(--safe-bottom))" }}
     >
       {tabs.map((tab) => {
-        const isActive = tab.to === active && (!("kind" in tab && tab.kind) || tab.kind === kindHere);
+        const isActive = tab.to === active;
         return (
           <button
             key={tab.labelKey}
             type="button"
             aria-current={isActive ? "page" : undefined}
             onClick={() => {
-              if ("kind" in tab && tab.kind) {
-                // A mode tab (Home, Manga): the kind flips before the navigation, so the shared
-                // home page renders the right body even when already on it.
-                useUiStore.getState().setBrowseKind(tab.kind);
-              }
               if (pathname === tab.to) {
                 // Already there: back to the top, the way a tab bar does it.
                 document.querySelector<HTMLElement>(`[data-page-scroll="${tab.to}"]`)?.scrollTo({ top: 0, behavior: "smooth" });

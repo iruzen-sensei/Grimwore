@@ -124,11 +124,14 @@ export function usePageTransition(pathname: string): void {
     if (!from || from.pathname === pathname || firstVisit) return;
     if (pathname.startsWith("/watch/") || from.pathname.startsWith("/watch/")) return;
     if (LIBRARY_VIEWS.has(pathname) && LIBRARY_VIEWS.has(from.pathname)) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Reduced motion means no MOVEMENT, not no transitions - skipping them entirely read as the
+    // page hard-cutting, which is exactly what the setting was not asking for. So under it every
+    // transition becomes the in-place fade below, including the ones that would slide.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const box = tabBox ?? document.querySelector<HTMLElement>('[data-scroll-restoration-id="app-main"]');
     if (!box) return;
 
-    const fade = TOP_LEVEL.has(pathname) && TOP_LEVEL.has(from.pathname);
+    const fade = reduced || (TOP_LEVEL.has(pathname) && TOP_LEVEL.has(from.pathname));
     // A quick reversal catches the previous transition still under way. The computed style is
     // read before the cancel, while the running animation's effect still applies, so the new
     // transition starts from the page's live on-screen value - restarting it from the canned

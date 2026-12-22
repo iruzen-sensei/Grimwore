@@ -39,6 +39,7 @@
     "openDownloads": "Open downloaded episodes",
     "noPoster": "No poster",
     "anime": "Anime",
+    "manga": "Manga",
     "episodesShort": "{{count}} ep.",
     "readDescription": "Read description",
     "hideDescription": "Hide description",

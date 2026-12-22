@@ -143,7 +143,9 @@ tasks.register("bundle") {
     dependsOn(bundleLibs, jlinkRuntime)
 }
 
-// Runs the suite on the trimmed runtime instead of the full JDK: proves it has every module the host needs.
+// Runs the suite on the trimmed runtime instead of the full JDK: proves it has every module the host
+// needs, and behaves as the packaged jars do. The same fixtures/samples plumbing as the plain test
+// task above, so the two suites run the same cases wherever CI fetches its fixtures.
 tasks.register<Test>("testOnBundledRuntime") {
     description = "The test suite, run on the bundle's trimmed runtime."
     dependsOn(jlinkRuntime)
@@ -152,7 +154,12 @@ tasks.register<Test>("testOnBundledRuntime") {
     useJUnitPlatform()
     val exe = if (org.gradle.internal.os.OperatingSystem.current().isWindows) "java.exe" else "java"
     executable = bundleDir.get().dir("runtime/bin/$exe").asFile.absolutePath
-    systemProperty("apk.samples", rootDir.resolve("../.tmp/extension-abi/apk-yuzono").absolutePath)
     System.getProperty("apk.only")?.let { systemProperty("apk.only", it) }
+    System.getProperty("apk.live")?.let { systemProperty("apk.live", it) }
+    System.getProperty("apk.fixtures")?.let { systemProperty("apk.fixtures", it) }
+    val samplesDir = rootDir.resolve("../.tmp/extension-abi/apk-yuzono").takeIf { it.isDirectory }
+        ?: rootDir.resolve("apk-fixtures").takeIf { it.isDirectory }
+    samplesDir?.let { systemProperty("apk.samples", it.absolutePath) }
+    testLogging { showStandardStreams = true }
     maxHeapSize = "1g"
 }
