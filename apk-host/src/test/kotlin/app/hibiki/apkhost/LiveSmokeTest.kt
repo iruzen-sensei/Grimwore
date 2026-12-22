@@ -22,7 +22,7 @@ class LiveSmokeTest {
     fun `popular title episodes and links`() {
         if (!live || samples == null) { println("live smoke test is off (-Dapk.live=true)"); return }
         val data = Files.createTempDirectory("apk-host-live").toFile()
-        val host = ApkHost(data)
+        val host = ApkHost(data).also { it.awaitLoaded() }
         val report = StringBuilder()
         var reachedLinks = 0
         for (apk in samples.listFiles { f -> f.extension == "apk" && only.containsMatchIn(f.name) }.orEmpty().sortedBy { it.name }) {

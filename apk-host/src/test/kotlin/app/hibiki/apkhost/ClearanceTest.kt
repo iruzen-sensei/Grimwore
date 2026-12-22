@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  */
 class ClearanceTest {
     private val dir = Files.createTempDirectory("apk-host-clearance").toFile()
-    private val host = ApkHost(dir)
+    private val host = ApkHost(dir).also { it.awaitLoaded() }
     private val web = MockWebServer()
 
     @AfterTest

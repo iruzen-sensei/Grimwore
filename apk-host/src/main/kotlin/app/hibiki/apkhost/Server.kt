@@ -52,6 +52,9 @@ class Server(private val host: ApkHost, private val token: String, private val p
             return reply(exchange, 403, JSONObject().put("error", "Forbidden"))
         }
         try {
+            // The process reports ready before its extensions finish converting; a request that
+            // needs them waits here instead (see ApkHost's warmup).
+            host.awaitLoaded()
             val path = exchange.requestURI.rawPath
             val method = exchange.requestMethod
             when {

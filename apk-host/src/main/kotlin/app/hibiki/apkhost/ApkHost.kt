@@ -23,9 +23,26 @@ class ApkHost(val dataDir: File) {
     val store = ExtensionStore(dataDir)
     val registry = SourceRegistry(store, File(dataDir, "converted"))
 
+    /**
+     * The first load of every installed extension, off the caller's thread. Converting an
+     * extension is heavy (dex2jar plus the dex-ground-truth repairs), and a converter-version
+     * bump re-converts every one of them - the app's start must not sit behind that work, or
+     * the process this class lives in never reports ready and gets killed mid-conversion,
+     * which both looks like "the host did not start in time" and leaves the cache to rebuild
+     * from scratch on the next start. The process reports ready immediately; every route that
+     * needs the registry awaits [awaitLoaded] instead.
+     */
+    private val loaded: java.util.concurrent.CompletableFuture<Unit> = java.util.concurrent.CompletableFuture()
+
     init {
-        registry.refresh()
+        Thread({
+            try { registry.refresh() } finally { loaded.complete(Unit) }
+        }, "apk-host-warmup").apply { isDaemon = true }.start()
     }
+
+    /** Blocks until the first load of every installed extension has finished (failures included
+     *  in that: a broken extension is reported as a load failure, not a wait). */
+    fun awaitLoaded() { loaded.get() }
 
     fun adapter(sourceId: String): ApkSourceAdapter =
         registry.adapter(sourceId) ?: throw IllegalStateException("APK source $sourceId is not installed")

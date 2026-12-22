@@ -15,7 +15,7 @@ class ServerTest {
     private val dir = Files.createTempDirectory("apk-host-server").toFile()
     private val sample: File? = System.getProperty("apk.samples")?.let(::File)
         ?.listFiles { f -> f.name.startsWith("aniyomi-ru.animevost-") }?.firstOrNull()
-    private val host = ApkHost(dir)
+    private val host = ApkHost(dir).also { it.awaitLoaded() }
     private val server = Server(host, "secret").also { it.start() }
 
     @AfterTest

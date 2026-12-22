@@ -165,7 +165,12 @@ object JarFixer {
                 writeClass(node, effectiveRenames)
             } else bytes
         }
-        insertMissingCasts(jarClasses, jarBytes, effectiveRenames) { className -> changedClasses += className }
+        // Only the classes the repairs rewrote go through the verifier-driven cast pass - a
+        // class the repairs never touched behaves exactly as the previous converter version
+        // left it, and re-linking every class of every extension is what once made a
+        // converter-version bump cost minutes of startup on a real install.
+        val castCandidates = changedClasses.toHashSet()
+        insertMissingCasts(jarClasses, jarBytes, effectiveRenames, castCandidates) { className -> changedClasses += className }
 
         var changed = 0
         val temporary = File(jar.parentFile, jar.name + ".fixed")
@@ -870,11 +875,13 @@ object JarFixer {
         jarClasses: Map<String, ClassNode>,
         jarBytes: MutableMap<String, ByteArray>,
         renames: Map<String, String>,
+        candidates: Set<String>,
         markChanged: (String) -> Unit,
     ) {
         val expectedType = Regex("is not assignable to '([^']+)'")
         val location = Regex("Location:\\s+([^.]+)\\.([^ (]+)\\([^)]*\\)[^@]*@(\\d+): (\\w+)")
         for (className in jarClasses.keys.toList()) {
+            if (className !in candidates) continue
             var attempts = 0
             var patchedAny = false
             while (attempts++ < 24) {

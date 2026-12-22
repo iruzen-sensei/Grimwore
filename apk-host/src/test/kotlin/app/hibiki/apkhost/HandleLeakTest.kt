@@ -48,7 +48,7 @@ class HandleLeakTest {
         // Same reasoning as the reinstall test: the handles are the subject, the extension
         // only has to load.
         val data = Files.createTempDirectory("leak-test").toFile()
-        val host = ApkHost(data)
+        val host = ApkHost(data).also { it.awaitLoaded() }
         try {
             host.install(freshCopyOf("achymanga.apk") ?: return println("skip: no fixture"), null)
             // The steady state the app lives in: describe() is what the renderer's sources query
@@ -71,7 +71,7 @@ class HandleLeakTest {
         // The subject is the file handling, not this one extension: AchyManga loads on every
         // platform the suite runs on (MissAV's dex trips a JVM-verification corner on Windows).
         val data = Files.createTempDirectory("reinstall-test").toFile()
-        val host = ApkHost(data)
+        val host = ApkHost(data).also { it.awaitLoaded() }
         try {
             val first = host.install(freshCopyOf("achymanga.apk") ?: return println("skip: no fixture"), null)
             // Simulate the app's polling between installs, then install the same version again:
@@ -90,7 +90,7 @@ class HandleLeakTest {
     @Test
     fun `uninstalling then installing works without a restart`() {
         val data = Files.createTempDirectory("uninstall-test").toFile()
-        val host = ApkHost(data)
+        val host = ApkHost(data).also { it.awaitLoaded() }
         try {
             host.install(freshCopyOf("achymanga.apk") ?: return println("skip: no fixture"), null)
             host.uninstall("eu.kanade.tachiyomi.extension.all.achymanga")

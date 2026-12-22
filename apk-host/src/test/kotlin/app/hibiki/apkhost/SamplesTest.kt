@@ -52,7 +52,7 @@ class SamplesTest {
     fun `every sample loads and creates its sources`() {
         if (apks.isEmpty()) { println("no sample APKs, skipping"); return }
         val data = Files.createTempDirectory("apk-host-samples").toFile()
-        val host = ApkHost(data)
+        val host = ApkHost(data).also { it.awaitLoaded() }
         val report = StringBuilder()
         var loaded = 0
         val failures = mutableListOf<String>()
