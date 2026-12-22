@@ -31,7 +31,7 @@ preserved across any future upstream updates.
 | 2026-12-20 | `05449d3` | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
 | 2026-12-21 | `f647cea` | "Sources fetch nothing" fix: keiyoushi extensions demand the default HTTP client carry no IgnoreGzip/Brotli interceptor - removed from both NetworkHelpers (Android + apk-host); okhttp-zstd added (their template's zstd DecompressionAlgorithm). JarFixer: 4 dex2jar/R8 families repaired (t1-t3 frames, <clinit> Object/Enum self-instantiation, coroutine-state allocation, inlined exception throws), CONVERTER_VERSION 3, COMPUTE_FRAMES with lenient common-superclass. Android verified end-to-end via live harness (`scripts/keiyoushi-test/drive.py`). Windows: one register-fusion case (z.o) remains - see Open items |
 | 2026-12-21 | `f75265f` | FilesServer: Range cap scales with file size (size/40, clamped 3-16 MB) - far seeks into 1-2 GB downloads need ~4x fewer round trips; test updated |
-| 2026-12-22 | `ffe9346`..`8cd2070` | Manga fetching fixed for real (dex ground truth vs baksmali, CONVERTER_VERSION 4; MangaDex 62 / MangaMillion 108 sources link, AchyManga live-verified); host READY before conversion (the Windows install timeout); one home/catalog for both kinds (`browseKind`); desktop range cap; tappable tags; deep audit committed (`docs/AUDIT-2026-12-22.md`); Apple-brief transition polish (interruptible page transitions, desktop gets them, press feedback, reduced-motion) |
+| 2026-12-22 | `ffe9346`..`caea715` | Manga fetching fixed for real (dex ground truth vs baksmali, CONVERTER_VERSION 4; MangaDex 62 / MangaMillion 108 sources link, AchyManga live-verified); host READY before conversion (the Windows install timeout); one home/catalog for both kinds (`browseKind`); desktop range cap; tappable tags; deep audit committed (`docs/AUDIT-2026-12-22.md`); Apple-brief transition polish (interruptible page transitions, desktop gets them, press feedback, reduced-motion); visible build id (Settings → Data) + build-stamped installer names; host startup errors carry the host's output tail |
 
 Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
 
@@ -184,6 +184,35 @@ react-query gcTime (already bounded per query), PagedView preload (small, needed
 snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
+
+## Session 2026-12-22 (part 9): "nothing changed" - the exe was proven right, builds now identify themselves (caea715)
+
+User report: installed the final build, "nothing changed at all" (harsh transitions, manga
+page still there, manga source installs error). Verification chain, every step checked:
+the final exe IS the current app - py7zr-split the NSIS payload (signature scan, scripts/
+verify-exe.py), grepped resources/app.asar for 8cd2070's `.press` CSS marker (present), and
+every CLASS FILE of the packaged apk-host jar is byte-identical to a HEAD build (only PEMs
+differ: CRLF from the Windows checkout). No GitHub Releases exist, so the updater cannot
+have downgraded anything. Conclusion: a stale install on the user's machine, undetectable
+because EVERY artifact was "hibiki 3.4.0".
+
+Fixes (caea715):
+1. BUILD ID: scripts/buildId.ts ("<short sha>-<day>", HIBIKI_BUILD_ID env > git > "dev"),
+   baked into both vite configs (`__HIBIKI_BUILD_ID__`, typeof-guarded like the AniList id),
+   shown in Settings -> Data as "hibiki 3.4.0 (<sha>-<day>)", and stamped into the installer
+   filename via electron-builder `${env.HIBIKI_BUILD_ID}` (the workflow writes GITHUB_ENV
+   before the build, so the vite define and the filename see the same string).
+2. Host startup errors carry their cause: the spawn's timeout/exit messages now append the
+   tail of what the host printed (stderr kept to 1 KB, message to 360 chars, one line) - a
+   screenshot now says WHY it failed.
+3. The Manga nav entry is a MODE SWITCH by design (a4bc788) - it lands on the same home/
+   catalog with the manga body. Not a regression; explain, don't "fix".
+
+Sandbox lesson: test:main died with tinypool "Channel closed" 4x after heavy work - NOT a
+code regression (clean HEAD crashed too, back-to-back). Cause: orphaned `node (vitest 2)`
+workers from crashed runs (1.9 GB RSS combined) plus gradle/kotlin daemons (1.1 GB) on the
+4 GB box. `ps aux --sort=-rss` then kill them before blaming the tree. Also /tmp/my-project
+is a RAM-backed tmpfs scratch - earlier sessions left 3.1 GB in it.
 
 ## Session 2026-12-22 (part 8): audit doc escaped .gitignore + artifact provenance + transition polish (50ac9e2, 8cd2070)
 
