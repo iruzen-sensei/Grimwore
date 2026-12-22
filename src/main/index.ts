@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell } from "electron";
 import { IPC } from "@shared/ipc";
+import { downloadReplyCap } from "./downloadRangeCap";
 import { ExtensionRuntime } from "../core/extensions/runtime";
 import { destroyAllPooledWindows } from "./extensions/browserFetchHost";
 import { destroyIdleResolverWindows } from "./extensions/browserResolveHost";
@@ -251,6 +252,10 @@ app.whenReady().then(async () => {
   process.on("unhandledRejection", (reason) => logger.error("main", `unhandled rejection: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`));
   Menu.setApplicationMenu(null);
 
+  // The open-ended Range cap: see main/downloadRangeCap.ts (the rule the Android FilesServer
+  // proved out, kept in one tested place per platform).
+  const replyCapFor = downloadReplyCap;
+
   // `request.url` is `hibiki-download://local/<url-encoded absolute path>` (see
   // downloadFileUrl in the renderer's lib/hibiki.ts) - the host segment is unused, the whole
   // path is carried url-encoded as one opaque data blob rather than as this scheme's own routing,
@@ -303,7 +308,16 @@ app.whenReady().then(async () => {
 
       if (range) {
         const start = Number(range[1]);
-        const end = range[2] ? Number(range[2]) : stat.size - 1;
+        let end = range[2] ? Number(range[2]) : stat.size - 1;
+        // The media element's open-ended requests (bytes=N-) once got the whole rest of the file
+        // in one answer - the reply a multi-gigabyte download cannot stream without stuttering
+        // (each seek aborts a huge response and restarts it). The same cap the Android WebView's
+        // FilesServer proved out: one fortieth of the file, clamped between 3 and 16 MB, and
+        // only for open-ended asks - a bounded range (what hls.js's loader sends) is answered
+        // exactly as requested, or a fragment would arrive short.
+        if (!range[2] && end - start + 1 > replyCapFor(stat.size)) {
+          end = start + replyCapFor(stat.size) - 1;
+        }
         const stream = Readable.toWeb(createReadStream(realPath, { start, end })) as ReadableStream;
         return new Response(stream, {
           status: 206,
