@@ -184,6 +184,47 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-22 (part 7): the timeout + the packaged-class audit (a9ed4b6, 015e6be)
+
+User report: on the new Windows build every install answered 'The APK source host did not
+start in time', and the app felt heavy and slower to start. The audit's findings (full
+write-up: docs/AUDIT-2026-12-22.md, mirrored to download/):
+
+1. THE TIMEOUT (a9ed4b6): the host printed READY only after ApkHost's constructor loaded and
+   converted EVERY installed extension. CONVERTER_VERSION 3->4 invalidated all caches, so a
+   real install re-converted for minutes inside the 45s ready window - killed mid-conversion,
+   cache never completed, every start repeated it. Fix: READY when the server listens; first
+   load on a background thread (ApkHost.awaitLoaded, routes await); cast pass over all
+   classes again (it must - an unrepaired class can still carry the fused-receiver bug).
+   StartupTimingTest pins: construction 0 ms, first load 4.6 s once, warm ~50 ms.
+2. SamplesTest only PRINTED verify failures (asserted loaded>0) - a whole family rode green.
+   Now any verifier rejection fails the suite; fixtures grew to 5 (MangaDex, MangaMillion,
+   WeebCentral added - CI links every class of all five per build).
+3. THE PACKAGED-CLASS HOLES (015e6be) - the real reason manga sources "fetched nothing" for
+   extensions with packages (MangaDex!): baksmali escapes packaged names to dashed files, so
+   DexGroundTruth never paired them; the cast pass's in-memory loader looked up dotted keys
+   against slashed entry names, silently skipping every packaged class; the byte-walk decoder
+   missed opcodes 0x09-0x0f and the class-file parse skipped field attributes by 2 bytes.
+   Plus: <init> never resolves via superclass (NoSuchMethodError at runtime), allocations
+   pair through paired ctor calls with an open-allocation stack (R8 interleaves IOException
+   with the StringBuilder formatting its message), and synthesized ctors chain transitively
+   up the superclass chain (j extends t1, both without ()V).
+4. LIVE PROOF: five extensions installed from real keiyoushi URLs - MangaDex 62 sources,
+   MangaMillion 108, WeebCentral 1, AchyManga 2, MissAV 1; every class links; a live
+   AchyManga 'latest' over HTTP returns real titles with covers. (Search on niche terms can
+   legitimately return [] - latest is the home's path.)
+5. Mochiku studied (clone preserved at ../mochiku in the workspace): a Komikku/Mihon fork -
+   all parsers and extension sandboxes are upstream Mihon's; nothing to port; the sources
+   are the same APKs we run. Token cannot host a second GitHub repo (mochiku-mirror exists
+   empty; user can push it themselves).
+6. Renderer + main-process audit: no regressions (the 3.4 MB chunk is the anime4k worker,
+   off the startup path by design; entry 888 KB; worker warm-up already deferred to
+   did-finish-load).
+
+Gates at push (cbefcfe): host 93/93 (5 fixtures, live install flows), tsc 0, renderer 368,
+main 492. host-smoke.sh + host-live-manga.sh in scripts/ reproduce the packaged spawn and
+the live manga round trip.
+
 ## Session 2026-12-22 (part 6): manga fetching + unified pages + big-file stutter + tappable tags (f760257)
 
 1. MANGA SOURCES FETCH NOTHING - FIXED (ffe9346). Reproduced with the real AchyManga
