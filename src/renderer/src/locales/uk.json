@@ -71,7 +71,9 @@
     "sourceUnavailableText": "Перевірте з'єднання або спробуйте трохи пізніше.",
     "continuations": "Продовження",
     "forYou": "Для вас на {{source}}",
-    "latestReleases": "Нові серії"
+    "latestReleases": "Нові серії",
+    "tagResults": "Результати: «{{tag}}»",
+    "clearTag": "Очистити"
   },
   "detail": {
     "back": "Назад",

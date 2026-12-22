@@ -7,6 +7,10 @@ import type { FilterValues } from "@shared/types";
 interface CatalogIntent {
   sourceId: string;
   filters: FilterValues;
+  /** A plain text term instead of - or beside - filters: what a title's tag falls back to when
+   *  the source's own catalog filters have no matching genre option (an actress name, a studio,
+   *  a category the source never declared). The catalog searches the source for it. */
+  query?: string;
 }
 
 interface CatalogIntentState {

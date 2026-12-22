@@ -71,7 +71,9 @@
     "sourceUnavailableText": "Check your connection or try again in a bit.",
     "continuations": "Continue the story",
     "forYou": "For you on {{source}}",
-    "latestReleases": "New episodes"
+    "latestReleases": "New episodes",
+    "tagResults": "Results for “{{tag}}”",
+    "clearTag": "Clear tag"
   },
   "detail": {
     "back": "Back",

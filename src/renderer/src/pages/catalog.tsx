@@ -70,9 +70,13 @@ function AnimeCatalogBody() {
   // reset above so it is not wiped by it.
   const intent = useCatalogIntentStore((s) => s.intent);
   const clearIntent = useCatalogIntentStore((s) => s.clear);
+  // A tag's search term rides the same intent: kept in its own state, shown as a dismissible
+  // chip above the grid, and folded into every page the browse query asks the source for.
+  const [browseQuery, setBrowseQuery] = useState("");
   useEffect(() => {
     if (!intent || source?.id !== intent.sourceId) return;
     setFilters(intent.filters);
+    setBrowseQuery(intent.query ?? "");
     clearIntent();
   }, [intent, source?.id, clearIntent]);
   const filterDefs = settings.data?.filters ?? [];
@@ -82,7 +86,7 @@ function AnimeCatalogBody() {
   const sort = mode;
 
   const queryClient = useQueryClient();
-  const browseKey = ["catalog", source?.id, sort ?? "", filters];
+  const browseKey = ["catalog", source?.id, sort ?? "", filters, browseQuery];
   const browse = useInfiniteQuery({
     queryKey: browseKey,
     // Wait for the source's orders: asking before them would browse by an order nobody chose.
@@ -93,7 +97,7 @@ function AnimeCatalogBody() {
     staleTime: 10 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
     queryFn: ({ pageParam }) =>
-      hibiki.sources.search(source!.id, { offset: pageParam, limit: PAGE_SIZE, sort, ...toSearchRequestFilters(filters) }),
+      hibiki.sources.search(source!.id, { query: browseQuery || undefined, offset: pageParam, limit: PAGE_SIZE, sort, ...toSearchRequestFilters(filters) }),
     getNextPageParam: (lastPage, allPages) => (
       lastPage.length < PAGE_SIZE ? undefined : allPages.reduce((offset, page) => offset + page.length, 0)
     ),
@@ -125,6 +129,14 @@ function AnimeCatalogBody() {
   return (
     <div className="min-h-full bg-app-bg px-8 py-8 pb-16 mobile:px-4 mobile:pb-6 mobile:pt-3">
       <PullToRefresh onRefresh={() => (source ? refetchFromFirstPage(queryClient, browseKey) : sources.refetch())} />
+      {browseQuery && source && (
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-text">
+            {t("catalog.tagResults", { tag: browseQuery })}
+            <button type="button" aria-label={t("catalog.clearTag")} onClick={() => setBrowseQuery("")} className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-accent/25">✕</button>
+          </span>
+        </div>
+      )}
       {sources.isLoading && <PosterGridSkeleton count={15} />}
       {sources.isError && <ErrorBanner message={(sources.error as Error).message} />}
       {sources.data?.length === 0 && <EmptySources />}
@@ -280,11 +292,19 @@ function MangaCatalogBody() {
   const sortOptions = settings.data?.sortOptions ?? [];
   const sort = useMemo(() => sortOptions.find((o) => o.id === "latest")?.id ?? sortOptions.find((o) => o.id === "popular")?.id ?? sortOptions[0]?.id, [sortOptions]);
 
+  const intent = useCatalogIntentStore((s) => s.intent);
+  const clearIntent = useCatalogIntentStore((s) => s.clear);
+  const [browseQuery, setBrowseQuery] = useState("");
+  useEffect(() => {
+    if (!intent || source?.id !== intent.sourceId) return;
+    setBrowseQuery(intent.query ?? "");
+    clearIntent();
+  }, [intent, source?.id, clearIntent]);
   const list = useInfiniteQuery({
-    queryKey: ["mangaCatalog", source?.id, sort ?? ""],
+    queryKey: ["mangaCatalog", source?.id, sort ?? "", browseQuery],
     enabled: !!source,
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => hibiki.sources.search(source!.id, { offset: pageParam as number, limit: PAGE_SIZE, sort }),
+    queryFn: ({ pageParam }) => hibiki.sources.search(source!.id, { query: browseQuery || undefined, offset: pageParam as number, limit: PAGE_SIZE, sort }),
     getNextPageParam: (lastPage, allPages) => (lastPage.length < PAGE_SIZE ? undefined : allPages.reduce((offset, page) => offset + page.length, 0)),
     staleTime: 10 * 60_000,
   });
@@ -309,6 +329,14 @@ function MangaCatalogBody() {
     {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork kind="manga" /></div>}
     <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
       <MangaSourcePicker compact />
+      {browseQuery && source && (
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-text">
+            {t("catalog.tagResults", { tag: browseQuery })}
+            <button type="button" aria-label={t("catalog.clearTag")} onClick={() => setBrowseQuery("")} className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-accent/25">✕</button>
+          </span>
+        </div>
+      )}
       <div className="mb-6 flex items-end justify-between gap-3 mobile:mb-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[22px]">{t("manga.catalogTitle")}</h1>
