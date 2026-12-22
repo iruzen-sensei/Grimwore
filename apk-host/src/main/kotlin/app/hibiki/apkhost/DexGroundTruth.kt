@@ -4,6 +4,7 @@ import java.io.File
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.FieldInsnNode
+import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.TypeInsnNode
@@ -49,7 +50,13 @@ object DexGroundTruth {
         val out = mutableMapOf<String, MutableList<Ref>>()
         val files = dir.walkTopDown().filter { it.isFile && it.name.endsWith(".smali") }
         for (file in files) {
-            val smaliClass = file.relativeTo(dir).path.removeSuffix(".smali").replace(File.separatorChar, '/')
+            // baksmali escapes every character a file name cannot carry as "-uXXXX" (a slash
+            // becomes "-u002f", a dash itself "-u002d"): a packaged class like
+            // eu/kanade/.../MangaDex lands in a file named eu-u002fkanade-....smali, flat in
+            // the output directory. Decode the escapes, or every class with a package looks
+            // unknown and its methods get no ground truth at all (a real MangaDex then kept a
+            // `new` of the abstract Filter$Text that the dex never had).
+            val smaliClass = unescapeBaksmaliName(file.relativeTo(dir).path.removeSuffix(".smali"))
             var currentKey: String? = null
             for (raw in file.readLines()) {
                 val line = raw.trim()
@@ -108,6 +115,25 @@ object DexGroundTruth {
         }
     }
 
+    /** Decodes baksmali's "-uXXXX" file-name escapes back into the class name it stands for. */
+    private fun unescapeBaksmaliName(name: String): String {
+        val out = StringBuilder(name.length)
+        var i = 0
+        while (i < name.length) {
+            if (name.startsWith("-u", i) && i + 6 <= name.length) {
+                val code = name.substring(i + 2, i + 6).toIntOrNull(16)
+                if (code != null) {
+                    out.append(code.toChar())
+                    i += 6
+                    continue
+                }
+            }
+            out.append(name[i])
+            i++
+        }
+        return out.toString().replace(File.separatorChar, '/')
+    }
+
     /** `[Ltype;` -> `type`; a primitive array carries no class reference. */
     private fun arrayOwner(type: String): String? {
         val oneDim = type.removePrefix("[")
@@ -152,7 +178,10 @@ object DexGroundTruth {
         val used = HashSet<Ref>()
         val result = arrayOfNulls<Pair<Ref, AbstractInsnNode>>(insns.size)
 
-        // Member instructions, in order.
+        // Member instructions, in order. Also remembered by instruction: allocations pair
+        // through their constructor call below, and the ctor call is a member that has just
+        // been paired here.
+        val pairOf = mutableMapOf<AbstractInsnNode, Ref>()
         for (i in insns.indices) {
             val insn = insns[i]
             val key = insnKey(insn) ?: continue
@@ -160,42 +189,88 @@ object DexGroundTruth {
             val match = truth.firstOrNull { it !in used && it.key() == key } ?: continue
             used += match
             result[i] = match to insn
+            pairOf[insn] = match
         }
 
-        // Allocations, through their consuming <init>.
+        // Allocations, through their consuming <init> - and the <init> through its OWN pair
+        // from above: two interleaved allocations can share one ctor signature (a real
+        // IOException built beside the StringBuilder that formats its message - R8 orders them
+        // new IAE, new SB, ..., IAE.<init>), and pairing by signature alone swaps them. The
+        // ctor CALLS pair by order with everything else, so the allocation whose ctor call
+        // pairs with a given dex ctor call is the dex allocation that feeds that dex call.
         val jvmNews = insns.indices.filter { insns[it] is TypeInsnNode && (insns[it] as TypeInsnNode).opcode == Opcodes.NEW }
         val dexNews = truth.indices.filter { truth[it] is TypeRef && (truth[it] as TypeRef).kind == "new" }
-        val jvmCtorDesc = jvmNews.associateWith { followingCtorDesc(insns, it) }
-        val dexCtorDesc = dexNews.associateWith { followingCtorDescOfTruth(truth, it) }
+        val dexNewOfCtor = mutableMapOf<Int, Int>() // dex ctor-call event index -> the dex NEW feeding it
+        for (di in dexNews) {
+            val ctor = followingCtorIndexOfTruth(truth, di) ?: continue
+            if (ctor !in dexNewOfCtor) dexNewOfCtor[ctor] = di
+        }
         for (ji in jvmNews) {
-            val free = dexNews.filter { truth[it] !in used }
-            val chosen = free.firstOrNull { dexCtorDesc[it] != null && dexCtorDesc[it] == jvmCtorDesc[ji] }
-                ?: free.firstOrNull { dexCtorDesc[it] == null && jvmCtorDesc[ji] == null }
-                ?: continue
+            if (result[ji] != null) continue
+            val jvmCtor = followingCtorInsn(insns, ji)
+            val dexCtor = jvmCtor?.let { pairOf[it] as? Call }
+            var chosen: Int? = null
+            if (dexCtor != null) {
+                val ctorIndex = truth.indexOf(dexCtor)
+                if (ctorIndex >= 0) chosen = dexNewOfCtor[ctorIndex]
+            }
+            if (chosen == null) {
+                // No ctor in sight (or the call did not pair): same-signature-first among the
+                // unused dex allocations, then the ctor-less ones in order.
+                val free = dexNews.filter { truth[it] !in used }
+                val jvmDesc = jvmCtor?.desc
+                chosen = free.firstOrNull { dexCtorDescOf(truth, it) == jvmDesc && jvmDesc != null }
+                    ?: free.firstOrNull { dexCtorDescOf(truth, it) == null && jvmDesc == null }
+            }
+            if (chosen == null) continue
             used += truth[chosen]
             result[ji] = truth[chosen] to insns[ji]
         }
         return result.toList()
     }
 
-    /** The descriptor of the constructor call that consumes the allocation at [from]: the next
-     *  <init> call before any other allocation, on either side of the alignment. Null when the
-     *  allocation has no constructor call in sight. */
-    private fun followingCtorDesc(insns: List<AbstractInsnNode>, from: Int): String? {
-        for (j in from + 1 until insns.size) {
-            val later = insns[j]
-            if (later is TypeInsnNode && later.opcode == Opcodes.NEW) return null
-            if (later is MethodInsnNode && later.opcode == Opcodes.INVOKESPECIAL && later.name == "<init>") return later.desc
+    /** The dex event index of the constructor call an allocation at [from] is consumed by:
+     *  construction is straight-line, so the allocation's own ctor is the next <init> that is
+     *  not itself consumed by a nested (interleaved) allocation - a new-instance inside the
+     *  argument window pairs with its OWN ctor, not ours. Branches end the search. */
+    private fun followingCtorIndexOfTruth(truth: List<Ref>, from: Int): Int? {
+        var depth = 1
+        for (j in from + 1 until truth.size) {
+            val later = truth[j]
+            if (later is TypeRef && later.kind == "new") depth++
+            if (later is Call && later.name == "<init>") {
+                if (depth == 1) return j
+                depth--
+            }
         }
         return null
     }
 
-    private fun followingCtorDescOfTruth(truth: List<Ref>, from: Int): String? {
-        for (j in from + 1 until truth.size) {
-            val later = truth[j]
-            if (later is TypeRef && later.kind == "new") return null
-            if (later is Call && later.name == "<init>") return later.desc
+    /** The instruction that consumes an allocation: its <init> call. Interleaved allocations
+     *  each close with their own ctor, so the search tracks how many allocations are open and
+     *  returns the ctor that closes ours; a branch (a label) ends it - a construction never
+     *  spans control flow. */
+    private fun followingCtorInsn(insns: List<AbstractInsnNode>, from: Int): MethodInsnNode? {
+        var depth = 1
+        var hops = 0
+        for (j in from + 1 until insns.size) {
+            if (hops++ > 400) return null
+            val later = insns[j]
+            if (later is LabelNode) return null
+            if (later is TypeInsnNode && later.opcode == Opcodes.NEW) depth++
+            if (later is MethodInsnNode && later.opcode == Opcodes.INVOKESPECIAL && later.name == "<init>") {
+                if (depth == 1) return later
+                depth--
+            }
         }
         return null
     }
+
+    /** The descriptor an allocation's consuming ctor call takes, or null (used by the fallback). */
+    private fun dexCtorDescOf(truth: List<Ref>, from: Int): String? {
+        val ctor = followingCtorIndexOfTruth(truth, from) ?: return null
+        return (truth[ctor] as Call).desc
+    }
+
+
 }

@@ -132,12 +132,25 @@ object JarFixer {
                 if (repairWithTruth(node, truth, jarClasses, pendingCtors)) changedClasses += name
             }
             // Constructors the repairs point callers at but no class has: chain to the
-            // superclass, in the exact shape the call site passes.
-            for ((className, ctorDescriptor) in pendingCtos(pendingCtors)) {
+            // superclass, in the exact shape the call site passes. The synthesized ctor's own
+            // super() call must resolve too - when the superclass is also a jar class missing
+            // that ctor, it is queued as well, until the chain closes (R8 inlined a whole
+            // little hierarchy's empty ctors away: j extends t1, both without ()V).
+            val queue = java.util.ArrayDeque(pendingCtors.distinct())
+            val done = mutableSetOf<Pair<String, String>>()
+            while (queue.isNotEmpty()) {
+                val (className, ctorDescriptor) = queue.removeFirst()
+                if (!done.add(className to ctorDescriptor)) continue
                 val node = jarClasses[className] ?: continue
                 if (node.methods.any { it.name == "<init>" && it.desc == ctorDescriptor }) continue
                 synthesizeChainingConstructor(node, ctorDescriptor)
                 changedClasses += className
+                val superName = node.superName
+                if (superName != null && superName in jarClasses &&
+                    jarClasses[superName]!!.methods.none { it.name == "<init>" && it.desc == ctorDescriptor }
+                ) {
+                    queue.add(superName to ctorDescriptor)
+                }
             }
         } else {
             // Phase 1b: the heuristic families, as they ran before the dex ground truth existed.
@@ -165,12 +178,13 @@ object JarFixer {
                 writeClass(node, effectiveRenames)
             } else bytes
         }
-        // Only the classes the repairs rewrote go through the verifier-driven cast pass - a
-        // class the repairs never touched behaves exactly as the previous converter version
-        // left it, and re-linking every class of every extension is what once made a
-        // converter-version bump cost minutes of startup on a real install.
-        val castCandidates = changedClasses.toHashSet()
-        insertMissingCasts(jarClasses, jarBytes, effectiveRenames, castCandidates) { className -> changedClasses += className }
+        // Every class goes through the verifier-driven cast pass, repaired or not: the
+        // reference repairs and the fused-register cast repair are independent families, and a
+        // class that needed no reference repair can still carry a receiver the converter left
+        // typed as Object (a live AchyManga search proved it - the class loaded fine until the
+        // call, then failed verification). The pass runs off the startup path now (ApkHost's
+        // warmup), so its cost is a one-time, cached conversion, not a start.
+        insertMissingCasts(jarClasses, jarBytes, effectiveRenames) { className -> changedClasses += className }
 
         var changed = 0
         val temporary = File(jar.parentFile, jar.name + ".fixed")
@@ -228,8 +242,9 @@ object JarFixer {
                     is TypeInsnNode -> if (insn.opcode == Opcodes.NEW) {
                         val dexOwner = (dexRef as DexGroundTruth.TypeRef).owner
                         if (insn.desc != dexOwner && dexClassIsReal(dexOwner)) {
+                            val before = insn.desc
                             insn.desc = dexOwner
-                            rewritePairedCtor(insn, dexOwner, pendingCtors, jarClasses)
+                            rewritePairedCtor(insn, before, dexOwner, pendingCtors, jarClasses)
                             changed = true
                         }
                     }
@@ -268,21 +283,44 @@ object JarFixer {
                 }
             }
         }
+        // Methods the dex does not have at all - dex2jar synthesizes a default <init> for a class
+        // the dex left constructor-less, and that synthesized super() names whatever the dex's
+        // R8 left behind: often a constructor it inlined away (t1.<init>()V with t1 carrying
+        // only (B)V). No ground truth exists for a method the dex never had; the missing ctor
+        // is synthesized on its owner instead, which is exactly what R8 had inlined there.
+        for (method in node.methods) {
+            if (truth.containsKey("${node.name}/${method.name}${method.desc}")) continue
+            val insns = method.instructions ?: continue
+            for (insn in insns) {
+                if (insn !is MethodInsnNode || insn.opcode != Opcodes.INVOKESPECIAL || insn.name != "<init>") continue
+                if (feedingNew(insn) != null) continue // an allocation's own ctor, not a super call
+                if (!memberResolves(insn.owner, insn.name, insn.desc, jarClasses)) {
+                    pendingCtors += insn.owner to insn.desc
+                    changed = true
+                }
+            }
+        }
         return changed
     }
 
     /** The <init> call that consumes a rewritten allocation: it must name the class it
      *  initializes (the JVM's "wrong initialization method" check), which for an inlined
      *  constructor means the rewritten class - synthesized on it if the jar has no such <init>. */
-    private fun rewritePairedCtor(newInsn: TypeInsnNode, dexOwner: String, pendingCtors: MutableList<Pair<String, String>>, jarClasses: Map<String, ClassNode>) {
+    private fun rewritePairedCtor(newInsn: TypeInsnNode, wasOwner: String, dexOwner: String, pendingCtors: MutableList<Pair<String, String>>, jarClasses: Map<String, ClassNode>) {
+        // The allocation's ctor call can sit past ANOTHER allocation's own ctor (R8 orders
+        // `new A; new B; B.<init>; A.<init>`), so the pairing follows the ctor that still names
+        // the class this allocation used to be, not merely the next one in line.
         var scan: AbstractInsnNode? = newInsn.next
-        while (scan != null) {
+        var hops = 0
+        while (scan != null && hops++ < 80) {
             when {
-                scan.opcode == Opcodes.NEW -> return
                 scan is MethodInsnNode && scan.opcode == Opcodes.INVOKESPECIAL && scan.name == "<init>" -> {
-                    scan.owner = dexOwner
-                    if (!memberResolves(dexOwner, scan.name, scan.desc, jarClasses)) pendingCtors += dexOwner to scan.desc
-                    return
+                    if (scan.owner == dexOwner) return // already consistent with the rewrite
+                    if (scan.owner == wasOwner) {
+                        scan.owner = dexOwner
+                        if (!memberResolves(dexOwner, scan.name, scan.desc, jarClasses)) pendingCtors += dexOwner to scan.desc
+                        return
+                    }
                 }
             }
             scan = scan.next
@@ -306,6 +344,13 @@ object JarFixer {
      *  classes directly, anything beyond through reflection. A class that cannot even be loaded
      *  is assumed fine: the converter may reference host classes by names only the host knows. */
     private fun memberResolves(owner: String, name: String, desc: String, jarClasses: Map<String, ClassNode>): Boolean {
+        // A constructor never resolves through a superclass: `invokespecial t1.<init>()V`
+        // with t1 extending something that has ()V links fine at verify time and throws
+        // NoSuchMethodError at runtime - the JVM demands the ctor on the owner itself.
+        if (name == "<init>") {
+            val own = jarClasses[owner]
+            if (own != null) return own.methods.any { it.name == name && it.desc == desc }
+        }
         var current: String? = owner
         var depth = 0
         while (current != null && depth++ < 30) {
@@ -875,20 +920,23 @@ object JarFixer {
         jarClasses: Map<String, ClassNode>,
         jarBytes: MutableMap<String, ByteArray>,
         renames: Map<String, String>,
-        candidates: Set<String>,
         markChanged: (String) -> Unit,
     ) {
         val expectedType = Regex("is not assignable to '([^']+)'")
         val location = Regex("Location:\\s+([^.]+)\\.([^ (]+)\\([^)]*\\)[^@]*@(\\d+): (\\w+)")
         for (className in jarClasses.keys.toList()) {
-            if (className !in candidates) continue
             var attempts = 0
             var patchedAny = false
-            while (attempts++ < 24) {
+            // A method can carry dozens of fused-receiver sites (a real one needed 25): the cap
+            // is a runaway guard, not a budget - each round repairs exactly one site.
+            while (attempts++ < 200) {
                 val failure = try {
                     val loader = object : ClassLoader(javaClass.classLoader) {
                         override fun findClass(name: String): Class<*> {
-                            val bytes = jarBytes["$name.class"] ?: throw ClassNotFoundException(name)
+                            // findClass receives dotted names; the jar's entry names are slashed -
+                            // a packaged class looked up under its dotted name once meant this
+                            // pass silently skipped every class that had a package at all.
+                            val bytes = jarBytes["${name.replace('.', '/')}.class"] ?: throw ClassNotFoundException(name)
                             return defineClass(null, bytes, 0, bytes.size)
                         }
                     }
@@ -896,11 +944,22 @@ object JarFixer {
                     null // the class links: nothing to do
                 } catch (error: Throwable) { error.message }
                 if (failure == null) break
+                val node = jarClasses[className] ?: break
+                if (failure.contains("Call to wrong <init>")) {
+                    // This one carries no location: instead of one site, every allocation whose
+                    // consuming ctor names a different class is repaired - the allocation becomes
+                    // what its own constructor says it is.
+                    if (repairWrongInitAllocations(node)) {
+                        patchedAny = true
+                        jarBytes["$className.class"] = writeClass(node, renames)
+                        continue
+                    }
+                    break
+                }
                 val site = location.find(failure) ?: break
                 val expected = expectedType.find(failure)?.groupValues?.get(1) ?: break
                 val methodSig = site.groupValues[2]
                 val bci = site.groupValues[3].toIntOrNull() ?: break
-                val node = jarClasses[className] ?: break
                 val methodName = methodSig.substringBefore('(')
                 val method = node.methods.firstOrNull { it.name == methodName } ?: break
                 // Walk the class's own encoded bytecode to the reported offset: the exact
@@ -940,13 +999,17 @@ object JarFixer {
      *  leaves the class as converted. */
     private fun instructionAt(classBytes: ByteArray?, className: String, method: MethodNode, bci: Int): Int? {
         if (classBytes == null) return null
-        val methodStart = encodedMethodOffset(classBytes, className, method) ?: return null
+        val methodStart = encodedMethodOffset(classBytes, className, method) ?: run {
+            return null
+        }
         val code = ByteArray(classBytes.size - methodStart)
         System.arraycopy(classBytes, methodStart, code, 0, code.size)
         var index = 0
         var offset = 0
         while (offset < bci) {
-            val size = encodedSize(code, offset) ?: return null
+            val size = encodedSize(code, offset) ?: run {
+                return null
+            }
             offset += size
             index++
         }
@@ -990,7 +1053,10 @@ object JarFixer {
             repeat(u2()) { p += 2 } // interfaces
             repeat(u2()) { // fields
                 u2(); u2(); u2()
-                repeat(u2()) { u4(); p += u2().toInt() }
+                repeat(u2()) {
+                    val fieldAttributeLength = u4().toInt()
+                    p += fieldAttributeLength
+                }
             }
             repeat(u2()) { // methods
                 val access = u2(); val nameIndex = u2(); val descriptorIndex = u2()
@@ -1028,6 +1094,7 @@ object JarFixer {
         val opcode = code[offset].toInt() and 0xff
         return when (opcode) {
             0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+            0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
             0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
             0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35,
             0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e,
@@ -1082,6 +1149,42 @@ object JarFixer {
         }
         val producer = cursor ?: return null
         return if (producer.opcode == Opcodes.ALOAD) producer else null
+    }
+
+    /** Every allocation whose consuming <init> call names a different class: the dex mis-
+     *  resolved the allocation's type while the constructor kept the real one (a MangaDex
+     *  allocated its FilterList as the extension's own v3 class, with the FilterList ctor
+     *  right there). The allocation is rewritten to what its own constructor says it is. */
+    private fun repairWrongInitAllocations(node: ClassNode): Boolean {
+        var changed = false
+        for (method in node.methods) {
+            val insns = method.instructions ?: continue
+            val real = insns.toArray().filter { it.opcode != -1 }
+            for ((index, insn) in real.withIndex()) {
+                if (insn !is MethodInsnNode || insn.opcode != Opcodes.INVOKESPECIAL || insn.name != "<init>") continue
+                // The receiver of an <init> sits below its arguments: walk the arguments back
+                // and expect the allocation itself (a NEW, duplicated).
+                val argSlots = org.objectweb.asm.Type.getArgumentTypes(insn.desc).sumOf {
+                    if (it.sort == org.objectweb.asm.Type.LONG || it.sort == org.objectweb.asm.Type.DOUBLE) 2 else 1
+                }
+                var cursor = index - 1
+                var remaining = argSlots
+                while (remaining > 0 && cursor >= 0) {
+                    remaining -= pushedUnits(real[cursor]) ?: break
+                    cursor--
+                }
+                if (remaining > 0) continue
+                // The receiver push: [NEW X, DUP] for a constructing allocation.
+                val dup = real.getOrNull(cursor) ?: continue
+                val allocation = real.getOrNull(cursor - 1) as? TypeInsnNode ?: continue
+                if (dup.opcode != Opcodes.DUP || allocation.opcode != Opcodes.NEW) continue
+                if (allocation.desc != insn.owner) {
+                    allocation.desc = insn.owner
+                    changed = true
+                }
+            }
+        }
+        return changed
     }
 
     /** How many operand-stack slots [insn] pushes, when it is a plain value source: a load, a

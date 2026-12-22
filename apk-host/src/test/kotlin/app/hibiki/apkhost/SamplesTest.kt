@@ -87,6 +87,10 @@ class SamplesTest {
         report.appendLine("loaded $loaded of ${apks.size} in ${(System.currentTimeMillis() - started) / 1000}s")
         File("build").mkdirs()
         File("build/samples-report.txt").writeText(report.toString())
+        // A class the JVM's verifier rejects must fail this suite, not merely appear in the
+        // report: a whole verify family once rode through green this way and only surfaced as
+        // a live 'source fetches nothing' on a real install.
+        assertTrue(report.lines().none { it.startsWith("VERIFY") }, "the verifier rejected classes: " + report.lines().filter { it.startsWith("VERIFY") }.joinToString("; ").take(400))
         println(report.lines().filter { it.startsWith("FAIL") || it.startsWith("loaded") }.joinToString("\n"))
         assertTrue(loaded > 0)
         data.deleteRecursively()
