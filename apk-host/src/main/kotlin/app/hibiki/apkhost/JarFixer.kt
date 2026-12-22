@@ -5,7 +5,11 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.commons.ClassRemapper
 import org.objectweb.asm.commons.Remapper
+import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.LabelNode
+import org.objectweb.asm.tree.JumpInsnNode
+import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
@@ -28,6 +32,55 @@ import java.util.jar.JarOutputStream
  * the state class and its caller are different entries) are collected first, so that the state
  * class can be given the constructor its callers call, and only then is each class rewritten.
  */
+
+/** [org.objectweb.asm.tree.analysis.SimpleVerifier], plus the receiver check the JVM's own
+ *  verifier applies and ASM's does not: an instance call or field access on a value whose
+ *  dataflow type is not a subtype of the member's owner. That is exactly the "Bad type on
+ *  operand stack" the JVM reports - with the instruction, which is what the repair needs. */
+internal class StrictReceiverVerifier(
+    currentClass: org.objectweb.asm.Type,
+    superClass: org.objectweb.asm.Type,
+    interfaces: List<org.objectweb.asm.Type>,
+    isInterface: Boolean,
+) : org.objectweb.asm.tree.analysis.SimpleVerifier(currentClass, superClass, interfaces, isInterface) {
+
+    private fun checkReceiver(insn: AbstractInsnNode, receiver: org.objectweb.asm.tree.analysis.BasicValue, owner: String) {
+        val expected = newValue(org.objectweb.asm.Type.getObjectType(owner))
+        if (receiver != org.objectweb.asm.tree.analysis.BasicValue.UNINITIALIZED_VALUE &&
+            !isSubTypeOf(receiver, expected)
+        ) {
+            throw org.objectweb.asm.tree.analysis.AnalyzerException(
+                insn, "Bad type on operand stack: $receiver is not a $owner", receiver, expected)
+        }
+    }
+
+    override fun naryOperation(
+        insn: AbstractInsnNode,
+        values: MutableList<out org.objectweb.asm.tree.analysis.BasicValue>,
+    ): org.objectweb.asm.tree.analysis.BasicValue {
+        if (insn is MethodInsnNode && insn.opcode != Opcodes.INVOKESTATIC && values.isNotEmpty()) {
+            checkReceiver(insn, values[0], insn.owner)
+        }
+        return super.naryOperation(insn, values)
+    }
+
+    override fun unaryOperation(
+        insn: AbstractInsnNode,
+        value: org.objectweb.asm.tree.analysis.BasicValue,
+    ): org.objectweb.asm.tree.analysis.BasicValue {
+        if (insn is FieldInsnNode && insn.opcode == Opcodes.GETFIELD) checkReceiver(insn, value, insn.owner)
+        return super.unaryOperation(insn, value)
+    }
+
+    override fun binaryOperation(
+        insn: AbstractInsnNode,
+        value1: org.objectweb.asm.tree.analysis.BasicValue,
+        value2: org.objectweb.asm.tree.analysis.BasicValue,
+    ): org.objectweb.asm.tree.analysis.BasicValue {
+        if (insn is FieldInsnNode && insn.opcode == Opcodes.PUTFIELD) checkReceiver(insn, value1, insn.owner)
+        return super.binaryOperation(insn, value1, value2)
+    }
+}
 object JarFixer {
     /**
      * Types dex2jar invents in stack map frames. `java/util/Object` appears where a local holds
@@ -43,44 +96,85 @@ object JarFixer {
         "t3" to "java/lang/Object",
     )
 
-    private val remapper = object : Remapper() {
-        override fun map(internalName: String): String = renames[internalName] ?: internalName
-    }
-
     /** One site of the cross-class repair: within [owner]'s method, the `new` at [newIndex] and
      *  its constructor call should point at [stateClass], whose own <init> is missing from the
      *  converted jar (R8 inlined it away) and must be synthesized with [ctorDescriptor]. */
     private data class CoroutineSite(val owner: String, val method: String, val newIndex: Int, val stateClass: String, val ctorDescriptor: String)
 
-    /** Rewrites [jar] in place. Returns how many class files it changed. */
-    fun fix(jar: File): Int {
+    /** Rewrites [jar] in place, using [apk] (the dex it was converted from) as the ground truth
+     *  for what every reference should name. Returns how many class files it changed. Without
+     *  [apk] - a test's synthetic jar - only the heuristic repairs run. */
+    fun fix(jar: File, apk: File? = null): Int {
         val entries = mutableMapOf<String, ByteArray>()
         JarFile(jar).use { source ->
             for (entry in source.entries()) entries[entry.name] = source.getInputStream(entry).use { it.readBytes() }
         }
 
-        // Phase 1: what the cross-class repair needs, across every class in the jar.
-        val coroutineSites = mutableListOf<CoroutineSite>()
+        // Every class in the jar up front: the repairs need each other's members, and the invented
+        // name renames must not touch a class that exists here for real (keiyoushi extensions
+        // really do have classes named t1 - renaming those to Object is what broke them).
+        val jarClasses = LinkedHashMap<String, ClassNode>()
         for ((name, bytes) in entries) {
             if (!name.endsWith(".class")) continue
-            coroutineSites += findCoroutineSites(readClass(bytes))
+            val node = readClass(bytes)
+            jarClasses[node.name] = node
+        }
+        val effectiveRenames = renames.filterKeys { it !in jarClasses.keys }
+        val truth = apk?.let { DexGroundTruth.read(it, jar.parentFile) }
+
+        val pendingCtors = mutableListOf<Pair<String, String>>() // class -> the <init> descriptor its callers call
+
+        // Phase 1a: with the dex in hand, put back what the conversion broke, instruction by
+        // instruction (see repairWithTruth). This subsumes the heuristic families below.
+        var changedClasses = mutableSetOf<String>()
+        if (truth != null) {
+            for ((name, node) in jarClasses) {
+                if (repairWithTruth(node, truth, jarClasses, pendingCtors)) changedClasses += name
+            }
+            // Constructors the repairs point callers at but no class has: chain to the
+            // superclass, in the exact shape the call site passes.
+            for ((className, ctorDescriptor) in pendingCtos(pendingCtors)) {
+                val node = jarClasses[className] ?: continue
+                if (node.methods.any { it.name == "<init>" && it.desc == ctorDescriptor }) continue
+                synthesizeChainingConstructor(node, ctorDescriptor)
+                changedClasses += className
+            }
+        } else {
+            // Phase 1b: the heuristic families, as they ran before the dex ground truth existed.
+            val coroutineSites = mutableListOf<CoroutineSite>()
+            for (node in jarClasses.values) coroutineSites += findCoroutineSites(node)
+
+            // Phase 2: each class, repaired with the whole picture.
+            for ((name, node) in jarClasses) {
+                val fixed = repairClass(node, coroutineSites)
+                if (fixed) changedClasses += name
+            }
         }
 
-        // Phase 2: each class, repaired with the whole picture.
+        // Phase 3: what the JVM's own dataflow rules still reject after the reference repairs -
+        // a receiver that arrived through a register R8 shared between unrelated types, merged
+        // to Object, and is then used as a specific class. The dex had per-path types for that
+        // register, so on the paths that reach the call the value IS that class: a checkcast of
+        // the receiver is what the JVM form of the same code needs (and the cast cannot fail,
+        // for the same reason the dex call was valid). ASM's analyzer finds the sites; its own
+        // failure is exactly the JVM verifier's complaint.
+        val jarBytes = mutableMapOf<String, ByteArray>()
+        for ((name, bytes) in entries) {
+            val node = jarClasses[name.removeSuffix(".class")]
+            jarBytes[name] = if (node != null && node.name + ".class" == name && changedClasses.contains(node.name)) {
+                writeClass(node, effectiveRenames)
+            } else bytes
+        }
+        insertMissingCasts(jarClasses, jarBytes, effectiveRenames) { className -> changedClasses += className }
+
         var changed = 0
         val temporary = File(jar.parentFile, jar.name + ".fixed")
         JarOutputStream(temporary.outputStream().buffered()).use { out ->
-            for ((name, bytes) in entries) {
-                val fixed = if (name.endsWith(".class")) {
-                    val node = readClass(bytes)
-                    val classChanged = repairClass(node, coroutineSites)
-                    if (!classChanged) bytes else {
-                        changed++
-                        writeClass(node)
-                    }
-                } else bytes
+            for ((name, bytes) in jarBytes) {
+                val isClass = name.endsWith(".class")
+                if (isClass && changedClasses.contains(name.removeSuffix(".class"))) changed++
                 out.putNextEntry(JarEntry(name))
-                out.write(fixed)
+                out.write(bytes)
                 out.closeEntry()
             }
         }
@@ -92,14 +186,201 @@ object JarFixer {
         return changed
     }
 
+    /** Distinct (class, descriptor) pairs, preserving first-seen order. */
+    private fun pendingCtos(pending: List<Pair<String, String>>): List<Pair<String, String>> =
+        pending.distinctBy { it }
+
+    // --- the dex-ground-truth repair ----------------------------------------------------------------
+
+    /** Puts back, in every method of [node] that the dex has on record: the `new`'s real class
+     *  (dex2jar sometimes writes the class of the constructor CALL - or of a dataflow sibling -
+     *  over the allocation: `new ArrayList` came out as `new m1`), and the owner of any member
+     *  the converted code calls on a class that does not have it (`Object.h(Request)`, a
+     *  `z.<init>()V` that is really okio/Buffer's). Only broken members are touched: an owner
+     *  the converter changed on purpose (issue #70's super-constructor form) resolves and is
+     *  left alone. */
+    private fun repairWithTruth(
+        node: ClassNode,
+        truth: Map<String, List<DexGroundTruth.Ref>>,
+        jarClasses: Map<String, ClassNode>,
+        pendingCtors: MutableList<Pair<String, String>>,
+    ): Boolean {
+        var changed = false
+        val hostLoads = mutableMapOf<String, Boolean>()
+        fun dexClassIsReal(owner: String): Boolean =
+            owner in jarClasses || hostLoads.getOrPut(owner) {
+                try { Class.forName(owner.replace('/', '.'), false, javaClass.classLoader); true }
+                catch (error: Throwable) { false }
+            }
+        for (method in node.methods) {
+            val dexEvents = truth["${node.name}/${method.name}${method.desc}"] ?: continue
+            val insns = method.instructions ?: continue
+            val refInsns = insns.filter { DexGroundTruth.insnKey(it) != null }
+            val pairs = DexGroundTruth.align(dexEvents, refInsns)
+            for (i in pairs.indices) {
+                val (dexRef, insn) = pairs[i] ?: continue
+                when (insn) {
+                    is TypeInsnNode -> if (insn.opcode == Opcodes.NEW) {
+                        val dexOwner = (dexRef as DexGroundTruth.TypeRef).owner
+                        if (insn.desc != dexOwner && dexClassIsReal(dexOwner)) {
+                            insn.desc = dexOwner
+                            rewritePairedCtor(insn, dexOwner, pendingCtors, jarClasses)
+                            changed = true
+                        }
+                    }
+                    is MethodInsnNode -> {
+                        val dexOwner = (dexRef as DexGroundTruth.Call).owner
+                        if (insn.owner != dexOwner &&
+                            !memberResolves(insn.owner, insn.name, insn.desc, jarClasses)
+                        ) {
+                            // A constructor call names the class of the allocation it
+                            // initializes (the JVM's own rule), not the class the dex's
+                            // invoke-direct happened to reference - R8 points those at the
+                            // base class, which Dalvik accepts and the JVM rejects.
+                            if (insn.opcode == Opcodes.INVOKESPECIAL && insn.name == "<init>") {
+                                val initializer = feedingNew(insn)?.desc ?: dexOwner
+                                if (insn.owner != initializer) {
+                                    insn.owner = initializer
+                                    changed = true
+                                }
+                                if (!memberResolves(initializer, insn.name, insn.desc, jarClasses)) {
+                                    pendingCtors += initializer to insn.desc
+                                }
+                            } else {
+                                insn.owner = dexOwner
+                                changed = true
+                            }
+                        }
+                    }
+                    is FieldInsnNode -> {
+                        val dexOwner = (dexRef as DexGroundTruth.FieldRef).owner
+                        if (insn.owner != dexOwner && !fieldResolves(insn.owner, insn.name, insn.desc, jarClasses)) {
+                            insn.owner = dexOwner
+                            changed = true
+                        }
+                    }
+                    else -> {}
+                }
+            }
+        }
+        return changed
+    }
+
+    /** The <init> call that consumes a rewritten allocation: it must name the class it
+     *  initializes (the JVM's "wrong initialization method" check), which for an inlined
+     *  constructor means the rewritten class - synthesized on it if the jar has no such <init>. */
+    private fun rewritePairedCtor(newInsn: TypeInsnNode, dexOwner: String, pendingCtors: MutableList<Pair<String, String>>, jarClasses: Map<String, ClassNode>) {
+        var scan: AbstractInsnNode? = newInsn.next
+        while (scan != null) {
+            when {
+                scan.opcode == Opcodes.NEW -> return
+                scan is MethodInsnNode && scan.opcode == Opcodes.INVOKESPECIAL && scan.name == "<init>" -> {
+                    scan.owner = dexOwner
+                    if (!memberResolves(dexOwner, scan.name, scan.desc, jarClasses)) pendingCtors += dexOwner to scan.desc
+                    return
+                }
+            }
+            scan = scan.next
+        }
+    }
+
+    /** The allocation a constructor call initializes: the NEW the call's arguments were stacked
+     *  on, i.e. the nearest preceding NEW. Null when there is none in sight. */
+    private fun feedingNew(call: MethodInsnNode): TypeInsnNode? {
+        var scan: AbstractInsnNode? = call.previous
+        var hops = 0
+        while (scan != null && hops++ < 40) {
+            if (scan is TypeInsnNode && scan.opcode == Opcodes.NEW) return scan
+            scan = scan.previous
+        }
+        return null
+    }
+
+    /** Whether [owner] (as named in the converted jar) has the method [name][desc], by the same
+     *  rules the JVM resolves by: the class's own methods, then its superclasses - the jar's
+     *  classes directly, anything beyond through reflection. A class that cannot even be loaded
+     *  is assumed fine: the converter may reference host classes by names only the host knows. */
+    private fun memberResolves(owner: String, name: String, desc: String, jarClasses: Map<String, ClassNode>): Boolean {
+        var current: String? = owner
+        var depth = 0
+        while (current != null && depth++ < 30) {
+            val node = jarClasses[current]
+            if (node != null) {
+                if (node.methods.any { it.name == name && it.desc == desc }) return true
+                current = node.superName
+                continue
+            }
+            // Beyond the jar: reflect, walking the superclass chain of real classes.
+            return try {
+                var cls = Class.forName(current.replace('/', '.'), false, javaClass.classLoader)
+                var hops = 0
+                while (cls != null && hops++ < 30) {
+                    try { cls.getDeclaredMethod(name, *argumentClasses(desc)); return true }
+                    catch (_: NoSuchMethodException) { /* try the next ancestor */ }
+                    cls = cls.superclass
+                }
+                // Interfaces too: an invokeinterface target's method may sit on a parent.
+                false
+            } catch (error: Throwable) {
+                true // cannot load the class to tell - assume the converter was right
+            }
+        }
+        return false
+    }
+
+    private fun fieldResolves(owner: String, name: String, desc: String, jarClasses: Map<String, ClassNode>): Boolean {
+        var current: String? = owner
+        var depth = 0
+        while (current != null && depth++ < 30) {
+            val node = jarClasses[current]
+            if (node != null) {
+                if (node.fields.any { it.name == name && it.desc == desc }) return true
+                current = node.superName
+                continue
+            }
+            return try {
+                var cls = Class.forName(current.replace('/', '.'), false, javaClass.classLoader)
+                var hops = 0
+                while (cls != null && hops++ < 30) {
+                    try { cls.getDeclaredField(name); return true }
+                    catch (_: NoSuchFieldException) { }
+                    cls = cls.superclass
+                }
+                false
+            } catch (error: Throwable) {
+                true
+            }
+        }
+        return false
+    }
+
+    /** The [org.objectweb.asm.Type]s of a descriptor's arguments, as [Class]es for reflection. */
+    private fun argumentClasses(desc: String): Array<Class<*>> =
+        org.objectweb.asm.Type.getArgumentTypes(desc).map { type ->
+            when (type.sort) {
+                org.objectweb.asm.Type.BYTE -> java.lang.Byte.TYPE
+                org.objectweb.asm.Type.CHAR -> java.lang.Character.TYPE
+                org.objectweb.asm.Type.SHORT -> java.lang.Short.TYPE
+                org.objectweb.asm.Type.INT -> java.lang.Integer.TYPE
+                org.objectweb.asm.Type.FLOAT -> java.lang.Float.TYPE
+                org.objectweb.asm.Type.LONG -> java.lang.Long.TYPE
+                org.objectweb.asm.Type.DOUBLE -> java.lang.Double.TYPE
+                org.objectweb.asm.Type.BOOLEAN -> java.lang.Boolean.TYPE
+                else -> Class.forName(type.descriptor.removePrefix("L").removeSuffix(";").replace('/', '.'), false, javaClass.classLoader)
+            }
+        }.toTypedArray()
+
     private fun readClass(bytes: ByteArray): ClassNode =
         ClassNode().also { ClassReader(bytes).accept(it, 0) }
 
-    private fun writeClass(node: ClassNode): ByteArray {
+    private fun writeClass(node: ClassNode, renames: Map<String, String>): ByteArray {
         // Frames are recomputed from the actual bytecode: dex2jar's are untrustworthy in general
         // (it writes a generic method's type variables where the JVM expects a class), and a
         // recomputed frame can only describe what the code really does. When a frame needs a
         // common supertype of two classes that cannot be loaded mid-repair, Object stands in.
+        val remapper = object : Remapper() {
+            override fun map(internalName: String): String = renames[internalName] ?: internalName
+        }
         val writer = object : ClassWriter(ClassWriter.COMPUTE_FRAMES) {
             override fun getCommonSuperClass(type1: String, type2: String): String =
                 if (type1 == type2) type1 else "java/lang/Object"
@@ -264,6 +545,33 @@ object JarFixer {
             body.add(VarInsnNode(Opcodes.ILOAD, 2))
         }
         body.add(MethodInsnNode(Opcodes.INVOKESPECIAL, if (isEnum) "java/lang/Enum" else "java/lang/Object", "<init>", descriptor, false))
+        body.add(InsnNode(Opcodes.RETURN))
+        node.methods.add(init)
+    }
+
+    /** A constructor the dex-ground-truth repair points callers at but the class never got
+     *  (R8 inlined it into its superclass's): [descriptor]'s parameters loaded and passed
+     *  straight to the superclass's <init> of the same shape - what the dex's invoke-direct
+     *  sequence did. A continuation state class's super only takes the last parameter (the
+     *  Continuation), so that shape falls back to it. */
+    private fun synthesizeChainingConstructor(node: ClassNode, descriptor: String) {
+        val init = MethodNode(Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC, "<init>", descriptor, null, null)
+        val body = init.instructions
+        body.add(VarInsnNode(Opcodes.ALOAD, 0))
+        val superDescriptor = continuationSuperDescriptor(node.superName) ?: descriptor
+        val superArity = parameterTypes(superDescriptor).size
+        val allTypes = parameterTypes(descriptor)
+        val wanted = if (superDescriptor != descriptor && allTypes.size >= superArity) allTypes.takeLast(superArity) else allTypes
+        var slot = 1
+        val slots = mutableListOf<Int>()
+        for (type in allTypes) {
+            val width = if (type == 'J' || type == 'D') 2 else 1
+            slots += slot
+            slot += width
+        }
+        val takeSlots = if (superDescriptor != descriptor && slots.size >= superArity) slots.takeLast(superArity) else slots
+        for (i in wanted.indices) body.add(loadInsn(wanted[i], takeSlots[i]))
+        body.add(MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, "<init>", superDescriptor, false))
         body.add(InsnNode(Opcodes.RETURN))
         node.methods.add(init)
     }
@@ -541,6 +849,262 @@ object JarFixer {
                 scan++
             }
         }
+    }
+
+
+    // --- the fused-register cast ----------------------------------------------------------------
+
+    /** The last repair family: a receiver that arrived through a register R8 shared between
+     *  unrelated types - the merged frame says Object, the member access wants a specific class,
+     *  and no reference rewrite can help because the reference is right; the VALUE's static type
+     *  is what lost the per-path information the dex had. On the paths that reach the access the
+     *  value IS that class (the dex verifier guaranteed it), so a checkcast of the receiver is
+     *  the JVM form of the same code and cannot fail at runtime.
+     *
+     *  ASM's analyzer does not reproduce the JVM's merges faithfully (it reported this exact
+     *  class clean while the JVM rejected it), so the JVM itself is the oracle: link the class,
+     *  read the verifier's own complaint - its message carries the method, the bytecode offset
+     *  and the expected type - and patch that one site, then link again. Sites whose receiver
+     *  is not a plain local read are left as converted; the next link reports the next site. */
+    private fun insertMissingCasts(
+        jarClasses: Map<String, ClassNode>,
+        jarBytes: MutableMap<String, ByteArray>,
+        renames: Map<String, String>,
+        markChanged: (String) -> Unit,
+    ) {
+        val expectedType = Regex("is not assignable to '([^']+)'")
+        val location = Regex("Location:\\s+([^.]+)\\.([^ (]+)\\([^)]*\\)[^@]*@(\\d+): (\\w+)")
+        for (className in jarClasses.keys.toList()) {
+            var attempts = 0
+            var patchedAny = false
+            while (attempts++ < 24) {
+                val failure = try {
+                    val loader = object : ClassLoader(javaClass.classLoader) {
+                        override fun findClass(name: String): Class<*> {
+                            val bytes = jarBytes["$name.class"] ?: throw ClassNotFoundException(name)
+                            return defineClass(null, bytes, 0, bytes.size)
+                        }
+                    }
+                    Class.forName(className.replace('/', '.'), false, loader).declaredMethods
+                    null // the class links: nothing to do
+                } catch (error: Throwable) { error.message }
+                if (failure == null) break
+                val site = location.find(failure) ?: break
+                val expected = expectedType.find(failure)?.groupValues?.get(1) ?: break
+                val methodSig = site.groupValues[2]
+                val bci = site.groupValues[3].toIntOrNull() ?: break
+                val node = jarClasses[className] ?: break
+                val methodName = methodSig.substringBefore('(')
+                val method = node.methods.firstOrNull { it.name == methodName } ?: break
+                // Walk the class's own encoded bytecode to the reported offset: the exact
+                // instruction index, no shape guessing (a wrong cast on an unrelated same-owner
+                // call is worse than no repair - it once put a checkcast t1 on `this`).
+                val target = instructionAt(jarBytes["$className.class"], node.name, method, bci) ?: break
+                val insn = method.instructions.toArray().filter { it.opcode != -1 }.getOrNull(target) ?: break
+                if (insn.opcode == Opcodes.ATHROW) {
+                    // The one-operand shape: the dex held a Throwable-typed exception in a
+                    // register the converter also typed as a StringBuilder (R8 sharing); at the
+                    // throw the value IS an exception on every path that reaches it. The cast
+                    // goes directly before the throw, on the value itself.
+                    if (expected != "java/lang/Throwable") break
+                    method.instructions.insertBefore(insn, TypeInsnNode(Opcodes.CHECKCAST, expected))
+                    patchedAny = true
+                    jarBytes["$className.class"] = writeClass(node, renames)
+                    continue
+                }
+                val owner = when (insn) {
+                    is MethodInsnNode -> if (insn.opcode == Opcodes.INVOKESTATIC) null else insn.owner
+                    is FieldInsnNode -> if (insn.opcode == Opcodes.GETSTATIC || insn.opcode == Opcodes.PUTSTATIC) null else insn.owner
+                    else -> null
+                }
+                if (owner != expected) break
+                val producer = receiverProducer(method, insn) ?: break
+                method.instructions.insert(producer, TypeInsnNode(Opcodes.CHECKCAST, expected))
+                patchedAny = true
+                jarBytes["$className.class"] = writeClass(node, renames)
+            }
+            if (patchedAny) markChanged(className)
+        }
+    }
+
+    /** The index (among real instructions, labels and lines skipped) of the instruction at
+     *  bytecode offset [bci] in [method], read by decoding the class's encoded code - the same
+     *  bytes the JVM's complaint refers to. Null when anything does not line up; the caller then
+     *  leaves the class as converted. */
+    private fun instructionAt(classBytes: ByteArray?, className: String, method: MethodNode, bci: Int): Int? {
+        if (classBytes == null) return null
+        val methodStart = encodedMethodOffset(classBytes, className, method) ?: return null
+        val code = ByteArray(classBytes.size - methodStart)
+        System.arraycopy(classBytes, methodStart, code, 0, code.size)
+        var index = 0
+        var offset = 0
+        while (offset < bci) {
+            val size = encodedSize(code, offset) ?: return null
+            offset += size
+            index++
+        }
+        return if (offset == bci) index else null
+    }
+
+    /** Where a class file's method bodies start: not decoded per-method (a full attributes
+     *  parse); instead the whole class's constant pool is skipped and the method bodies follow in
+     *  order, so the byte offset of [method]'s code is found by walking its predecessors. */
+    private fun encodedMethodOffset(classBytes: ByteArray, className: String, method: MethodNode): Int? {
+        // The Code attributes of every method sit in sequence; their sizes are determined by the
+        // instructions themselves, so each method's code offset follows the previous one's. The
+        // first method's code offset is found by the class file's own structure parse.
+        return methodOffsets(classBytes)[method.name + method.desc]
+    }
+
+    /** className.methodName(desc) -> code-attribute bytecode offset, for a v52 class file. */
+    private fun methodOffsets(classBytes: ByteArray): Map<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        try {
+            var p = 8
+            fun u2(): Int { val v = ((classBytes[p].toInt() and 0xff) shl 8) or (classBytes[p + 1].toInt() and 0xff); p += 2; return v }
+            fun u4(): Long { val v = ((classBytes[p].toLong() and 0xff) shl 24) or ((classBytes[p + 1].toLong() and 0xff) shl 16) or ((classBytes[p + 2].toLong() and 0xff) shl 8) or (classBytes[p + 3].toLong() and 0xff); p += 4; return v }
+            val cpCount = u2()
+            val cp = arrayOfNulls<Int>(cpCount)
+            var i = 1
+            while (i < cpCount) {
+                cp[i] = p
+                when (classBytes[p].toInt() and 0xff) {
+                    1 -> p += 3 + readUnsignedShort(classBytes, p + 1)
+                    3, 4 -> p += 5
+                    5, 6 -> { p += 9; i++ } // 8-byte entries take two constant pool slots
+                    7, 8, 16, 19, 20 -> p += 3
+                    15 -> p += 4
+                    9, 10, 11, 12, 17, 18 -> p += 5
+                    else -> return emptyMap()
+                }
+                i++
+            }
+            p += 6 // access_flags, this_class, super_class
+            repeat(u2()) { p += 2 } // interfaces
+            repeat(u2()) { // fields
+                u2(); u2(); u2()
+                repeat(u2()) { u4(); p += u2().toInt() }
+            }
+            repeat(u2()) { // methods
+                val access = u2(); val nameIndex = u2(); val descriptorIndex = u2()
+                val name = utf8At(classBytes, cp, nameIndex)
+                val descriptor = utf8At(classBytes, cp, descriptorIndex)
+                repeat(u2()) {
+                    val attributeNameIndex = u2()
+                    val attributeLength = u4().toInt()
+                    val attributeName = utf8At(classBytes, cp, attributeNameIndex)
+                    if (attributeName == "Code" && access and 0x400 == 0) {
+                        // max_stack, max_locals, code_length: the bytecode starts 8 bytes in.
+                        out["$name$descriptor"] = p + 8
+                    }
+                    p += attributeLength
+                }
+            }
+        } catch (error: Throwable) {
+            return emptyMap()
+        }
+        return out
+    }
+
+    private fun readUnsignedShort(bytes: ByteArray, at: Int): Int =
+        ((bytes[at].toInt() and 0xff) shl 8) or (bytes[at + 1].toInt() and 0xff)
+
+    private fun utf8At(bytes: ByteArray, cp: Array<Int?>, index: Int): String {
+        val at = cp[index] ?: return ""
+        val length = readUnsignedShort(bytes, at + 1)
+        return String(bytes, at + 3, length, Charsets.UTF_8)
+    }
+
+    /** The size in bytes of the instruction at [offset] of encoded [code], per the JVM's own
+     *  instruction encoding. Null for anything this walker does not model. */
+    private fun encodedSize(code: ByteArray, offset: Int): Int? {
+        val opcode = code[offset].toInt() and 0xff
+        return when (opcode) {
+            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+            0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
+            0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35,
+            0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e,
+            0x4f, 0x50, 0x51, 0x52, 0x53,
+            0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77,
+            0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x80, 0x81, 0x82, 0x83,
+            0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 0x90, 0x91, 0x92, 0x93,
+            0x94, 0x95, 0x96, 0x97, 0x98,
+            0xbe, 0xbf, 0xc2, 0xc3, 0xac, 0xad, 0xae, 0xaf, 0xb0, 0xb1 -> 1
+            0x10, 0x12, 0x15, 0x16, 0x17, 0x18, 0x19, 0x36, 0x37, 0x38, 0x39, 0x3a, 0xbc, 0xc4 -> if (opcode == 0xc4) 4 else 2
+            0x11, 0x13, 0x14, 0x84, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9,
+            0xc0, 0xc6, 0xc7, 0xbb, 0xbd, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8 -> 3
+            0xc5, 0xc8, 0xc9 -> if (opcode == 0xc5) 4 else 5
+            0xb9, 0xba -> 5
+            0xaa -> { // tableswitch: padding to a 4-byte boundary, then default, lo, hi, offsets
+                val pad = (4 - ((offset + 1) % 4)) % 4
+                val at = offset + 1 + pad
+                val lo = readInt(code, at + 4)
+                val hi = readInt(code, at + 8)
+                1 + pad + 12 + 4 * (hi - lo + 1)
+            }
+            0xab -> { // lookupswitch: padding, default, count, pairs
+                val pad = (4 - ((offset + 1) % 4)) % 4
+                val at = offset + 1 + pad
+                val count = readInt(code, at + 4)
+                1 + pad + 8 + 8 * count
+            }
+            else -> null
+        }
+    }
+
+    private fun readInt(bytes: ByteArray, at: Int): Int =
+        ((bytes[at].toInt()) shl 24) or ((bytes[at + 1].toInt() and 0xff) shl 16) or
+            ((bytes[at + 2].toInt() and 0xff) shl 8) or (bytes[at + 3].toInt() and 0xff)
+
+    /** The instruction that pushes the receiver of [insn]: walk the argument window back value
+     *  by value; the producer must be a plain local read for a cast to be insertable after it. */
+    private fun receiverProducer(method: MethodNode, insn: AbstractInsnNode): AbstractInsnNode? {
+        val argSlots = when (insn) {
+            is MethodInsnNode -> org.objectweb.asm.Type.getArgumentTypes(insn.desc).sumOf {
+                if (it.sort == org.objectweb.asm.Type.LONG || it.sort == org.objectweb.asm.Type.DOUBLE) 2 else 1
+            }
+            is FieldInsnNode -> if (insn.opcode == Opcodes.PUTFIELD) 1 else 0
+            else -> return null
+        }
+        var cursor: AbstractInsnNode? = insn.previous
+        var remaining = argSlots
+        while (remaining > 0 && cursor != null) {
+            if (cursor.opcode == -1 || cursor is LabelNode || cursor is JumpInsnNode) return null
+            remaining -= pushedUnits(cursor) ?: return null
+            cursor = cursor.previous
+        }
+        val producer = cursor ?: return null
+        return if (producer.opcode == Opcodes.ALOAD) producer else null
+    }
+
+    /** How many operand-stack slots [insn] pushes, when it is a plain value source: a load, a
+     *  constant, a static field read, a call's result, or a pass-through cast. Anything else -
+     *  DUPs, arithmetic, allocations, branches - is not a simple argument and stops the repair. */
+    private fun pushedUnits(insn: AbstractInsnNode): Int? = when (insn.opcode) {
+        Opcodes.ALOAD, Opcodes.ILOAD, Opcodes.FLOAD -> 1
+        Opcodes.LLOAD, Opcodes.DLOAD -> 2
+        Opcodes.LDC -> {
+            val constant = (insn as LdcInsnNode).cst
+            if (constant is Long || constant is Double) 2 else 1
+        }
+        Opcodes.ACONST_NULL, Opcodes.ICONST_M1, Opcodes.ICONST_0, Opcodes.ICONST_1, Opcodes.ICONST_2,
+        Opcodes.ICONST_3, Opcodes.ICONST_4, Opcodes.ICONST_5, Opcodes.FCONST_0, Opcodes.FCONST_1,
+        Opcodes.FCONST_2, Opcodes.BIPUSH, Opcodes.SIPUSH -> 1
+        Opcodes.LCONST_0, Opcodes.LCONST_1, Opcodes.DCONST_0, Opcodes.DCONST_1 -> 2
+        Opcodes.GETSTATIC -> {
+            val desc = (insn as FieldInsnNode).desc
+            if (desc == "J" || desc == "D") 2 else 1
+        }
+        Opcodes.INVOKEVIRTUAL, Opcodes.INVOKESTATIC, Opcodes.INVOKEINTERFACE -> {
+            val desc = (insn as MethodInsnNode).desc
+            when (org.objectweb.asm.Type.getReturnType(desc).sort) {
+                org.objectweb.asm.Type.LONG, org.objectweb.asm.Type.DOUBLE -> 2
+                org.objectweb.asm.Type.VOID -> 0
+                else -> 1
+            }
+        }
+        Opcodes.CHECKCAST -> 1
+        else -> null
     }
 
     /** A class the host provides (JDK, Kotlin, OkHttp, the app's trees): an allocation of one

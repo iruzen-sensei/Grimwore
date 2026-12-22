@@ -50,8 +50,9 @@ dependencies {
     implementation("de.femtopedia.dex2jar:dex-tools:2.4.38")
     implementation("net.dongliu:apk-parser:2.6.10")
     implementation("com.android.tools.build:apksig:8.7.3")
-    implementation("org.ow2.asm:asm:9.9.1")
-    implementation("org.ow2.asm:asm-tree:9.9.1")
+    implementation("org.ow2.asm:asm:9.10.1")
+    implementation("org.ow2.asm:asm-tree:9.10.1")
+    implementation("org.ow2.asm:asm-analysis:9.10.1")
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
     implementation("com.squareup.okhttp3:okhttp-brotli:5.3.2")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.3.2")
@@ -81,7 +82,12 @@ tasks.test {
     System.getProperty("apk.live")?.let { systemProperty("apk.live", it) }
     System.getProperty("apk.fixtures")?.let { systemProperty("apk.fixtures", it) }
     testLogging { showStandardStreams = true }
-    systemProperty("apk.samples", rootDir.resolve("../.tmp/extension-abi/apk-yuzono").absolutePath)
+    // The samples dir the extension ABI check downloads; when it is absent (CI fetches only the
+    // two fixtures), the fixtures dir stands in, so the samples suite runs there too - it is the
+    // one that links every class of every extension, which once missed a whole verify family.
+    val samplesDir = rootDir.resolve("../.tmp/extension-abi/apk-yuzono").takeIf { it.isDirectory }
+        ?: rootDir.resolve("apk-fixtures").takeIf { it.isDirectory }
+    samplesDir?.let { systemProperty("apk.samples", it.absolutePath) }
     maxHeapSize = "1g"
 }
 

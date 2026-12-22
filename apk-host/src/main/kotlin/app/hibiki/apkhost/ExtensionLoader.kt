@@ -20,7 +20,7 @@ import java.net.URLClassLoader
  */
 object ExtensionLoader {
     /** Bumped when the conversion or the repairs change, so jars made by an older host are made again. */
-    const val CONVERTER_VERSION = 3
+    const val CONVERTER_VERSION = 4
 
     /** Class files for [apk], converted now unless an up-to-date copy is in [cacheDir]. */
     fun jarFor(extension: InstalledApkExtension, cacheDir: File): File {
@@ -31,7 +31,7 @@ object ExtensionLoader {
         cacheDir.listFiles { f -> f.name.startsWith("${extension.packageName}-") && f != jar }?.forEach(File::delete)
         val temporary = File(cacheDir, jar.name + ".part")
         convert(extension.file, temporary)
-        JarFixer.fix(temporary)
+        JarFixer.fix(temporary, extension.file)
         if (!temporary.renameTo(jar)) {
             jar.delete()
             check(temporary.renameTo(jar)) { "Could not store the converted extension" }

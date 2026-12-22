@@ -69,8 +69,12 @@ class SamplesTest {
                     adapter.info(app.hibiki.apk.ApkPreferences.describe(host.application, adapter))
                     runBlocking { adapter.filterCatalog() }
                 }
+                extension.mangaAdapters.forEach { adapter ->
+                    adapter.info(app.hibiki.apk.ApkPreferences.describe(host.application, adapter))
+                    runBlocking { adapter.filterCatalog() }
+                }
                 verifyAll(extension, report)
-                extension.adapters.size
+                extension.adapters.size + extension.mangaAdapters.size
             }
             outcome.onSuccess { loaded++; report.appendLine("OK    ${apk.name}: $it source(s)") }
             outcome.onFailure {
