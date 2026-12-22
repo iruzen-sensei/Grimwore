@@ -185,6 +185,32 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-22 (part 10): the second "nothing changed" round - three real bugs, not a stale install (4d3ff55)
+
+User reinstalled caea715 clean (old app deleted first) and STILL saw all three symptoms - so
+this time they were properties of the app itself, not the binary:
+1. MANGA NAV ENTRY: a4bc788 kept a Manga item in the sidebar/tab bar as a "mode switch"; to the
+   user that IS the manga page still being there (they were right - the nav still said Manga).
+   Removed everywhere: sidebar + MobileTabBar have no manga entry; home always renders the one
+   anime body (which already carries the manga continue-reading row); the kind is chosen by an
+   Anime|Manga pill INSIDE the catalog page (uiStore.browseKind drives it; sources-page picks and
+   manga detail routes unchanged). home.tsx's MangaHomeBody deleted (~140 lines).
+2. TRANSITIONS: usePageTransition returned early on prefers-reduced-motion - Windows turns
+   animation effects off on its own for some users/configs, so every build hard-cut for them
+   regardless of the 8cd2070 polish. Reduced motion now forces the FADE path (opacity only, no
+   translateX) for every transition instead of none.
+3. SOURCES ERRORS (best theory): AV first-scan of the unsigned trimmed java.exe takes >45s,
+   fired exactly when a first install click spawned the host, timed out with an EMPTY tail (so
+   caea715's enriched error looked the same as the old one). START_TIMEOUT 45s->120s + ApkHost-
+   Process.warmUp() at platform creation (spawn at boot; failure logged, next call retries).
+   CI now proves the pair a user runs: testOnBundledRuntime existed but NO workflow ever invoked
+   it (stale apk.samples path fixed to mirror the test task); plus a real-spawn step that boots
+   MainKt on the trimmed runtime and greps READY on windows-latest.
+Dev-tool note: DOM-dump verification of the UI worked well (Electron + Xvfb + executeJavaScript
+dumping sidebar/buttons/innerText as JSON; capturePage PNGs died with the GPU process - this
+sandbox has no GPU). The temporary hook lives in main/index.ts ONLY while running - reverted
+before commit (never ship it: it is gated on HIBIKI_SNAPSHOT_DIR but is throwaway).
+
 ## Session 2026-12-22 (part 9): "nothing changed" - the exe was proven right, builds now identify themselves (caea715)
 
 User report: installed the final build, "nothing changed at all" (harsh transitions, manga
