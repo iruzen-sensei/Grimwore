@@ -54,6 +54,12 @@ object ApkImageProxy {
         } catch (error: Exception) {
             app.hibiki.ImageStats.failure()
             failure(502, "Bad Gateway")
+        } catch (error: Throwable) {
+            // This runs on a WebView request thread, where an uncaught throw (an OutOfMemoryError
+            // on a huge page among them) takes the whole app down with it. A failed picture is
+            // the recoverable outcome here; the process dying is not.
+            app.hibiki.ImageStats.failure()
+            failure(502, "Bad Gateway")
         }
     }
 

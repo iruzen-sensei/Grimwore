@@ -119,19 +119,22 @@ export function usePageTransition(pathname: string): void {
     const index = historyIndex();
     previous.current = { pathname, index };
     const tabBox = tabPageBox(pathname);
-    const firstVisit = tabBox !== null && !shownPages.has(tabBox);
     if (tabBox) shownPages.add(tabBox);
-    if (!from || from.pathname === pathname || firstVisit) return;
+    // Only the app's very first paint stays still. A tab's first VISIT of a session used to skip
+    // the transition too (its data load outlasts the animation), which read as "there is no
+    // transition" - most of what anyone clicks early in a session is a first visit, so nothing
+    // ever seemed to move. The double-rAF below starts the animation off the page's first drawn
+    // frame, which is the part that actually matters; a skeleton still painting under it is what
+    // every major app animates over.
+    if (!from || from.pathname === pathname) return;
     if (pathname.startsWith("/watch/") || from.pathname.startsWith("/watch/")) return;
     if (LIBRARY_VIEWS.has(pathname) && LIBRARY_VIEWS.has(from.pathname)) return;
-    // Reduced motion means no MOVEMENT, not no transitions - skipping them entirely read as the
-    // page hard-cutting, which is exactly what the setting was not asking for. So under it every
-    // transition becomes the in-place fade below, including the ones that would slide.
+    // Honored, but as no MOVEMENT rather than as no transitions (see the branch below).
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const box = tabBox ?? document.querySelector<HTMLElement>('[data-scroll-restoration-id="app-main"]');
     if (!box) return;
 
-    const fade = reduced || (TOP_LEVEL.has(pathname) && TOP_LEVEL.has(from.pathname));
+    const tabSwitch = TOP_LEVEL.has(pathname) && TOP_LEVEL.has(from.pathname);
     // A quick reversal catches the previous transition still under way. The computed style is
     // read before the cancel, while the running animation's effect still applies, so the new
     // transition starts from the page's live on-screen value - restarting it from the canned
@@ -143,15 +146,23 @@ export function usePageTransition(pathname: string): void {
       start = { opacity: Math.min(parseFloat(style.opacity), 1), transform: `translateX(${computedTranslateX(style.transform)}px)` };
       anim.cancel();
       running.current = null;
+    } else if (reduced) {
+      // Reduced motion means no MOVEMENT, not no transitions - skipping them entirely read as the
+      // page hard-cutting. Under it every transition becomes this in-place fade, slides included.
+      start = { opacity: 0.4 };
+    } else if (tabSwitch) {
+      // A fade-through, the Material pattern: the incoming page fades in rising slightly into
+      // place. A tab is a place of its own - it does not arrive from the left or right - but a
+      // plain 160ms 40%-opacity fade read as no transition at all, which is what the feedback
+      // actually said.
+      start = { opacity: 0, transform: "translateY(10px)" };
     } else {
-      // A tab fades in place - a place of its own, not something arriving from anywhere.
-      start = fade
-        ? { opacity: 0.4 }
-        : { opacity: 0.5, transform: `translateX(${index < from.index ? -32 : 32}px)` };
+      // A detail page arrives from the direction the navigation went: back moves it in from the
+      // left, forward from the right.
+      start = { opacity: 0.5, transform: `translateX(${index < from.index ? -32 : 32}px)` };
     }
-    const options: KeyframeAnimationOptions = fade
-      ? { duration: 160, easing: "ease-out" }
-      : { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+    const options: KeyframeAnimationOptions =
+      reduced ? { duration: 160, easing: "ease-out" } : { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
 
     // A page shown for the first time can take longer to lay out and draw than the whole animation,
     // which then ran out before anything was on screen - no transition at all. So the page is first
