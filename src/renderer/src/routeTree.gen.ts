@@ -14,8 +14,6 @@ import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LibraryRouteImport } from './routes/library'
-import { Route as MangaCatalogRouteImport } from './routes/manga-catalog'
-import { Route as MangaHomeRouteImport } from './routes/manga-home'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -48,16 +46,6 @@ const HistoryRoute = HistoryRouteImport.update({
 const LibraryRoute = LibraryRouteImport.update({
   id: '/library',
   path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MangaCatalogRoute = MangaCatalogRouteImport.update({
-  id: '/manga-catalog',
-  path: '/manga-catalog',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MangaHomeRoute = MangaHomeRouteImport.update({
-  id: '/manga-home',
-  path: '/manga-home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -109,8 +97,6 @@ export interface FileRoutesByFullPath {
   '/downloads': typeof DownloadsRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
-  '/manga-catalog': typeof MangaCatalogRoute
-  '/manga-home': typeof MangaHomeRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -126,8 +112,6 @@ export interface FileRoutesByTo {
   '/downloads': typeof DownloadsRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
-  '/manga-catalog': typeof MangaCatalogRoute
-  '/manga-home': typeof MangaHomeRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -144,8 +128,6 @@ export interface FileRoutesById {
   '/downloads': typeof DownloadsRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
-  '/manga-catalog': typeof MangaCatalogRoute
-  '/manga-home': typeof MangaHomeRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -163,8 +145,6 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/history'
     | '/library'
-    | '/manga-catalog'
-    | '/manga-home'
     | '/profile'
     | '/search'
     | '/settings'
@@ -180,8 +160,6 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/history'
     | '/library'
-    | '/manga-catalog'
-    | '/manga-home'
     | '/profile'
     | '/search'
     | '/settings'
@@ -197,8 +175,6 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/history'
     | '/library'
-    | '/manga-catalog'
-    | '/manga-home'
     | '/profile'
     | '/search'
     | '/settings'
@@ -215,8 +191,6 @@ export interface RootRouteChildren {
   DownloadsRoute: typeof DownloadsRoute
   HistoryRoute: typeof HistoryRoute
   LibraryRoute: typeof LibraryRoute
-  MangaCatalogRoute: typeof MangaCatalogRoute
-  MangaHomeRoute: typeof MangaHomeRoute
   ProfileRoute: typeof ProfileRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
@@ -262,20 +236,6 @@ declare module '@tanstack/react-router' {
       path: '/library'
       fullPath: '/library'
       preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manga-catalog': {
-      id: '/manga-catalog'
-      path: '/manga-catalog'
-      fullPath: '/manga-catalog'
-      preLoaderRoute: typeof MangaCatalogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manga-home': {
-      id: '/manga-home'
-      path: '/manga-home'
-      fullPath: '/manga-home'
-      preLoaderRoute: typeof MangaHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -343,8 +303,6 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadsRoute: DownloadsRoute,
   HistoryRoute: HistoryRoute,
   LibraryRoute: LibraryRoute,
-  MangaCatalogRoute: MangaCatalogRoute,
-  MangaHomeRoute: MangaHomeRoute,
   ProfileRoute: ProfileRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,

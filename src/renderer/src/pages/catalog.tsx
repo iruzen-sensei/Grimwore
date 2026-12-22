@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { PullToRefresh, refetchFromFirstPage } from "@/components/PullToRefresh";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
-import { Radio } from "lucide-react";
+import { Radio, BookOpen } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
 import { AnimeCard, PosterGrid, PosterGridSkeleton } from "@/components/AnimeCard";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -20,6 +20,7 @@ import { DownloadsButton } from "@/components/DownloadsIndicator";
 import type { AnimeTitle } from "@shared/types";
 import { useFilterCatalog } from "@/lib/persistedQuery";
 import { pickSourceOfKind } from "@/lib/sourceKind";
+import { MangaSourcePicker } from "@/components/MangaSourcePicker";
 
 // What "browse" can be sorted by is the source's business: it declares its own orders in
 // getSettings().sortOptions and gets the chosen id back as `sort` - the menu is exactly that list.
@@ -34,7 +35,16 @@ const PAGE_SIZE = 18;
 // A plain `Route.useSearch()` throws once this stays mounted while some other route is active (it
 // requires an active match for this exact route) - reading straight off the location instead keeps
 // working no matter which route is actually current.
+/**
+ * The one catalog page, for both kinds of source - the same shape as the home page's dispatcher:
+ * whichever kind the app is browsing decides which body renders, and each body keeps its own hooks.
+ */
 export function CatalogBrowsePage() {
+  const browseKind = useUiStore((s) => s.browseKind);
+  return browseKind === "manga" ? <MangaCatalogBody /> : <AnimeCatalogBody />;
+}
+
+function AnimeCatalogBody() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const search = useRouterState({ select: (s) => s.location.search as Record<string, unknown> });
@@ -257,3 +267,82 @@ function VirtualGrid({ items }: { items: AnimeTitle[] }) {
 }
 function EmptyState({ text }: { text: string }) { return <div className="py-16 text-center text-sm text-muted">{text}</div>; }
 function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }
+
+// --- the manga catalog body (what the separate manga catalog page was) ----------------------
+
+function MangaCatalogBody() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const sources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
+  const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
+  const source = pickSourceOfKind(sources.data, "manga", activeMangaSourceId);
+  const settings = useFilterCatalog(source?.id);
+  const sortOptions = settings.data?.sortOptions ?? [];
+  const sort = useMemo(() => sortOptions.find((o) => o.id === "latest")?.id ?? sortOptions.find((o) => o.id === "popular")?.id ?? sortOptions[0]?.id, [sortOptions]);
+
+  const list = useInfiniteQuery({
+    queryKey: ["mangaCatalog", source?.id, sort ?? ""],
+    enabled: !!source,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => hibiki.sources.search(source!.id, { offset: pageParam as number, limit: PAGE_SIZE, sort }),
+    getNextPageParam: (lastPage, allPages) => (lastPage.length < PAGE_SIZE ? undefined : allPages.reduce((offset, page) => offset + page.length, 0)),
+    staleTime: 10 * 60_000,
+  });
+  const items = useMemo(() => list.data?.pages.flatMap((page) => page) ?? [], [list.data]);
+  const catalogAutoLoad = useUiStore((s) => s.catalogAutoLoad);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  // Same auto-load arrangement as the anime catalog: the sentinel starts the fetch before the
+  // bottom is reached, and the manual button is there for whoever turned the setting off.
+  useEffect(() => {
+    if (!catalogAutoLoad) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting && list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); },
+      { rootMargin: "300px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [catalogAutoLoad, list.hasNextPage, list.isFetchingNextPage, list.fetchNextPage]);
+
+  return <div className="relative min-h-full bg-app-bg pb-12">
+    {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork kind="manga" /></div>}
+    <div className="px-8 pt-10 mobile:px-4 mobile:pt-[calc(3rem+var(--safe-top))]">
+      <MangaSourcePicker compact />
+      <div className="mb-6 flex items-end justify-between gap-3 mobile:mb-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[22px]">{t("manga.catalogTitle")}</h1>
+          <p className="mt-1 text-sm text-muted mobile:truncate">{source ? t("manga.catalogOf", { source: source.name }) : t("manga.catalogNone")}</p>
+        </div>
+        {source && <Link to="/" className="shrink-0 text-sm font-semibold text-muted transition-colors hover:text-accent-text">{t("manga.backHome")} →</Link>}
+      </div>
+      {sources.isLoading && <PosterGridSkeleton count={15} />}
+      {sources.isSuccess && !source && (
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="max-w-sm text-center">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><BookOpen className="h-6 w-6 text-muted" strokeWidth={1.75} /></div>
+            <h2 className="text-lg font-bold text-text">{t("manga.emptyTitle")}</h2>
+            <p className="mt-3 text-sm leading-6 text-muted">{t("manga.emptyText")}</p>
+            <Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg">{t("manga.openSources")}</Link>
+          </div>
+        </div>
+      )}
+      {source && <>
+        <PullToRefresh onRefresh={() => refetchFromFirstPage(queryClient, ["mangaCatalog", source.id, sort ?? ""])} />
+        {list.isError && <ErrorBanner message={(list.error as Error).message} onRetry={() => void list.refetch()} className="mb-6" />}
+        {list.isPending ? <PosterGridSkeleton count={15} /> : <PosterGrid>{items.map((item) => <AnimeCard key={`${item.sourceId}:${item.id}`} anime={item} />)}</PosterGrid>}
+        {list.hasNextPage && (
+          <div ref={loadMoreRef} className="mt-8 flex justify-center">
+            {catalogAutoLoad ? (
+              list.isFetchingNextPage && <div className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-accent" />
+            ) : (
+              <button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage} className="rounded-xl bg-text/[.08] px-5 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60">
+                {t("manga.loadMore")}
+              </button>
+            )}
+          </div>
+        )}
+      </>}
+    </div>
+  </div>;
+}

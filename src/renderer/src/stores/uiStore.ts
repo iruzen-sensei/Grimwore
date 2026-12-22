@@ -70,6 +70,12 @@ interface UiState {
   // a source's sort ids aren't a fixed vocabulary the host can rely on, so this is the way to pick
   // something more specific than that per source.
   homeSortBySource: Record<string, string>;
+  // What the home and catalog pages serve: the kind of the source they last settled on. The two
+  // pages are shared by both kinds now (the separate manga pages are gone); selecting a source on
+  // the sources page (or tapping the nav's Manga tab) flips this, and each page renders its own
+  // manga or anime body after it.
+  browseKind: "anime" | "manga";
+  setBrowseKind: (kind: "anime" | "manga") => void;
   setTheme: (theme: "light" | "dark") => void;
   setActiveSourceId: (id: string | null) => void;
   setActiveMangaSourceId: (id: string | null) => void;
@@ -115,6 +121,8 @@ export const useUiStore = create<UiState>()(
       zoomFactor: 1,
       autoUpdate: false,
       homeSortBySource: {},
+      browseKind: "anime",
+      setBrowseKind: (browseKind) => set({ browseKind }),
       setTheme: (theme) => set({ theme }),
       setActiveSourceId: (activeSourceId) =>
         set((state) => {

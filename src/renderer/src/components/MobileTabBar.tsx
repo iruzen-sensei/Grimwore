@@ -5,6 +5,7 @@ import { Bookmark, BookOpen, Home, LayoutGrid, Radio, User } from "lucide-react"
 import { useSourceUpdateCount } from "@/lib/sourceUpdates";
 import { cn } from "@/lib/cn";
 import { AvatarNavIcon } from "@/components/AvatarNavIcon";
+import { useUiStore } from "@/stores/uiStore";
 
 // The phone's whole navigation: six places, each owning the screens reached from it. History and
 // downloads live under the library, settings under the profile - the desktop sidebar's other
@@ -14,9 +15,11 @@ import { AvatarNavIcon } from "@/components/AvatarNavIcon";
 // The manga tab owns the section's screens outright: its home and catalog, and a manga title's
 // page and reader (the /manga/... detail routes) - the tab stays lit under all four.
 const tabs = [
-  { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"] },
+  { to: "/", labelKey: "nav.home", icon: Home, owns: ["/"], kind: "anime" as const },
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid, owns: ["/catalog"] },
-  { to: "/manga-home", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga-home", "/manga-catalog", "/manga/$sourceId/$mangaId", "/read/$sourceId/$mangaId/$chapterId"] },
+  // The manga tab is a browse-mode switch, not its own screens anymore: it lands on the shared
+  // home page with the manga body, and stays lit under a manga title's page and the reader.
+  { to: "/", labelKey: "nav.manga", icon: BookOpen, owns: ["/manga/$sourceId/$mangaId", "/read/$sourceId/$mangaId/$chapterId"], kind: "manga" as const },
   { to: "/sources", labelKey: "nav.sources", icon: Radio, owns: ["/sources"] },
   { to: "/library", labelKey: "library.title", icon: Bookmark, owns: ["/library", "/history", "/downloads"] },
   { to: "/profile", labelKey: "nav.profile", icon: User, owns: ["/profile", "/settings"] },
@@ -78,6 +81,10 @@ export function MobileTabBar() {
   const owner = tabFor(pathname);
   if (owner) lastTab.current = owner;
   const active = owner ?? lastTab.current;
+  // Two tabs share "/" (Home, Manga): each is lit only while its own kind is being browsed -
+  // and a manga title's page or the reader is manga territory whichever kind the store says.
+  const browseKind = useUiStore((s) => s.browseKind);
+  const kindHere = pathname.startsWith("/manga/") || pathname.startsWith("/read/") ? "manga" : browseKind;
 
   return (
     <nav
@@ -85,13 +92,18 @@ export function MobileTabBar() {
       style={{ bottom: "calc(0.625rem + var(--safe-bottom))" }}
     >
       {tabs.map((tab) => {
-        const isActive = tab.to === active;
+        const isActive = tab.to === active && (!("kind" in tab && tab.kind) || tab.kind === kindHere);
         return (
           <button
-            key={tab.to}
+            key={tab.labelKey}
             type="button"
             aria-current={isActive ? "page" : undefined}
             onClick={() => {
+              if ("kind" in tab && tab.kind) {
+                // A mode tab (Home, Manga): the kind flips before the navigation, so the shared
+                // home page renders the right body even when already on it.
+                useUiStore.getState().setBrowseKind(tab.kind);
+              }
               if (pathname === tab.to) {
                 // Already there: back to the top, the way a tab bar does it.
                 document.querySelector<HTMLElement>(`[data-page-scroll="${tab.to}"]`)?.scrollTo({ top: 0, behavior: "smooth" });

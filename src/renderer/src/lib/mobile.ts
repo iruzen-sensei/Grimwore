@@ -77,7 +77,7 @@ export function installBackButton(goBack: () => void, goUp: () => boolean): () =
 
 // Tabs, and the screens that are part of one (the library's views; settings and sources under the
 // profile; the manga section's two screens): moving between them fades in place rather than sliding.
-const TOP_LEVEL = new Set(["/", "/catalog", "/search", "/library", "/history", "/downloads", "/profile", "/settings", "/sources", "/manga-home", "/manga-catalog"]);
+const TOP_LEVEL = new Set(["/", "/catalog", "/search", "/library", "/history", "/downloads", "/profile", "/settings", "/sources"]);
 // The library's three views share one switch at their top: picking one only slides that switch's
 // highlight (see LibrarySegments) - the page itself doesn't move.
 const LIBRARY_VIEWS = new Set(["/library", "/history", "/downloads"]);

@@ -27,8 +27,9 @@ export function GenreChip({ genre, sourceId, className }: { genre: string; sourc
       onClick={() => {
         if (isManga) {
           setActiveMangaSourceId(sourceId);
+          useUiStore.getState().setBrowseKind("manga");
           requestCatalog({ sourceId, filters: { [target.filterId]: target.value } });
-          void navigate({ to: "/manga-catalog" });
+          void navigate({ to: "/catalog" });
           return;
         }
         setActiveSourceId(sourceId);
