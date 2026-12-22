@@ -67,8 +67,10 @@ jobs:
           # flag would silently point at an empty one ("skip: no fixture" for a whole suite).
           mkdir -p "$PWD/apk-fixtures"
           fetch() { # fetch <name> <url> - retries, then verifies it is a real APK
-            for i in 1 2 3; do
-              curl -fsSL --retry 3 --retry-delay 5 -o "$PWD/apk-fixtures/$1" "$2" && break || sleep 5
+            # Connection-level failures (reset, refused) are not HTTP errors - --retry alone
+            # misses them, which is how this once failed on a healthy runner.
+            for i in 1 2 3 4 5; do
+              curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o "$PWD/apk-fixtures/$1" "$2" && break || sleep 10
             done
             if ! head -c4 "$PWD/apk-fixtures/$1" | od -An -tx1 | grep -q "50 4b 03 04"; then
               echo "::error::fixture $1 is not a ZIP/APK (curl or upstream failed)"; ls -la "$PWD/apk-fixtures"; exit 1

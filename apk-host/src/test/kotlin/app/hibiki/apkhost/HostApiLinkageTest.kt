@@ -19,10 +19,11 @@ class HostApiLinkageTest {
         "okhttp3.dnsoverhttps.DnsOverHttps" to "okhttp-dnsoverhttps",
         "okhttp3.zstd.Zstd" to "okhttp-zstd (the template's CompressionInterceptor)",
         "org.brotli.dec.BrotliInputStream" to "org.brotli:dec (okhttp-brotli's decoder)",
-        "uy.kohesive.injekt.Injekt" to "injekt-core (the null2264 fork keeps the kohesive package)",
+        "uy.kohesive.injekt.InjektKt" to "injekt-core - the fork's Injekt is a top-level property (getInjekt()/setInjekt() on InjektKt), NOT a class; extension bytecode calls those accessors",
+        "uy.kohesive.injekt.api.InjektScope" to "injekt-api - what the Injekt property holds and calls through",
         "rx.Observable" to "rxjava 1.x",
         "kotlinx.serialization.json.Json" to "kotlinx-serialization-json",
-        "org.nanohttpd.NanoHTTPD" to "nanohttpd (extensions-lib HttpServer)",
+        "fi.iki.elonen.NanoHTTPD" to "nanohttpd (org.nanohttpd is the group id; the package is the original fi.iki.elonen)",
         "org.jsoup.Jsoup" to "jsoup",
     )
 

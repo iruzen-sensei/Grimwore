@@ -29,10 +29,14 @@ public class HostApiLinkageTest {
         // The Brotli decoder itself, as a transitive of okhttp-brotli.
         HOST_CLASSES.put("org.brotli.dec.BrotliInputStream", "org.brotli:dec");
         // The rest of what an extension's source class resolves when the loader runs it.
-        HOST_CLASSES.put("uy.kohesive.injekt.Injekt", "injekt-core (the null2264 fork keeps the kohesive package)");
+        // injekt: the fork's Injekt is a top-level PROPERTY (getInjekt()/setInjekt() on InjektKt),
+        // not a class - extension bytecode calls those accessors and then InjektScope's methods.
+        HOST_CLASSES.put("uy.kohesive.injekt.InjektKt", "injekt-core, the Injekt property accessors");
+        HOST_CLASSES.put("uy.kohesive.injekt.api.InjektScope", "injekt-api, what the Injekt property holds");
         HOST_CLASSES.put("rx.Observable", "rxjava 1.x");
         HOST_CLASSES.put("kotlinx.serialization.json.Json", "kotlinx-serialization-json");
-        HOST_CLASSES.put("org.nanohttpd.NanoHTTPD", "nanohttpd (extensions-lib HttpServer)");
+        // org.nanohttpd is the Maven group; the package is the original fi.iki.elonen.
+        HOST_CLASSES.put("fi.iki.elonen.NanoHTTPD", "nanohttpd (extensions-lib HttpServer)");
         HOST_CLASSES.put("org.jsoup.Jsoup", "jsoup");
     }
 
