@@ -185,6 +185,49 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-23 (part 13): manga stops being a mode, and the not-opening report (9e3779b)
+
+User: "the app on my pc isnt even opening now and about the manga page it isnt even needed cause
+the home page and the catalog will be used for manga and anime both."
+
+NOT OPENING: `git diff --stat 8410d3f fcf2251` = Kotlin host + test + workflow + fixture APK only -
+the exe's Electron/TS side is byte-identical to the build that ran on their PC. Boot path audited:
+createWindow() runs unconditionally inside whenReady; the host's boot start is fire-and-forget with
+failures only logged (src/platform/electron/apkHost.ts); second-instance restores/focuses a window.
+The REAL app was booted here to be sure (Xvfb :99 + `npx vite` spawns the plugin's electron; verify
+with `ps aux | grep electron`, drive it via `--remote-debugging-port=9333` + `agent-browser --cdp
+9333`): window opens, sidebar renders, catalog renders. Most probable user-side causes remain
+environmental: AV/SmartScreen on the fresh unsigned exe (new hash each build), a stale hibiki.exe /
+java.exe process holding the single-instance lock with no window, or a corrupted 158MB download.
+Recovery steps given to the user (kill leftovers in Task Manager, re-run the installer; logs live in
+%APPDATA%/hibiki/logs). No code fix was possible from here - nothing in the shipped TS differs.
+
+THE MANGA PAGE: what they saw was the CATALOG's Anime|Manga toggle (uiStore.browseKind) switching to
+MangaCatalogBody - a whole second page-shaped body with its own picker, heading, and query, plus
+sources.tsx's selectSource flipping the kind on every manga source selection. Removed the mode
+entirely (9e3779b): one CatalogBody; pickBrowsingSource() in lib/sourceKind.ts (anime slot, then
+manga slot, then first anime, then any - unit-tested as the rule); sources.tsx selectSource writes
+ONE browse source of either kind (manga slot kept in step for the search page); GenreChip and the
+catalog intent effect switch the catalog to the intent's source; browseKind deleted from uiStore
+(a stale persisted value is simply ignored - zustand keeps unknown merged keys, nothing reads it);
+MangaSourcePicker.tsx deleted. Home was already mixed (its manga continue-reading row).
+
+preview-mock.js (public/, referenced unconditionally by index.html) shipped in every apk and exe
+against its own "TEMP: delete before committing" note. Harmless in-app ONLY because contextBridge
+globals are read-only (the plain-script assignment silently fails) - but it replaces the whole API
+anywhere else, which is why browser-preview attempts kept dying ("destroy is not a function": its
+Proxy answers every property with a promise, and any effect that returns hibiki.X() hands React a
+non-function cleanup). Deleted the file and the script tag; the apk's index.html verified clean.
+
+Visual verification path that finally worked: `npx vite build --outDir X`, serve with
+scripts/spa-preview-server.py (SPA fallback to index.html), inject an EXTERNAL mock script
+(CSP: no inline script - the built meta CSP is why theme-init/splash-init are files) that
+Object.defineProperty's window.hibiki; onboarding must be skipped by localStorage "hibiki-ui"
+with version: 2 (zustand persist discards other versions); agent-browser --session <name> for a
+fresh non-CDP context. The dev-server path (vite + its electron plugin) needs DISPLAY (Xvfb :99;
+xvfb-run itself fails: no xauth) and dies across Bash calls - background processes do not survive
+between tool calls unless started with run_in_background.
+
 ## Session 2026-12-23 (part 12): the Windows "could not initialize class b" - reproduced, fixed, guarded (fcf2251)
 
 Sandbox recycled again (repo re-cloned from GitHub custom; /tmp/jdk21 = a re-downloaded Temurin 21,
