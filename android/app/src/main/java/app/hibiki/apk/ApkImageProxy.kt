@@ -39,6 +39,7 @@ object ApkImageProxy {
     var fetcher: Fetcher = Fetcher { request -> NetworkHelper.instance().imageClient.newCall(request).execute() }
 
     /** The proxied form of [url] for the page, or [url] itself when it is not a web address. */
+    @JvmStatic
     fun wrap(sourceId: String, url: String?): String? {
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return url
         // Through the loopback server when it is up (absolute URL, off WebView's request threads);
@@ -55,6 +56,7 @@ object ApkImageProxy {
     }
 
     /** The loopback server's shape: a NanoHTTPD response, built on the same fetch. */
+    @JvmStatic
     fun serve(sourceId: String?, url: String?): NanoHTTPD.Response {
         val answer = fetchImage(sourceId, url)
         val status = NanoHTTPD.Response.Status.lookup(answer.code) ?: NanoHTTPD.Response.Status.INTERNAL_ERROR
