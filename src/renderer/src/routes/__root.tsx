@@ -132,7 +132,10 @@ function RootLayoutContent() {
   // Once a launch, tell every source that reports activity that its account is online today -
   // that is what a site's "day streak" counts, and it should not depend on whether an episode
   // happened to be watched. Sources that report nothing, or are signed out, answer false and cost
-  // one cheap check in the main process.
+  // one cheap check in the main process. Manga ("apkm:") sources are not asked at all: they have
+  // no account activity to report, and after installing one of the big multi-source extensions
+  // a hundred plus round-trips through the host at every boot is exactly the "the app got heavy
+  // the moment I added manga sources" feeling - all of it for nothing.
   useEffect(() => {
     if (activityPingStarted) return;
     // Account streak maintenance is background work. Starting it alongside the home catalog made
@@ -142,7 +145,11 @@ function RootLayoutContent() {
       activityPingStarted = true;
       void hibiki.sources
         .list()
-        .then((sources) => Promise.all(sources.map((source) => hibiki.sources.pingOnline(source.id).catch(() => false))))
+        .then((sources) => Promise.all(
+          sources
+            .filter((source) => !source.id.startsWith("apkm:"))
+            .map((source) => hibiki.sources.pingOnline(source.id).catch(() => false)),
+        ))
         .catch(() => undefined);
     }, 1_500);
     return () => window.clearTimeout(timer);
