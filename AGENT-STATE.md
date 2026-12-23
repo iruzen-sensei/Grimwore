@@ -185,6 +185,48 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-23 (part 12): the Windows "could not initialize class b" - reproduced, fixed, guarded (fcf2251)
+
+Sandbox recycled again (repo re-cloned from GitHub custom; /tmp/jdk21 = a re-downloaded Temurin 21,
+gradle needs JAVA_HOME + -Dorg.gradle.java.installations.paths=/tmp/jdk21; the Debian JDK is rejected
+by gradle 8.14 toolchain detection). The repo's apk-host/apk-fixtures/ is git-tracked - that is where
+mangadex/mangamillion/weebcentral/missav come from; the host-live-manga.sh pattern (a `sleep N |
+java ...` pipe holds stdin open, or the host exits on EOF) is how to run it by hand.
+
+The user's Windows error ("Failed to load: ... NoClassDefFoundError: could not initialize class b")
+reproduced EXACTLY: POST /source/apkm:<id>/filterCatalog on cinblue returns "needs something the app
+does not provide: Bad local variable type ... g2.<init> ... @3: aload_3". g2 = a Filter$Select
+subclass (R8 default-package class). Chain of causes, all three required:
+1. dex2jar wrote the forwarding ctor's loads from DEX REGISTER indices, not descriptor parameter
+   slots (aload_3 where slot 3 is an int param; a load of slot 6 in a 5-param method).
+2. JarFixer's verify loop used Class.forName(name, FALSE) - the JVM verifies method BODIES only at
+   class initialization or first call, so the loop never saw the failure (proved with a 15-line
+   repro: forName(false)+declaredMethods+getDeclaredConstructors = silent, forName(true) = VerifyError).
+3. parameterTypes() double-counted array params ('[' plus its 'L' element) - the forwarding-ctor
+   repair computed a 6-slot layout that matched the broken body and returned already-correct.
+
+Fixes: repairForwardingConstructor (rebuild a pure super-forwarding ctor from its own descriptor
+when the verifier says "Bad local variable type"); parameterTypes array handling (one 'L' per array
+param, any depth); the verify loop initializes classes in a throwaway loader (static-init failures
+match no repair pattern and the loader is discarded, so nothing is remembered as broken); the
+SamplesTest suite verifies the same way (its old link-only verify was structurally blind to body
+defects - the fixtures rode through green while real installs failed). cinblue joined the fixtures;
+the windows workflow resolves the keiyoushi fixtures from the repo INDEX at run time (the pinned
+820900c-0 release tag 404s now - keiyoushi rotates release assets; index:
+raw.githubusercontent.com/keiyoushi/extensions/repo/index.json, extensionList.extensions[].resources.
+apkUrl). CONVERTER_VERSION 4 -> 5: repairs changed under 4 more than once (015e6be changed the
+ground-truth pass without a bump), so a user's data dir kept serving jars made by older repair code
+through every app update - the bump flushes them all.
+
+Proof, live on the rebuilt host: install cinblue -> filterCatalog answers the real sort options and
+Select filter; latest/search unchanged; the whole host suite green with six fixtures (cinblue,
+mangadex 62 sources, mangamillion 108, weebcentral, missav, achymanga). The user's "the manga page
+is still there" reading: the desktop sidebar has no manga entry (it is the catalog's Anime|Manga
+filter, as designed); what they saw was that view still failing to load.
+
+Android is untouched by all of this (it loads the extension's dex natively - no conversion); the
+Android-side fix from part 11 (okhttp side-module pins) rode along in 8410d3f.
+
 ## Session 2026-12-22 (part 11): the screenshot named it - a version pin, and invisible transitions (4254eae)
 
 Sandbox was RECYCLED between sessions: /home/z/my-project/hibiki vanished (only download/,
