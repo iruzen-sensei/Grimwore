@@ -37,4 +37,7 @@ docs/*.md
 .tmp/
 apk-host/build/
 apk-host/.gradle/
-core
+# Crash dumps land in the root as bare "core" files. Root-anchored on purpose: a bare "core"
+# also matches the src/core directory, silently ignoring every new file added there (the
+# chapterOrder.ts that broke CI's typecheck after "git add -A" skipped it).
+/core
