@@ -185,6 +185,55 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-23 (part 16): the wedged WebView - one root cause behind "nothing fetches" (2b9f403)
+
+User report: manga sources fetch nothing at all; the reader opens with no images, no back
+button, takes the whole screen, and only a force-close escapes. Asked to "use the iOS UI/UX md
+file" (NO SUCH FILE EXISTS - searched the tree, upload/, download/ and every file ever committed
+in git history; the reply said so plainly and applied Apple HIG idioms directly) and to optimize
+the whole app.
+
+THE DIAGNOSIS (Android, where the screenshot's package name said the user is): every reader
+image was served from shouldInterceptRequest, and EACH image fetch parks one of WebView's
+request threads for the whole network transfer; the extension workers' synchronous bridge XHRs
+(/_hibiki/bridge, BridgeQueue.await, 120 s) park those same threads. A chapter loads 5-6 pages
+beside 2-4 bridge calls: the request pool starves, images never arrive, the sources' own calls
+queue behind them - "nothing fetches", the app wedges, force-close. FilesServer's own header
+already documented why intercepted responses are the wrong pipe (Chromium issue 40739128).
+
+THE FIX: /_hibiki/image now rides the loopback NanoHTTPD server (one thread per request,
+WebView's threads freed). ApkImageProxy.wrap() points at the absolute loopback URL when
+FilesServer is up (loopback is a potentially-trustworthy origin - no mixed-content block; CSP
+already allows http:; the resolver's setBlockNetworkImage lives on a headless capture WebView,
+not the main one), the interceptor stays as the fallback when the server could not start. The
+fetch core (source headers, cookie store, ImageStats, failures) is one shared fetchImage()
+behind both shapes: WebResourceResponse and NanoHTTPD.Response. FilesServer is public now
+(urlBase()). Windows packaging was verified sound (host + trimmed Java in extraResources) - the
+delivered exe works the same path I live-tested.
+
+READER STUCK-TRAP (both platforms): holdChrome - the chrome shows and STAYS while pages are
+loading or failed (its back is the way out of a black screen; the hold-end runs the ordinary
+3.5 s fade). A persistent faint back chevron keeps the top-left corner tappable even with the
+chrome down; the chrome's X became the chevron it always meant (iOS). Webtoon pages get paged
+mode's loading treatment (spinner over the reserved area, fade-in). Verified live in electron:
+uncached chapter = spinner + top bar + back -> pages arrive -> chrome fades in -> out at 3.5 s
+-> chevron remains; cached chapter opens straight into reading. (A one-time reload bounced
+reader->title, unreproducible; the chevron makes it harmless. Not chased further.)
+
+FOUND WHILE VERIFYING: the title page's back button rendered the raw key common.back - the
+label lived under onboarding/detail, common never had one. Added en/ru/uk.
+
+CI ITERATIONS (the Android compile+tests are CI-only - no SDK in the sandbox): 3b88dfc failed
+javac - Kotlin object members are instance methods from Java; @JvmStatic on wrap/serve fixed
+it. 8736445 failed two of the four new tests: the fake okhttp Response had no Content-Type
+HEADER (okhttp doesn't derive it from the body; the proxy reads the header) and wrap() used
+android.net.Uri.encode, not mocked in JVM tests - wrap now percent-encodes the unreserved set
+itself. 2b9f403: both workflows green, FilesServerTest over a real socket with a swappable
+fetcher seam (canned pages, 403 passthrough, file:// refused, wrap encoding/passthrough).
+
+Gates: tsc, 377 web, 501 main. Delivered hibiki-3.4.0-2b9f403.apk/.exe. AGENT-STATE part 16 =
+2b9f403.
+
 ## Session 2026-12-23 (part 15): the leftovers, found by driving the app again (f9e1b72)
 
 User: "if there are things that are still left undone you may start with be it optimization or
