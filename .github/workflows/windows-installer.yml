@@ -77,7 +77,22 @@ jobs:
             fi
           }
           fetch missav.apk "https://raw.githubusercontent.com/yuzono/anime-repo/repo/apk/aniyomi-all.missav-v16.35.apk"
-          fetch achymanga.apk "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+          # The keiyoushi repository rotates its release tags (the once-pinned 820900c-0 assets
+          # are 404 now), so these two are resolved from the repository's own index at run time:
+          # AchyManga the older fixture, Cin.blue the keiyoushi-template manga source whose
+          # Filter$Select classes carry the shapes that broke the converter's forwarding
+          # constructors - its filterCatalog call is that repair's regression test.
+          python3 - <<'EOF' > "$PWD/apk-fixtures/keiyoushi-urls.sh"
+          import json, urllib.request
+          idx = json.load(urllib.request.urlopen("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json"))
+          wanted = {"AchyManga": "achymanga.apk", "Cin.blue": "cinblue.apk"}
+          for e in idx["extensionList"]["extensions"]:
+              name, apk = e.get("name"), e["resources"].get("apkUrl")
+              if name in wanted and apk:
+                  print(f'fetch {wanted[name]} "{apk}"')
+          EOF
+          . "$PWD/apk-fixtures/keiyoushi-urls.sh"
+          rm -f "$PWD/apk-fixtures/keiyoushi-urls.sh"
           ls -la "$PWD/apk-fixtures"
 
       # testOnBundledRuntime: the whole suite again, executed BY the trimmed runtime the installer

@@ -665,6 +665,46 @@ object JarFixer {
             else -> null
         }
 
+    /** A constructor whose whole body is a single super-call (the Kotlin default-parameters
+     *  forwarding shape), but whose parameter loads the converter got wrong: a slot read as a
+     *  type it does not hold, or a slot beyond the method's own locals. The loads are regenerated
+     *  from the constructor's own descriptor, one load per parameter by its own type, forwarded
+     *  to the same super constructor. Fires only when the shapes agree (the super call's argument
+     *  list matches the own parameter list type-for-type), which is what a forwarding constructor
+     *  is; anything else is left as converted for a narrower repair to find. */
+    private fun repairForwardingConstructor(method: MethodNode): Boolean {
+        if (method.name != "<init>") return false
+        val real = method.instructions?.toArray()?.filter { it.opcode != -1 } ?: return false
+        if (real.size < 2 || real.last().opcode != Opcodes.RETURN) return false
+        val superCall = real[real.size - 2] as? MethodInsnNode ?: return false
+        if (superCall.opcode != Opcodes.INVOKESPECIAL || superCall.name != "<init>") return false
+        val ownTypes = parameterTypes(method.desc)
+        val superTypes = parameterTypes(superCall.desc)
+        if (ownTypes.size != superTypes.size || ownTypes.zip(superTypes).any { it.first != it.second }) return false
+        // Any load already correct everywhere: the body needs nothing (the failure then came from
+        // another method with the same name - leave it to the next round's location report).
+        var slot = 1
+        val loads = mutableListOf<VarInsnNode>()
+        for (type in ownTypes) {
+            loads += loadInsn(type, slot)
+            slot += if (type == 'J' || type == 'D') 2 else 1
+        }
+        val alreadyRight = real.filterIsInstance<VarInsnNode>().let { existing ->
+            existing.size == loads.size + 1 &&
+                existing.first().opcode == Opcodes.ALOAD && existing.first().`var` == 0 &&
+                existing.drop(1).zip(loads).all { (insn, want) -> insn.opcode == want.opcode && insn.`var` == want.`var` }
+        }
+        if (alreadyRight) return false
+        method.instructions.clear()
+        method.instructions.add(VarInsnNode(Opcodes.ALOAD, 0))
+        for (load in loads) method.instructions.add(load)
+        method.instructions.add(MethodInsnNode(Opcodes.INVOKESPECIAL, superCall.owner, superCall.name, superCall.desc, false))
+        method.instructions.add(InsnNode(Opcodes.RETURN))
+        method.maxLocals = slot
+        method.maxStack = 1 + ownTypes.sumOf { if (it == 'J' || it == 'D') 2 else 1 }
+        return true
+    }
+
     /** The parameter type characters of a method descriptor, in call order. */
     private fun parameterTypes(descriptor: String): List<Char> {
         val inside = descriptor.substringAfter('(').substringBefore(')')
@@ -673,7 +713,16 @@ object JarFixer {
         while (i < inside.length) {
             when (val c = inside[i]) {
                 'L' -> { types += 'L'; i = inside.indexOf(';', i) + 1 }
-                '[' -> { if (types.isNotEmpty() && types.last() == '[') { /* deeper array */ } else types += 'L'; i++ }
+                // An array is ONE reference-typed parameter, whatever its depth or element: the
+                // first version advanced a single character, so "[Ljava/lang/Object;" emitted two
+                // entries ('[' then its 'L' element) - every arity computed off this was inflated
+                // by one per array parameter, and a forwarding-constructor check that trusted it
+                // accepted a body the JVM's own descriptor rejected.
+                '[' -> {
+                    while (i < inside.length && inside[i] == '[') i++
+                    if (i < inside.length && inside[i] == 'L') i = inside.indexOf(';', i) + 1 else i++
+                    types += 'L'
+                }
                 else -> { types += c; i++ }
             }
         }
@@ -940,7 +989,17 @@ object JarFixer {
                             return defineClass(null, bytes, 0, bytes.size)
                         }
                     }
-                    Class.forName(className.replace('/', '.'), false, loader).declaredMethods
+                    // initialize = true, because the JVM verifies a method's code only when the
+                    // class initializes (or the method runs): forName(false) links lazily and
+                    // never surfaces a constructor the verifier would reject - the g2 shape
+                    // (Filter$Select forwarding ctor, "Bad local variable type") loaded "fine"
+                    // and then failed the moment a real call instantiated it. Static-init
+                    // failures other than verification errors reach the parsers below, match no
+                    // repair pattern, and end the round for that class - and this loader is
+                    // thrown away afterwards, so a <clinit> that failed here (it expected the
+                    // host's Injekt graph, or anything else) is not remembered as a failure by
+                    // the class loader that loads the extension for real.
+                    Class.forName(className.replace('/', '.'), true, loader).declaredMethods
                     null // the class links: nothing to do
                 } catch (error: Throwable) { error.message }
                 if (failure == null) break
@@ -950,6 +1009,24 @@ object JarFixer {
                     // consuming ctor names a different class is repaired - the allocation becomes
                     // what its own constructor says it is.
                     if (repairWrongInitAllocations(node)) {
+                        patchedAny = true
+                        jarBytes["$className.class"] = writeClass(node, renames)
+                        continue
+                    }
+                    break
+                }
+                if (failure.contains("Bad local variable type")) {
+                    // The converter mapped the constructor's DEX registers to JVM local slots
+                    // one-to-one, but R8's register layout was not the descriptor's parameter
+                    // layout: a load reads a slot as a type it does not hold (an aload of an int
+                    // parameter), or a slot the method does not even have. The body is rebuilt
+                    // from the constructor's own descriptor - each parameter forwarded by its own
+                    // type to the super call the class file already carries. Left alone, the
+                    // class fails verification at first use, which the app's page surfaces as
+                    // "Failed to load: <source> needs something the app does not provide".
+                    val site = location.find(failure)
+                    val method = node.methods.firstOrNull { it.name == site?.groupValues?.get(2) }
+                    if (method != null && repairForwardingConstructor(method)) {
                         patchedAny = true
                         jarBytes["$className.class"] = writeClass(node, renames)
                         continue

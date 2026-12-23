@@ -19,8 +19,13 @@ import java.net.URLClassLoader
  * where the Aniyomi API, OkHttp, Jsoup, Kotlin and the android.* stand-ins come from.
  */
 object ExtensionLoader {
-    /** Bumped when the conversion or the repairs change, so jars made by an older host are made again. */
-    const val CONVERTER_VERSION = 4
+    /** Bumped when the conversion or the repairs change, so jars made by an older host are made again.
+     *  4 -> 5: forwarding-constructor rebuild (the "Bad local variable type" family - a source's
+     *  Filter$Select subclasses failed verification at first use, surfacing on the catalog page as
+     *  "Failed to load: ... needs something the app does not provide"), and the flush of every jar
+     *  converted while repairs changed without a bump (015e6be changed the ground-truth pass under
+     *  version 4). ANY change to JarFixer/DexGroundTruth/convert must bump this. */
+    const val CONVERTER_VERSION = 5
 
     /** Class files for [apk], converted now unless an up-to-date copy is in [cacheDir]. */
     fun jarFor(extension: InstalledApkExtension, cacheDir: File): File {

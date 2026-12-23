@@ -19,9 +19,13 @@ class SamplesTest {
     private val apks = samples?.listFiles { f -> f.extension == "apk" && (only == null || only.containsMatchIn(f.name)) }.orEmpty().sortedBy { it.name }
 
     /**
-     * Links every class of the extension, which runs the JVM's verifier over it without running its
-     * static initialisers (listing a class's methods links it). Dalvik accepted bytecode the JVM
-     * does not, and an extension only trips over it when it first reaches the bad class.
+     * Links AND initializes every class of the extension. Linking alone (listing methods) resolves
+     * descriptors but never verifies method BODIES - the JVM does that when the class initializes
+     * or the method first runs, so a constructor the verifier would reject (cinblue's Filter$Select
+     * forwarding ctor, "Bad local variable type") rode through this suite green and only blew up
+     * on a real install, at the exact call the catalog page makes. Initializing here runs the real
+     * verifier over every body; a class whose static initialiser needs the network would equally
+     * have failed on first use in the app, which is what this suite exists to catch.
      */
     private fun verifyAll(extension: LoadedApkExtension, report: StringBuilder) {
         val jar = (extension.classLoader as java.net.URLClassLoader).urLs.first().let { File(it.toURI()) }
@@ -36,7 +40,7 @@ class SamplesTest {
                 total++
                 val name = entry.name.removeSuffix(".class").replace('/', '.')
                 try {
-                    Class.forName(name, false, extension.classLoader).declaredMethods
+                    Class.forName(name, true, extension.classLoader)
                 } catch (error: Throwable) {
                     // Rhino's Context mentions java.beans in two method signatures; listing methods resolves
                     // them, running a script does not, and Android has no java.beans either.
