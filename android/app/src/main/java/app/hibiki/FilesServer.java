@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * resolves it from the host): no new dependency, no extra APK weight, and a request parser this
  * app has been shipping all along.
  */
-final class FilesServer extends NanoHTTPD {
+public final class FilesServer extends NanoHTTPD {
 
     /** Loopback port, fixed so an exported URL stays valid for the app's lifetime. */
     static final int PORT = 48655;
@@ -88,6 +88,12 @@ final class FilesServer extends NanoHTTPD {
         return server.get() == null ? null : urlFor(path);
     }
 
+    /** The base every loopback-served URL grows from ("http://127.0.0.1:&lt;port&gt;"), or null while
+     *  the server could not start - apk/ApkImageProxy then falls back to intercepted serving. */
+    public static String urlBase() {
+        return server.get() == null ? null : "http://127.0.0.1:" + PORT;
+    }
+
     /** `path` as a /f/… URL: everything but a safe ASCII subset percent-encoded per byte, the
      * same alphabet the JS side encodes with (bootstrap.ts's encodeFilePath), so any title or
      * episode name survives as one URL and decodes back exactly. Package-visible for tests. */
@@ -107,6 +113,14 @@ final class FilesServer extends NanoHTTPD {
         Method method = session.getMethod();
         if (method != Method.GET && method != Method.HEAD) {
             return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "");
+        }
+        // APK sources' pictures: the same loopback-this-server-exists-for treatment as episodes.
+        // A manga chapter's pages load five and six at a time; through shouldInterceptRequest each
+        // one parks a WebView request thread for the whole network fetch, and beside the extension
+        // workers' bridge calls that pool starves - the reader stops fetching everything. Here each
+        // request gets one of NanoHTTPD's own threads, and the WebView's stay free.
+        if (session.getUri().startsWith(app.hibiki.apk.ApkImageProxy.PATH)) {
+            return app.hibiki.apk.ApkImageProxy.serve(param(session, "s"), param(session, "u"));
         }
         // getUri() already percent-decodes; the JS side's encodeFilePath round-trips through it.
         File file = resolve(session.getUri());
@@ -163,6 +177,12 @@ final class FilesServer extends NanoHTTPD {
         // Range is a CORS-safelisted request header for media requests, so no preflight ever comes.
         response.addHeader("Access-Control-Allow-Origin", "*");
         return response;
+    }
+
+    /** One decoded query parameter's first value, or null. */
+    private static String param(IHTTPSession session, String name) {
+        java.util.List<String> values = session.getParameters().get(name);
+        return values == null || values.isEmpty() ? null : values.get(0);
     }
 
     /** Whether a Range header asks for "the rest of the file from N" (or a suffix) rather than a

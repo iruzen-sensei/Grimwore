@@ -261,6 +261,84 @@ public class FilesServerTest {
         assertEquals(0, failures.get());
     }
 
+    // ---- APK source images (the /_hibiki/image route) -------------------------------------------
+
+    // The fetch is swapped for a canned answer, so the route is tested without the network; the
+    // body is built by hand because ResponseBody's factories moved between okhttp lines.
+    private static okhttp3.ResponseBody responseBody(byte[] bytes, String type) {
+        final okhttp3.MediaType media = okhttp3.MediaType.parse(type);
+        return new okhttp3.ResponseBody() {
+            @Override public okhttp3.MediaType contentType() { return media; }
+            @Override public long contentLength() { return bytes.length; }
+            @Override public okio.BufferedSource source() { return new okio.Buffer().write(bytes); }
+        };
+    }
+
+    private static okhttp3.Response fakeResponse(int code, byte[] bytes, String type) {
+        return new okhttp3.Response.Builder()
+            .request(new okhttp3.Request.Builder().url("https://cdn.test/page.webp").build())
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(code).message("Status")
+            .body(responseBody(bytes, type))
+            .build();
+    }
+
+    @Test
+    public void imageRouteServesAFetchedPageOverTheSocket() throws Exception {
+        byte[] page = new byte[4096];
+        for (int i = 0; i < page.length; i++) page[i] = (byte) (i * 7);
+        okhttp3.Request[] seen = new okhttp3.Request[1];
+        app.hibiki.apk.ApkImageProxy.Fetcher original = app.hibiki.apk.ApkImageProxy.INSTANCE.getFetcher();
+        app.hibiki.apk.ApkImageProxy.INSTANCE.setFetcher(request -> {
+            seen[0] = request;
+            return fakeResponse(200, page, "image/webp; charset=binary");
+        });
+        try {
+            HttpURLConnection c = get("/_hibiki/image?u=" + java.net.URLEncoder.encode("https://cdn.test/page.webp", "UTF-8"), null);
+            assertEquals(200, c.getResponseCode());
+            assertEquals("image/webp", c.getHeaderField("Content-Type"));
+            assertEquals(String.valueOf(page.length), c.getHeaderField("Content-Length"));
+            assertEquals("max-age=86400", c.getHeaderField("Cache-Control"));
+            assertEquals("*", c.getHeaderField("Access-Control-Allow-Origin"));
+            assertArrayEquals(page, body(c));
+            // The URL the WebView was given is the URL fetched - nothing re-encoded on the way.
+            assertEquals("https://cdn.test/page.webp", seen[0].url().toString());
+        } finally {
+            app.hibiki.apk.ApkImageProxy.INSTANCE.setFetcher(original);
+        }
+    }
+
+    @Test
+    public void imageRoutePassesTheUpstreamFailureThrough() throws Exception {
+        app.hibiki.apk.ApkImageProxy.Fetcher original = app.hibiki.apk.ApkImageProxy.INSTANCE.getFetcher();
+        app.hibiki.apk.ApkImageProxy.INSTANCE.setFetcher(request -> fakeResponse(403, new byte[0], "text/plain"));
+        try {
+            HttpURLConnection c = get("/_hibiki/image?u=" + java.net.URLEncoder.encode("https://cdn.test/page.webp", "UTF-8"), null);
+            assertEquals(403, c.getResponseCode());
+            assertEquals(0, body(c).length);
+        } finally {
+            app.hibiki.apk.ApkImageProxy.INSTANCE.setFetcher(original);
+        }
+    }
+
+    @Test
+    public void imageRouteRefusesANonWebTarget() throws Exception {
+        // file:// and friends must never become a fetch - the reader's pages are web addresses.
+        HttpURLConnection c = get("/_hibiki/image?u=" + java.net.URLEncoder.encode("file:///data/local/tmp/secret", "UTF-8"), null);
+        assertEquals(400, c.getResponseCode());
+    }
+
+    @Test
+    public void wrapPointsAtAWebPictureThroughTheRoute() {
+        // No loopback server instance in a unit test (the static is only set by FilesServer.start),
+        // so wrap falls back to the relative intercepted path; the query is encoded either way.
+        String wrapped = app.hibiki.apk.ApkImageProxy.wrap("apkm:912", "https://cdn.test/a b/001.webp");
+        assertEquals("/_hibiki/image?s=apkm%3A912&u=https%3A%2F%2Fcdn.test%2Fa%20b%2F001.webp", wrapped);
+        // Not a web address: left exactly as it came (a downloaded chapter's file path, say).
+        assertEquals("/storage/emulated/0/Download/ch/001.webp", app.hibiki.apk.ApkImageProxy.wrap("apkm:912", "/storage/emulated/0/Download/ch/001.webp"));
+        assertNull(app.hibiki.apk.ApkImageProxy.wrap("apkm:912", null));
+    }
+
     /** The JS side's encodeFilePath (bootstrap.ts), mirrored: what actually arrives at the server. */
     private static String encoded(String path) {
         StringBuilder out = new StringBuilder();

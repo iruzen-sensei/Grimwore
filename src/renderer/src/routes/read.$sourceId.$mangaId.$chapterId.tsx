@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, List, Maximize, Minimize, RotateCw, Settings2, TriangleAlert, X } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, List, Maximize, Minimize, RotateCw, Settings2, TriangleAlert } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
 import { readerPageSrc } from "@/lib/readerPage";
 import { cn } from "@/lib/cn";
@@ -214,9 +214,27 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     setShowChrome(visible);
     if (chromeTimer.current) clearTimeout(chromeTimer.current);
     if (visible) {
-      chromeTimer.current = setTimeout(() => setShowChrome(false), 3500);
+      chromeTimer.current = setTimeout(() => {
+        // While a chapter is arriving or has failed, the chrome stays: its back button is the way
+        // out of a black screen, and a loading reader must never become a trap.
+        if (!holdChromeRef.current) setShowChrome(false);
+      }, 3500);
     }
   }, []);
+
+  // True while the pages are arriving or have failed: the chrome must not auto-hide then.
+  const holdChrome = pagesQuery.isLoading || pagesQuery.isError;
+  const holdChromeRef = useRef(holdChrome);
+  useEffect(() => {
+    if (holdChrome) {
+      holdChromeRef.current = true;
+      setShowChrome(true);
+    } else if (holdChromeRef.current) {
+      // The hold just ended: the chrome behaved as if flashed, so let it fade the same way.
+      holdChromeRef.current = false;
+      chromeFlash(true);
+    }
+  }, [holdChrome, chromeFlash]);
 
   // One key handler for both modes: arrows/space move a page (webtoon scrolls it), Escape
   // leaves, m flips the mode, f is fullscreen.
@@ -332,9 +350,26 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         />
       )}
 
+      {/* The way out is never hidden. With the chrome down, a faint back chevron keeps the corner;
+          with it up, the chrome's own back shows and this one steps aside. A reader that can be
+          entered must be able to be left without a keyboard. */}
+      <button
+        onClick={(event) => {
+          event.stopPropagation();
+          navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } });
+        }}
+        aria-label={t("manga.reader.backToTitle")}
+        className={cn(
+          "absolute left-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-opacity",
+          showChrome ? "pointer-events-none opacity-0" : "opacity-70 hover:opacity-100",
+        )}
+      >
+        <ChevronLeft className="h-6 w-6" strokeWidth={2} />
+      </button>
+
       {/* Chrome: the bar at the top, the progress/pager at the bottom, both fading out. */}
       <AnimatePresence>
-        {showChrome && total > 0 && (
+        {showChrome && (total > 0 || pagesQuery.isLoading) && (
           <>
             <motion.div
               initial={{ opacity: 0, y: -12 }}
@@ -348,7 +383,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
                 aria-label={t("manga.reader.backToTitle")}
               >
-                <X className="h-5 w-5" strokeWidth={2} />
+                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
               </button>
               <button
                 onClick={() => setChaptersOpen(true)}
@@ -359,7 +394,9 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-white">{chapterTitle}</p>
-                <p className="truncate text-xs text-white/60">{t("manga.reader.ofPages", { page: displayPage, pages: total })}</p>
+                <p className="truncate text-xs text-white/60">
+                  {total > 0 ? t("manga.reader.ofPages", { page: displayPage, pages: total }) : t("manga.reader.loadingPages")}
+                </p>
               </div>
               <button
                 onClick={toggleFullscreen}
@@ -376,6 +413,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                 <Settings2 className="h-5 w-5" strokeWidth={2} />
               </button>
             </motion.div>
+            {total > 0 && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -412,6 +450,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                 <ChevronRight className="h-5 w-5" strokeWidth={2} />
               </button>
             </motion.div>
+            )}
           </>
         )}
       </AnimatePresence>
@@ -877,20 +916,27 @@ function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, cla
           </button>
         </div>
       ) : load ? (
-        <img
-          key={`${src}-${attempt}`}
-          src={src}
-          alt={alt}
-          className={cn("h-auto w-full", className)}
-          style={reserved}
-          decoding="async"
-          draggable={false}
-          onLoad={(event) => {
-            const img = event.currentTarget;
-            if (img.naturalWidth > 0) onFirstDecode?.(img.naturalWidth / img.naturalHeight);
-          }}
-          onError={() => setError(true)}
-        />
+        <div className="relative w-full" style={reserved}>
+          {!loaded && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-white/40" strokeWidth={1.5} />
+            </div>
+          )}
+          <img
+            key={`${src}-${attempt}`}
+            src={src}
+            alt={alt}
+            className={cn("h-full w-full object-fill transition-opacity", !loaded && "opacity-0", className)}
+            decoding="async"
+            draggable={false}
+            onLoad={(event) => {
+              setLoaded(true);
+              const img = event.currentTarget;
+              if (img.naturalWidth > 0) onFirstDecode?.(img.naturalWidth / img.naturalHeight);
+            }}
+            onError={() => setError(true)}
+          />
+        </div>
       ) : (
         // Released: the wrapper keeps the chapter's shape with the reserved height, no bitmap.
         <div className="w-full" style={reserved} />

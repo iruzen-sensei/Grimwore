@@ -1,11 +1,15 @@
 package app.hibiki.apk
 
+import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.NetworkHelper
+import fi.iki.elonen.NanoHTTPD
 import okhttp3.Request
+import okhttp3.Response
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 
 /**
  * Serves /_hibiki/image?s=<source id>&u=<image url>: an APK source's pictures fetched the way the
@@ -13,24 +17,62 @@ import java.io.ByteArrayInputStream
  * site behind Cloudflare or DDoS-Guard that let the source in serves its posters too. Loaded by the
  * WebView directly they came back 403. As in the Kotlin app's covers, the client without the
  * challenge interceptor is used: one blocked picture must never open a challenge WebView.
- * Runs on WebView's IO threads, where blocking is allowed.
+ *
+ * Two ways the page reaches a picture, on purpose. The loopback FilesServer when it is up: a real
+ * http://127.0.0.1 request NanoHTTPD answers on its own threads, the same road downloaded episodes
+ * take (see FilesServer's header for why intercepted responses are the wrong pipe at scale). And
+ * the WebView's interceptor as the fallback when that server could not start: it blocks one of
+ * WebView's request threads for the whole fetch, which a manga chapter's worth of pages - loaded
+ * five and six at a time beside the workers' bridge calls, which park those same threads - could
+ * starve. Everything after the fetch is shared: [fetchImage] is the one place headers are chosen,
+ * stats are counted and failures are shaped.
  */
 object ApkImageProxy {
     const val PATH = "/_hibiki/image"
     private const val FIRST_LOAD_WAIT_MS = 20_000L
 
+    /** The fetch itself, as a seam so tests can answer without the network. */
+    fun interface Fetcher {
+        fun run(request: Request): Response
+    }
+
+    var fetcher: Fetcher = Fetcher { request -> NetworkHelper.instance().imageClient.newCall(request).execute() }
+
     /** The proxied form of [url] for the page, or [url] itself when it is not a web address. */
     fun wrap(sourceId: String, url: String?): String? {
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return url
-        return "$PATH?s=${android.net.Uri.encode(sourceId)}&u=${android.net.Uri.encode(url)}"
+        // Through the loopback server when it is up (absolute URL, off WebView's request threads);
+        // relative, for the interceptor, when it is not.
+        val base = app.hibiki.FilesServer.urlBase() ?: ""
+        return "$base$PATH?s=${Uri.encode(sourceId)}&u=${Uri.encode(url)}"
     }
 
+    /** The interceptor's fallback shape: a WebResourceResponse, built on the shared fetch. */
     fun handle(request: WebResourceRequest): WebResourceResponse {
-        val url = request.url.getQueryParameter("u")
+        val answer = fetchImage(request.url.getQueryParameter("s"), request.url.getQueryParameter("u"))
+        return WebResourceResponse(answer.mime, null, answer.code, answer.reason,
+            mapOf("Cache-Control" to "max-age=86400", "Access-Control-Allow-Origin" to "*"), answer.body)
+    }
+
+    /** The loopback server's shape: a NanoHTTPD response, built on the same fetch. */
+    fun serve(sourceId: String?, url: String?): NanoHTTPD.Response {
+        val answer = fetchImage(sourceId, url)
+        val status = NanoHTTPD.Response.Status.lookup(answer.code) ?: NanoHTTPD.Response.Status.INTERNAL_ERROR
+        val response = if (answer.length >= 0)
+            NanoHTTPD.newFixedLengthResponse(status, answer.mime, answer.body, answer.length)
+        else
+            NanoHTTPD.newChunkedResponse(status, answer.mime, answer.body)
+        response.addHeader("Cache-Control", "max-age=86400")
+        response.addHeader("Access-Control-Allow-Origin", "*")
+        return response
+    }
+
+    /** A fetched picture in the shape both serving paths answer from. */
+    private class Answer(val code: Int, val reason: String, val mime: String, val body: InputStream, val length: Long)
+
+    private fun fetchImage(sourceId: String?, url: String?): Answer {
         // A poster from the page's cache can be asked for before the extensions have loaded, and
         // without its source's headers the site refuses it - the picture stayed broken all session.
-        val sourceId = request.url.getQueryParameter("s")
-        // An anime source ("apk:...") or a manga one ("apkm:..."), whichever the poster belongs to.
         val headers = sourceId?.let { id ->
             (ApkSourceRegistry.adapter(id) ?: ApkSourceRegistry.awaitFirstLoad(FIRST_LOAD_WAIT_MS).let {
                 ApkSourceRegistry.adapter(id)
@@ -43,19 +85,20 @@ object ApkImageProxy {
         return try {
             val builder = Request.Builder().url(url)
             headers?.let { builder.headers(it) }
-            val response = NetworkHelper.instance().imageClient.newCall(builder.build()).execute()
+            val response = fetcher.run(builder.build())
             if (!response.isSuccessful) {
                 app.hibiki.ImageStats.failure()
                 response.close()
                 return failure(response.code, "Upstream ${response.code}")
             }
             val type = response.header("Content-Type")?.substringBefore(';')?.trim() ?: "image/jpeg"
-            WebResourceResponse(type, null, 200, "OK", mapOf("Cache-Control" to "max-age=86400", "Access-Control-Allow-Origin" to "*"), app.hibiki.ImageStats.track(response))
+            val body: InputStream = app.hibiki.ImageStats.track(response)
+            Answer(200, "OK", type, body, response.body?.contentLength() ?: -1L)
         } catch (error: Exception) {
             app.hibiki.ImageStats.failure()
             failure(502, "Bad Gateway")
         } catch (error: Throwable) {
-            // This runs on a WebView request thread, where an uncaught throw (an OutOfMemoryError
+            // This can run on a WebView request thread, where an uncaught throw (an OutOfMemoryError
             // on a huge page among them) takes the whole app down with it. A failed picture is
             // the recoverable outcome here; the process dying is not.
             app.hibiki.ImageStats.failure()
@@ -64,5 +107,5 @@ object ApkImageProxy {
     }
 
     private fun failure(code: Int, reason: String) =
-        WebResourceResponse("text/plain", "utf-8", code, reason, emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        Answer(code, reason, "text/plain", ByteArrayInputStream(ByteArray(0)), 0L)
 }

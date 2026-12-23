@@ -51,7 +51,8 @@
     "scrollRight": "Прокрутить вперёд",
     "cloudflareBlocked": "Сайт {{host}} просит пройти проверку Cloudflare.",
     "cloudflareSolve": "Пройти проверку",
-    "cloudflareSolving": "Ждём проверку…"
+    "cloudflareSolving": "Ждём проверку…",
+    "back": "Назад"
   },
   "catalog": {
     "searchPlaceholder": "Поиск аниме",
@@ -1206,7 +1207,8 @@
       "fitOriginal": "Оригинальный размер",
       "currentChapter": "Читается сейчас",
       "showAllChapters": "Показать все главы ({{count}})",
-      "hiddenChapters": "… скрыто более ранних глав: {{count}}"
+      "hiddenChapters": "… скрыто более ранних глав: {{count}}",
+      "loadingPages": "Загрузка страниц…"
     },
     "downloadsSection": "Главы манги",
     "deleteChapterFiles": "Удалить {{count}} файл",
