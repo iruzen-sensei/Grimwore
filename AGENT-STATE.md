@@ -185,6 +185,55 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-23 (part 15): the leftovers, found by driving the app again (f9e1b72)
+
+User: "if there are things that are still left undone you may start with be it optimization or
+refining stuff." The sandbox had been recycled (the whole hibiki/ tree wiped; download/ and
+scripts/ survived) - re-cloned custom@1e9ee81, npm ci, JDK re-download, apk-host gradle rebuild.
+
+THE REAL FIND of this round (live-driven, not read): the manga surfaces assumed chapter lists
+arrive OLDEST-FIRST. Most sources scrape the site's newest-first listing (achymanga: 5,4,3,2,1) -
+so "Continue" pointed at the newest chapter and the reader's NEXT pointed backward through the
+story. orderChaptersForReading (src/core/api/chapterOrder.ts, +9 unit tests: newest-first lists,
+"10" after "9" not after "1", scanlator ties keep source order, ONE unparseable number anywhere
+leaves the source order untouched - a wrong order is worse than an assumed one) now runs once in
+chaptersOf, both fresh and cached paths. Every consumer is fixed at once: title page list +
+continue button, reader next/prev, chapter sheet.
+
+Reader perf/UX round: chapters ride the SAME ["mangaChapters"] cache entry the title page uses
+(10 min stale) - chapter turns no longer re-download the chapter list (proven live: one
+getChapterList in the host log across a sheet hop; getPageList once per chapter). The
+catch-to-[] in the reader's chapters query is GONE: a transient failure used to cache "empty
+success" for ten minutes (the live test hit exactly this during the sqlite rebuild window).
+Paged mode got the webtoon's page states (spinner while loading, retry on error - was a silent
+broken <img>), whole-screen tap zones (Mihon behavior, not image-only), and m-auto instead of
+justify-center so a taller-than-screen page scrolls from its top. Chapter sheet: 30 chapters
+around the current + "show all" (a 1000-chapter title must not build 1000 rows on open). Paged
+last-page-of-last-chapter turn: "That was the last chapter" toast instead of silence.
+
+ENVIRONMENT NOTES this session burned time on, worth remembering:
+- The recycled sandbox has 4 GB RAM (old one more): vitest main suite OOM'd ("Channel closed" =
+  tinypool worker killed; threads pool shows the truth: "Killed") while two gradle daemons held
+  1.4 GB. `apk-host/gradlew --stop` frees it; then --maxWorkers=2 runs the suite clean (501
+  passed). apkHost.e2e tests skip without java on PATH (3 skips are normal locally).
+- Fresh npm ci builds better-sqlite3 for NODE's ABI; the app needs ELECTRON's:
+  `npx @electron/rebuild -v <electron version> -f -w better-sqlite3`.
+- Synthesizing events against React: dispatchEvent needs bubbles:true (React 17+ delegates at
+  the root), and a flash-then-interact eval must be two steps (React commits after the eval
+  returns). Range inputs need the native value setter + BOTH 'input' and 'change' events.
+- The app's host stdout lands in the app log at DEBUG: ~/.config/hibiki-desktop/logs/hibiki.log
+  ("getChapterList() ok in Xms") - the cheapest live cache/call-counting probe there is.
+
+THE CI FAILURE THAT WASN'T CODE (48a14be, both workflows, Typecheck step): .gitignore line 40
+had a bare `core` (added abcf9e0 for crash-dump files, which land in the root as "core"). A bare
+pattern matches ANY path segment - so it shadowed the src/core DIRECTORY: every already-tracked
+file was fine (ignore rules don't apply to tracked files) but every NEW file under src/core was
+silently skipped by `git add -A`. chapterOrder.ts never reached the commit; CI's tsc could not
+find the module manga.ts imported. Root-anchored `/core` keeps the dump coverage; the files rode
+f9e1b72 (both workflows green; delivered hibiki-3.4.0-f9e1b72.apk/.exe).
+
+Gates: tsc -b, 377 web, 501 main (9 new). AGENT-STATE part 15 = f9e1b72.
+
 ## Session 2026-12-23 (part 14): the pages that could only 404, and the reader rebuilt around them (e3f3e9a)
 
 User: manga source installs "feel heavy and lag", reading any manga "the pages dont load and the
