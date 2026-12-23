@@ -1,6 +1,5 @@
 package app.hibiki.apk
 
-import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -45,7 +44,19 @@ object ApkImageProxy {
         // Through the loopback server when it is up (absolute URL, off WebView's request threads);
         // relative, for the interceptor, when it is not.
         val base = app.hibiki.FilesServer.urlBase() ?: ""
-        return "$base$PATH?s=${Uri.encode(sourceId)}&u=${Uri.encode(url)}"
+        return "$base$PATH?s=${percentEncode(sourceId)}&u=${percentEncode(url)}"
+    }
+
+    /** Percent-encoding of the unreserved set, spelled here rather than borrowed from android.net.Uri
+     *  so the JVM unit tests can call [wrap] - Uri's methods are not mocked off-device. */
+    private fun percentEncode(value: String): String {
+        val out = StringBuilder()
+        for (b in value.toByteArray(Charsets.UTF_8)) {
+            val c = b.toInt() and 0xff
+            if (c in 65..90 || c in 97..122 || c in 48..57 || c == 45 || c == 46 || c == 95 || c == 126) out.append(c.toChar())
+            else out.append(String.format("%%%02X", c))
+        }
+        return out.toString()
     }
 
     /** The interceptor's fallback shape: a WebResourceResponse, built on the shared fetch. */

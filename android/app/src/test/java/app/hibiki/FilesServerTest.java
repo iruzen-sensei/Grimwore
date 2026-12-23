@@ -279,6 +279,8 @@ public class FilesServerTest {
             .request(new okhttp3.Request.Builder().url("https://cdn.test/page.webp").build())
             .protocol(okhttp3.Protocol.HTTP_1_1)
             .code(code).message("Status")
+            // okhttp does not derive the header from the body; the proxy reads the header.
+            .header("Content-Type", type)
             .body(responseBody(bytes, type))
             .build();
     }
