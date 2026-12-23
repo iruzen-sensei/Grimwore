@@ -1204,7 +1204,9 @@
       "fitWidth": "По ширине",
       "fitHeight": "По высоте",
       "fitOriginal": "Оригинальный размер",
-      "currentChapter": "Читается сейчас"
+      "currentChapter": "Читается сейчас",
+      "showAllChapters": "Показать все главы ({{count}})",
+      "hiddenChapters": "… скрыто более ранних глав: {{count}}"
     },
     "downloadsSection": "Главы манги",
     "deleteChapterFiles": "Удалить {{count}} файл",

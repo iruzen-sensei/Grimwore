@@ -1168,7 +1168,9 @@
       "fitWidth": "Fit width",
       "fitHeight": "Fit height",
       "fitOriginal": "Original size",
-      "currentChapter": "Reading now"
+      "currentChapter": "Reading now",
+      "showAllChapters": "Show all {{count}} chapters",
+      "hiddenChapters": "… {{count}} earlier chapters hidden"
     },
     "downloadsSection": "Manga chapters",
     "deleteChapterFiles": "Delete {{count}} page file",

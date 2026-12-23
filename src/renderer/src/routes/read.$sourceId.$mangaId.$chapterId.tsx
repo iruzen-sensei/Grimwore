@@ -46,16 +46,6 @@ function loadSettings(): ReaderSettings {
   return { mode: "webtoon", direction: "ltr", fit: "screen" };
 }
 
-/** One chapter's worth of images, with how far every visit got - the whole title's progress, so
- *  the chapter sheet can tick read chapters and the reader can resume the current one. */
-interface ChapterData {
-  chapter: MangaChapter | null;
-  chapters: MangaChapter[];
-  pages: MangaPage[];
-  progress: ReadProgress | null;
-  readChapterIds: Set<string>;
-}
-
 function chapterLabel(chapter: MangaChapter | null): string {
   return chapter?.title || `Chapter ${chapter?.number ?? ""}`.trim();
 }
@@ -105,37 +95,40 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     else void document.documentElement.requestFullscreen().catch(() => undefined);
   }, []);
 
-  const dataQuery = useQuery({
-    queryKey: ["mangaReader", sourceId, mangaId, chapterId],
-    queryFn: async (): Promise<ChapterData> => {
-      // The chapter list and the whole title's progress come along (cached by react-query), so
-      // chapter navigation and the chapter sheet never need their own request - and the reader
-      // works offline as long as the pages themselves are on disk.
-      const [chapters, pages, progressRows] = await Promise.all([
-        hibiki.manga.chapters(sourceId, mangaId).catch(() => [] as MangaChapter[]),
-        hibiki.manga.pages(sourceId, mangaId, chapterId),
-        hibiki.manga.progress(sourceId, mangaId).catch(() => [] as ReadProgress[]),
-      ]);
-      return {
-        chapter: chapters.find((chapter) => chapter.id === chapterId) ?? null,
-        chapters,
-        pages,
-        progress: progressRows.find((row) => row.chapterId === chapterId) ?? null,
-        readChapterIds: new Set(progressRows.filter((row) => row.read).map((row) => row.chapterId)),
-      };
-    },
+  // Three queries, one per shape of freshness - and chapter turns only re-fetch the pages.
+  // Chapters and progress ride the same cache entries the title page uses (["mangaChapters"],
+  // 10 minutes stale; ["mangaProgress"], invalidated as reading writes it), so hopping between
+  // the two views, or from one chapter to the next, never re-downloads a chapter list: a
+  // thousand-chapter title costs one list fetch per visit, not one per chapter.
+  const chaptersQuery = useQuery({
+    queryKey: ["mangaChapters", sourceId, mangaId],
+    queryFn: () => hibiki.manga.chapters(sourceId, mangaId),
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+  const pagesQuery = useQuery({
+    queryKey: ["mangaPages", sourceId, mangaId, chapterId],
+    queryFn: () => hibiki.manga.pages(sourceId, mangaId, chapterId),
     // Pages of a chapter just opened: fresh enough to trust within one visit.
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
+  const progressQuery = useQuery({
+    queryKey: ["mangaProgress", sourceId, mangaId],
+    queryFn: () => hibiki.manga.progress(sourceId, mangaId).catch(() => [] as ReadProgress[]),
+  });
 
-  const pages = dataQuery.data?.pages ?? [];
-  const chapters = dataQuery.data?.chapters ?? [];
-  const chapterIndex = useMemo(() => chapters.findIndex((chapter) => chapter.id === chapterId), [chapters, chapterId]);
+  const pages = pagesQuery.data ?? [];
+  const chapters = chaptersQuery.data ?? [];
+  const progressRows = progressQuery.data ?? [];
+  const chapter = useMemo(() => chapters.find((candidate) => candidate.id === chapterId) ?? null, [chapters, chapterId]);
+  const progress = useMemo(() => progressRows.find((row) => row.chapterId === chapterId) ?? null, [progressRows, chapterId]);
+  const readChapterIds = useMemo(() => new Set(progressRows.filter((row) => row.read).map((row) => row.chapterId)), [progressRows]);
+  const chapterIndex = useMemo(() => chapters.findIndex((candidate) => candidate.id === chapterId), [chapters, chapterId]);
   // Chapters are oldest-first; "next" reads forward through the story.
   const nextChapter = chapterIndex >= 0 ? chapters[chapterIndex + 1] : undefined;
   const prevChapter = chapterIndex > 0 ? chapters[chapterIndex - 1] : undefined;
-  const initialPage = resumePage(dataQuery.data?.progress ?? null, pages.length);
+  const initialPage = resumePage(progress, pages.length);
 
   // Progress: written as the page turns (paged) or the scroll settles (webtoon), and on leaving.
   const saveProgress = useCallback(
@@ -175,6 +168,20 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     [navigate, queryClient, sourceId, mangaId],
   );
 
+  // Turning past the last page of the last chapter: answered with a notice, not silence.
+  const [endNotice, setEndNotice] = useState(false);
+  const endNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashEndNotice = useCallback(() => {
+    setEndNotice(true);
+    if (endNoticeTimer.current) clearTimeout(endNoticeTimer.current);
+    endNoticeTimer.current = setTimeout(() => setEndNotice(false), 2500);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (endNoticeTimer.current) clearTimeout(endNoticeTimer.current);
+    };
+  }, []);
+
   // Turning past the last page finishes the chapter and moves on; before the first, the previous
   // chapter opens (the reader that came from ahead reads it backward from its end, like Mihon).
   const turnPage = useCallback(
@@ -190,7 +197,8 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         }
         if (next >= pages.length) {
           saveProgress(pages.length, true);
-          goChapter(nextChapter);
+          if (nextChapter) goChapter(nextChapter);
+          else flashEndNotice();
           return current;
         }
         onNowReading(next, next + 1 >= pages.length);
@@ -199,7 +207,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     },
     // Closures snapshot the chapters of this render; stable enough for taps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.direction, pages.length, nextChapter?.id, prevChapter?.id, goChapter, saveProgress, onNowReading],
+    [settings.direction, pages.length, nextChapter?.id, prevChapter?.id, goChapter, saveProgress, onNowReading, flashEndNotice],
   );
 
   const chromeFlash = useCallback((visible: boolean) => {
@@ -236,7 +244,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     return () => window.removeEventListener("keydown", onKey);
   }, [turnPage, navigate, sourceId, mangaId, toggleFullscreen, settings.mode, settings.direction, pages.length]);
 
-  const chapterTitle = chapterLabel(dataQuery.data?.chapter ?? null);
+  const chapterTitle = chapterLabel(chapter);
   const total = pages.length;
   const displayPage = Math.min(currentPage + 1, Math.max(total, 1));
 
@@ -253,22 +261,22 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-black" data-reader-root>
       {/* The pages themselves. Webtoon is one continuous scroll; paged fills the screen and turns. */}
-      {dataQuery.isLoading ? (
+      {pagesQuery.isLoading ? (
         <div className="flex flex-1 items-center justify-center text-white/70">
           <Loader2 className="h-8 w-8 animate-spin" strokeWidth={1.5} />
         </div>
-      ) : dataQuery.isError ? (
+      ) : pagesQuery.isError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <TriangleAlert className="h-10 w-10 text-amber-300" strokeWidth={1.5} />
           <p className="max-w-md text-sm leading-relaxed text-white/80">
-            {(dataQuery.error as Error).message.includes("not downloaded")
+            {(pagesQuery.error as Error).message.includes("not downloaded")
               ? t("manga.reader.offlineHint")
               : t("manga.reader.loadFailed")}
           </p>
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => dataQuery.refetch()}
+              onClick={() => pagesQuery.refetch()}
               className="flex items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
             >
               <RotateCw className="h-4 w-4" strokeWidth={2} />
@@ -408,6 +416,20 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         )}
       </AnimatePresence>
 
+      {/* The last page of the last chapter: said, then gone. */}
+      <AnimatePresence>
+        {endNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur"
+          >
+            {t("manga.reader.noNext")}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <BottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title={t("manga.reader.settings")}>
         <div className="px-1 pb-2">
           <p className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.readingMode")}</p>
@@ -462,7 +484,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         <ChapterSheetList
           chapters={chapters}
           currentId={chapterId}
-          readChapterIds={dataQuery.data?.readChapterIds ?? new Set<string>()}
+          readChapterIds={readChapterIds}
           onPick={(chapter) => {
             setChaptersOpen(false);
             goChapter(chapter);
@@ -473,8 +495,11 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
   );
 }
 
-/** The chapter sheet's rows: the whole title's chapters, read ones ticked, opening on the
- *  chapter being read. Scrolled to the current chapter, not the top of a very long list. */
+/** The chapter sheet's rows: read ones ticked, opening on the chapter being read (scrolled to,
+ *  not the top of a very long list). A window around the current chapter renders first - a
+ *  thousand-chapter title must not build a thousand rows the moment the sheet opens. */
+const SHEET_WINDOW = 30;
+
 function ChapterSheetList({ chapters, currentId, readChapterIds, onPick }: {
   chapters: MangaChapter[];
   currentId: string;
@@ -483,12 +508,21 @@ function ChapterSheetList({ chapters, currentId, readChapterIds, onPick }: {
 }) {
   const { t } = useTranslation();
   const currentRef = useRef<HTMLButtonElement | null>(null);
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: "center" });
-  }, []);
+  }, [showAll]);
+
+  const currentIndex = chapters.findIndex((chapter) => chapter.id === currentId);
+  const windowed = !showAll && chapters.length > SHEET_WINDOW * 2;
+  const from = windowed ? Math.max(0, Math.min(currentIndex - SHEET_WINDOW, chapters.length - SHEET_WINDOW * 2)) : 0;
+  const to = windowed ? Math.min(chapters.length, from + SHEET_WINDOW * 2) : chapters.length;
+  const visible = chapters.slice(from, to);
+
   return (
     <div className="max-h-[60vh] overflow-y-auto px-1 pb-2">
-      {chapters.map((chapter) => {
+      {from > 0 && <p className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{t("manga.reader.hiddenChapters", { count: from })}</p>}
+      {visible.map((chapter) => {
         const isCurrent = chapter.id === currentId;
         return (
           <button
@@ -509,6 +543,14 @@ function ChapterSheetList({ chapters, currentId, readChapterIds, onPick }: {
           </button>
         );
       })}
+      {windowed && (
+        <button
+          onClick={() => setShowAll(true)}
+          className="mt-1 w-full rounded-xl px-3 py-3 text-center text-sm font-bold text-accent-text transition-colors hover:bg-accent/10"
+        >
+          {t("manga.reader.showAllChapters", { count: chapters.length })}
+        </button>
+      )}
     </div>
   );
 }
@@ -691,30 +733,31 @@ function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFl
   }, [pageIndex]);
 
   return (
-    <div className="relative flex flex-1 overflow-hidden" onClick={onFlashChrome}>
-      <div ref={scrollerRef} className="flex flex-1 items-center justify-center overflow-auto">
+    <div
+      className="relative flex flex-1 overflow-hidden"
+      onClick={(event) => {
+        // Tap zones over the whole screen, not just the page (Mihon's behavior): the outer
+        // thirds turn, the middle toggles chrome. In RTL the zones flip: the story's forward
+        // is to the left, as a manga reader expects.
+        const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const zone = x < rect.width * 0.33 ? "left" : x > rect.width * 0.67 ? "right" : "middle";
+        if (zone === "middle") {
+          onFlashChrome();
+          return;
+        }
+        const forward = zone === (direction === "rtl" ? "left" : "right");
+        onTurn(forward ? 1 : -1);
+      }}
+    >
+      {/* m-auto, not justify-center: a page taller than the screen (fit width / original) has
+          to scroll from its top, and a centered flex child clips its top half instead. */}
+      <div ref={scrollerRef} className="flex min-h-0 flex-1 overflow-auto">
         {page && (
-          <img
-            key={page.url}
+          <PageImage
             src={readerPageSrc(page.url)}
             alt={`Page ${pageIndex + 1}`}
-            className={cn("select-none", FIT_CLASS[fit])}
-            decoding="async"
-            draggable={false}
-            onClick={(event) => {
-              // Tap zones: the outer thirds turn, the middle toggles chrome. In RTL the zones flip:
-              // the story's forward is to the left, as a manga reader expects.
-              event.stopPropagation();
-              const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-              const x = event.clientX - rect.left;
-              const zone = x < rect.width * 0.33 ? "left" : x > rect.width * 0.67 ? "right" : "middle";
-              if (zone === "middle") {
-                onFlashChrome();
-                return;
-              }
-              const forward = zone === (direction === "rtl" ? "left" : "right");
-              onTurn(forward ? 1 : -1);
-            }}
+            fit={fit}
           />
         )}
       </div>
@@ -745,21 +788,77 @@ function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFl
 
 /** A reader page's <img> with the states a page can be in: reserved space while it loads, the
  *  image itself once decoded (its aspect ratio reported the first time, so the webtoon's
- *  placeholders stop moving), and - instead of a silent broken icon - a retry. `load` false
- *  means the bitmap is released (outside the webtoon window). */
-function PageImage({ src, alt, load, aspectRatio, onFirstDecode, className }: {
+ *  placeholders stop moving), and - instead of a silent broken icon - a retry.
+ *
+ *  Two shapes: webtoon (no `fit`) sizes by the strip - full width, reserved height from the
+ *  chapter's aspect ratio, and `load` false means the bitmap is released (outside the loading
+ *  window). Paged (`fit` set) sizes by the fit mode instead, and shows a spinner over the
+ *  reserved area while the page arrives - one page is all there is on screen, so its arrival
+ *  deserves more than a black rectangle. */
+function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, className }: {
   src: string;
   alt: string;
-  load: boolean;
-  aspectRatio: number | null;
+  load?: boolean;
+  aspectRatio?: number | null;
   onFirstDecode?: (ratio: number) => void;
+  fit?: ReaderSettings["fit"];
   className?: string;
 }) {
   const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
-  useEffect(() => setError(false), [src, load, attempt]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    setError(false);
+    setLoaded(false);
+  }, [src, load, attempt]);
   const reserved = aspectRatio ? { aspectRatio: String(aspectRatio) } : { aspectRatio: "3/4" };
+
+  if (fit) {
+    return (
+      <div className="relative m-auto flex min-h-full select-none items-center justify-center">
+        {error ? (
+          <div className="flex aspect-[3/4] w-[50vmin] flex-col items-center justify-center gap-3 bg-white/[.03] text-white/60">
+            <TriangleAlert className="h-7 w-7 text-amber-300/80" strokeWidth={1.5} />
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setAttempt((n) => n + 1);
+              }}
+              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <RotateCw className="h-3.5 w-3.5" strokeWidth={2} />
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : (
+          <>
+            {!loaded && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-white/40" strokeWidth={1.5} />
+              </div>
+            )}
+            <img
+              key={`${src}-${attempt}`}
+              src={src}
+              alt={alt}
+              className={cn("select-none", !loaded && "opacity-0", FIT_CLASS[fit])}
+              decoding="async"
+              draggable={false}
+              onLoad={(event) => {
+                setLoaded(true);
+                const img = event.currentTarget;
+                if (img.naturalWidth > 0) onFirstDecode?.(img.naturalWidth / img.naturalHeight);
+              }}
+              onError={() => setError(true)}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="relative w-full select-none">
       {error ? (

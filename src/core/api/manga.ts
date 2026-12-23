@@ -8,6 +8,7 @@ import { getPlatform } from "../platform";
 import { cachedAnime, cachedChapters, downloadedChapters, readProgress } from "../db/schema";
 import type { ExtensionRuntime } from "../extensions/runtime";
 import { fetchPiecesInParallel, type ParallelPiece } from "./downloadParallel";
+import { orderChaptersForReading } from "./chapterOrder";
 
 const getDb = () => getPlatform().db.get();
 import { cacheAnime, getCachedAnime } from "../offlineCache";
@@ -126,18 +127,19 @@ async function cacheChapterList(sourceId: string, mangaId: string, chapters: Man
     .run();
 }
 
-/** The chapter list of a manga title; whatever loads is cached for offline use. */
+/** The chapter list of a manga title, in story order (see chapterOrder.ts); whatever loads is
+ *  cached for offline use. */
 export async function chaptersOf(runtime: ExtensionRuntime, sourceId: string, mangaId: string): Promise<MangaChapter[]> {
   try {
     const chapters = await runtime.getChapterList(sourceId, mangaId);
     if (chapters.length > 0) await cacheChapterList(sourceId, mangaId, chapters);
-    return chapters;
+    return orderChaptersForReading(chapters);
   } catch (error) {
     // The source is unreachable - the cached list stands in, as cachedAnime does for the title.
     const cached = await getCachedChapters(sourceId, mangaId);
     if (cached && cached.length > 0) {
       logger.info("manga", `${sourceId}/${mangaId}: chapter list served from cache (${cached.length} chapters)`);
-      return cached;
+      return orderChaptersForReading(cached);
     }
     throw error;
   }

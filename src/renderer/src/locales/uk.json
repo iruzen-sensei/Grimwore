@@ -1204,7 +1204,9 @@
       "fitWidth": "За шириною",
       "fitHeight": "За висотою",
       "fitOriginal": "Оригінальний розмір",
-      "currentChapter": "Читається зараз"
+      "currentChapter": "Читається зараз",
+      "showAllChapters": "Показати всі розділи ({{count}})",
+      "hiddenChapters": "… приховано раніших розділів: {{count}}"
     },
     "downloadsSection": "Розділи манґи",
     "deleteChapterFiles": "Видалити {{count}} файл",
