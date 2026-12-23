@@ -5,7 +5,7 @@
 // for all of them at once.
 import { describe, expect, it } from "vitest";
 import type { SourceInfo } from "@shared/types";
-import { isMangaSourceId, pickSourceOfKind, sourceKindOf, sourcesOfKind, type SourceKind } from "./sourceKind";
+import { isMangaSourceId, pickBrowsingSource, pickSourceOfKind, sourceKindOf, sourcesOfKind, type SourceKind } from "./sourceKind";
 
 // The shape pickSourceOfKind reads; only id+capabilities matter, so a minimal object is honest.
 function src(id: string, capabilities: string[] = [], name = id): SourceInfo {
@@ -79,5 +79,36 @@ describe("pickSourceOfKind - the isolation guarantee", () => {
     // The first-install path (sources.tsx) routes by kind; this pins the picking half.
     expect(pickSourceOfKind([MANGA_PREFIX, ANIME_A], "anime", null)?.id).toBe("apk:anione");
     expect(pickSourceOfKind([ANIME_A, MANGA_PREFIX], "manga", null)?.id).toBe("apkm:mihon");
+  });
+});
+
+describe("pickBrowsingSource - the catalog's one surface", () => {
+  it("the anime slot's pick wins, whatever its kind - there is no mode to switch anymore", () => {
+    // The unified catalog writes whichever source was picked into the anime slot, manga included:
+    // a manga source selected on the sources page is what the catalog must browse next.
+    expect(pickBrowsingSource([ANIME_A, MANGA_PREFIX], MANGA_PREFIX.id, MANGA_PREFIX.id)?.id).toBe("apkm:mihon");
+    expect(pickBrowsingSource([MANGA_PREFIX, ANIME_A], MANGA_PREFIX.id, null)?.id).toBe("apkm:mihon");
+  });
+
+  it("the manga slot answers when only it names an installed source", () => {
+    // A pre-unification install points the manga slot at its manga source and the anime slot at
+    // nothing: the catalog must still browse the manga pick rather than waiting for a re-pick.
+    expect(pickBrowsingSource([ANIME_A, MANGA_PREFIX], null, MANGA_PREFIX.id)?.id).toBe("apkm:mihon");
+    // A stale anime slot (uninstalled) defers to the manga slot the same way.
+    expect(pickBrowsingSource([MANGA_PREFIX], "apk:gone", MANGA_PREFIX.id)?.id).toBe("apkm:mihon");
+  });
+
+  it("with no picks at all, the first anime source keeps the catalog's old fallback", () => {
+    expect(pickBrowsingSource([MANGA_PREFIX, ANIME_A, ANIME_B], null, null)?.id).toBe("apk:anione");
+  });
+
+  it("a manga-only install browses its manga source - the catalog serves both kinds", () => {
+    expect(pickBrowsingSource([MANGA_PREFIX, MANGA_CAP], null, null)?.id).toBe("apkm:mihon");
+    expect(pickBrowsingSource([MANGA_CAP_ONLY], null, null)?.id).toBe("js:mangasrc");
+  });
+
+  it("an empty or missing list answers undefined so the page shows its own empty state", () => {
+    expect(pickBrowsingSource(undefined, null, null)).toBeUndefined();
+    expect(pickBrowsingSource([], "apk:anione", "apkm:mihon")).toBeUndefined();
   });
 });

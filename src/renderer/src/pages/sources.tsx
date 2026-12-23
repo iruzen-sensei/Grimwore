@@ -166,15 +166,11 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const setActiveMangaSourceId = useUiStore((s) => s.setActiveMangaSourceId);
   const sourceKindOf_ = (id: string) => (id.startsWith("apkm:") ? "manga" : "anime") as "manga" | "anime";
   const selectSource = (id: string) => {
-    if (sourceKindOf_(id) === "manga") {
-      setActiveMangaSourceId(id);
-      // Selecting a manga source is the user's way of saying what the shared home and catalog
-      // should serve next (they render their manga bodies for it).
-      useUiStore.getState().setBrowseKind("manga");
-    } else {
-      setActiveSourceId(id);
-      useUiStore.getState().setBrowseKind("anime");
-    }
+    // One browse source of any kind: the catalog follows whatever was picked here, anime or
+    // manga alike. The manga slot stays in step too, so the search page's manga pick and this
+    // page's own highlight keep their state without a second mode for the catalog to get stuck in.
+    setActiveSourceId(id);
+    if (sourceKindOf_(id) === "manga") setActiveMangaSourceId(id);
   };
 
   const installedSources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });

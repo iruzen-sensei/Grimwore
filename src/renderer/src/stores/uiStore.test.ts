@@ -88,16 +88,14 @@ describe("persistence shape", () => {
     expect(parsed.state.activeMangaSourceId).toBe("apkm:mihon");
   });
 
-  it("the browse kind defaults to anime and flips for the shared home/catalog pages", async () => {
-    // What an existing install from before the unified pages gets: no browseKind in its
-    // persisted blob, so the merge lands on "anime" - the pages they always served.
-    expect(useUiStore.getState().browseKind).toBe("anime");
-    useUiStore.getState().setBrowseKind("manga");
-    expect(useUiStore.getState().browseKind).toBe("manga");
+  it("the browse kind is gone from the persisted state (the catalog has one surface of its own now)", async () => {
+    // What an existing install from the kind-toggle era gets: its persisted blob still carries a
+    // browseKind, which the merge now simply ignores - no mode for the catalog to get stuck in.
+    useUiStore.getState().setActiveSourceId("apkm:mihon");
     await new Promise((resolve) => setTimeout(resolve, 0));
     const raw = storage.getItem("hibiki-ui");
-    expect(raw && JSON.parse(raw).state.browseKind).toBe("manga");
-    useUiStore.getState().setBrowseKind("anime");
+    expect(raw && "browseKind" in JSON.parse(raw).state).toBe(false);
+    expect((useUiStore.getState() as unknown as { browseKind?: string }).browseKind).toBeUndefined();
   });
 
   it("the store's declared default for the new key is null (pre-section profiles merge to it)", () => {

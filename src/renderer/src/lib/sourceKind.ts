@@ -38,3 +38,22 @@ export function pickSourceOfKind(
   const ofKind = sourcesOfKind(all, kind);
   return ofKind.find((s) => s.id === activeId) ?? ofKind[0];
 }
+
+/**
+ * The one source the catalog browses, now that it has no manga mode: the active pick of either
+ * kind (the anime slot first - it is the one the sources page has always written - then the manga
+ * slot, which selecting a manga source also writes), else the first anime source, else the first
+ * source of any kind, else null. The catalog shows whatever source this returns, so a manga
+ * source appears in it exactly like an anime one - no second page, no toggle to get stuck in.
+ */
+export function pickBrowsingSource(
+  all: SourceInfo[] | undefined,
+  activeAnimeId: string | null,
+  activeMangaId: string | null,
+): SourceInfo | undefined {
+  const sources = all ?? [];
+  return sources.find((s) => s.id === activeAnimeId)
+    ?? sources.find((s) => s.id === activeMangaId)
+    ?? sourcesOfKind(sources, "anime")[0]
+    ?? sources[0];
+}

@@ -19,8 +19,8 @@ export function GenreChip({ genre, sourceId, className }: { genre: string; sourc
   // The same key the catalog and the filter panel read, so this costs no extra request.
   const catalog = useFilterCatalog(sourceId);
   const target = genreFilterFor(catalog.data, genre);
-  // A manga title's chip opens the manga catalog (its own kind's browse surface), never the
-  // anime catalog - and never re-points the anime pick at a manga source.
+  // A manga title's chip keeps the manga slot in step (search and the sources page read it), but
+  // the catalog itself has one surface now: the intent also switches it to this source.
   const isManga = sourceKindOf({ id: sourceId, capabilities: [] as never }) === "manga" || sourceId.startsWith("apkm:");
   return (
     <button
@@ -32,13 +32,7 @@ export function GenreChip({ genre, sourceId, className }: { genre: string; sourc
         const intent = target
           ? { sourceId, filters: { [target.filterId]: target.value } as const }
           : { sourceId, filters: {} as Record<string, never>, query: genre };
-        if (isManga) {
-          setActiveMangaSourceId(sourceId);
-          useUiStore.getState().setBrowseKind("manga");
-          requestCatalog(intent);
-          void navigate({ to: "/catalog" });
-          return;
-        }
+        if (isManga) setActiveMangaSourceId(sourceId);
         setActiveSourceId(sourceId);
         requestCatalog(intent);
         void navigate({ to: "/catalog" });

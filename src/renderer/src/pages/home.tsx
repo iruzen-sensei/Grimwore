@@ -99,7 +99,7 @@ function shuffled<T>(items: T[]): T[] {
 /**
  * The one home page, for both kinds of content: the anime body's rows (hero, popular, latest,
  * continue watching) plus its manga continue-reading row - manga has no home of its own; its
- * browsing lives in the catalog (an in-page Anime | Manga filter there).
+ * browsing lives in the catalog, which serves whichever source is active, of either kind.
  */
 export function CatalogPage() {
   return <AnimeHomeBody />;
