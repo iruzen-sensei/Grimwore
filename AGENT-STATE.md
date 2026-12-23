@@ -185,6 +185,59 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-23 (part 14): the pages that could only 404, and the reader rebuilt around them (e3f3e9a)
+
+User: manga source installs "feel heavy and lag", reading any manga "the pages dont load and the
+whole reader experience is a mess"; asked for a professional rebuild, tests, and GitHub help.
+
+THE PAGES (root cause, proven): the APK host returns every page as
+`hibiki-apk-image://img?s=<source>&u=<url>` (the host's /image route fetches with the source's own
+headers - Server.kt image()). The reader's pageSrc() only knew http/data/blob and FILE PATHS: the
+proxied scheme fell to downloadFileUrl() → `hibiki-download://local/hibiki-apk-image%3A...` → the
+downloads handler fs.realpath'd "hibiki-apk-image://…" as a FILENAME → 404 on every online page.
+Nobody ever consumed the scheme (grep: only main's handler + the CSP test). Fix: readerPageSrc()
+in lib/readerPage.ts - any schemed url passes through; one-letter "schemes" (Windows C:) don't;
+unit tests cover the proxied url, drive letters, bare paths.
+
+LIVE PROOF (the whole chain, in the real app): `npx vite build` then `electron . --no-sandbox
+--remote-debugging-port=9333` with `HIBIKI_JAVA=/tmp/jdk21/bin/java` (locateApkHost: dev resolves
+the host from <appPath>/apk-host/build/install + HIBIKI_JAVA/JAVA_HOME) and DISPLAY=:99 Xvfb.
+Skip onboarding via localStorage "hibiki-ui" version: 2. Install through the app's own IPC
+(window.hibiki.sources.install(marketplaceExtension, repoUrl) from CDP eval - the marketplace UI
+itself was showing a stale persisted repositories query). Then open
+#/read/<enc source>/<enc manga>/<enc chapter>: pages decode 1100x1564 via the scheme, icons load,
+ArrowRight pages the webtoon (scrollTop ~one page), 'm' flips to paged (1 img, decoded), page turns,
+Escape exits to the title. NOTE: better-sqlite3 is compiled for ELECTRON's ABI - `ELECTRON_RUN_AS_NODE=1
+electron -e` is how to query the app's sqlite from the shell; plain node fails (that was the old
+"DLOPEN" mystery, not a real app bug).
+
+THE READER REBUILD (read.$sourceId.$mangaId.$chapterId.tsx, Mihon's ReadingMode/ReaderPreferences
+from mihonapp/mihon as the behavior reference): webtoon resume (was ignored), chrome page counter
+(was hardcoded "1/N"), unmount progress write (webtoon saved page 1 - the state it never updated),
+all three fixed via one currentPageRef; per-page retry states; paged fit modes (screen/width/
+height/original) + preload ±3 with decode(); chapter sheet with read ticks opening on the current
+chapter; page scrubber; chapter prev/next in chrome for BOTH modes; end-of-strip Next chapter
+button; fullscreen (f); webtoon keyboard paging; direction-aware turns that never mirror art.
+i18n keys added to en/ru/uk (reader.chapterList/fullscreen/pageScrub/readingMode/direction/
+fitTitle/fit*/currentChapter + common.retry).
+
+PERF: install+conversion measured live at 1.3-2.5s per extension (achymanga 2.52s, mangadex 2.06s,
+mangamillion 1.31s, weebcentral 1.43s including the GitHub download) - fast here; Windows AV
+scanning is the user-side multiplier and out of reach. The verify loop (forName true) STAYS:
+it is the mechanism that catches verifier-rejected constructors (the part-12 Windows bug class);
+CI's SamplesTest.verifyAll re-proves it per fixture. The real app-side win: root.tsx's boot
+activity ping now filters out apkm: sources (manga sources cannot answer pingOnline - "Manga
+sources do not support pingOnline()" - so a big multi-source install meant 100+ guaranteed-error
+host round trips every launch; most of the "heavy the moment I added manga sources" feel).
+
+Host route reminder: /source/<id>/<method> uses getChapterList / getPageList (NOT chapters/pages);
+search body is {"request": {...}}, chapters {"titleId"}, pages {"titleId","chapterId"}; the host
+only installs from https URLs (keiyoushi prunes old releases - resolve current ones via the GitHub
+API releases?per_page=100; fixtures in apk-host/apk-fixtures/ are the stable copies).
+
+Gates: tsc -b, 377 web (49 files, +readerPage tests), 492 main. CI green (e3f3e9a, both workflows).
+Delivered hibiki-3.4.0-e3f3e9a.apk/.exe.
+
 ## Session 2026-12-23 (part 13): manga stops being a mode, and the not-opening report (9e3779b)
 
 User: "the app on my pc isnt even opening now and about the manga page it isnt even needed cause
