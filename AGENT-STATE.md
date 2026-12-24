@@ -185,6 +185,54 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 17): reader rotation, visible manga downloads, player upgrades (f14ddf0)
+
+User report: the reader flips the phone to landscape and won't re-orient; no visible way to
+download mangas (wants the video side's multi-connection trick); "would these changes benefit the
+app" + a pasted release-notes list (mpv, next-episode ready, jump-back, lighter quality, per-
+network limits, exact resume, gone-file fallback, mobile player layout, speed slider, dead server
+15s, instant downloaded start). Sandbox recycled AGAIN (repo wiped, better-sqlite3 ABI, /tmp/jdk21
+gone; keiyoushi's 1770-extension list froze the tab once - driven via console IPC instead).
+
+ORIENTATION: __root.tsx treated /read/ like /watch/ -> setOrientation('landscape') on entry =
+SENSOR_LANDSCAPE, stuck until leaving. Reader now keeps the user's own rotation ('auto'); bars +
+keep-awake unchanged. Desktop N/A (device undefined).
+
+MANGA DOWNLOADS: the entire pipeline already existed (fetchPiecesInParallel = the multi-connection
+trick, queue MAX_CONCURRENT_CHAPTER_JOBS=2, pause/resume, offline serving) - only the door was
+missing. Chapters header gains a Download button + BottomSheet (unread / next 10 / all; skips
+downloaded), i18n x3. Found driving it live (AchyManga installed from keiyoushi via console
+hibiki.sources.marketplace + install):
+1. Sheet labels shipped {count} - i18n needs {{count}}.
+2. Desktop chapter downloads died 'fetch failed': page URLs are the host's proxied
+   hibiki-apk-image://img?s=&u= form; Node fetch can't load it. downloadTransfer.fetchThrough
+   routes APK_IMAGE_SCHEME through apkHost.fetchRaw (same as the renderer's <img>).
+3. AchyManga 429s a whole-title burst: fetchPageWithBackoff retries 429/502-504 at 3s/9s.
+4. A rate-limited chapter wore the 'Downloaded' badge: rows are written per page. New complete
+   column (0024 + journal entry - THE JOURNAL GATES MIGRATIONS; tests read migrations from the dir
+   but run only journaled ones, forgetting it = 'no such column' in two tests), per-page rows
+   false, final write true; renderer badge/batch/menu treat partial as to-download; resume skips
+   pages on disk. Old rows backfilled complete=1.
+Live: 5-chapter batch -> 3 whole (12MB/51p, 9.9MB/36p, 7.5MB/33p), 4&5 partial under 429
+(14p/6p) -> now resumable; sheet options interpolate (5)/(5)/(5).
+
+PLAYER LIST: implemented speed slider 0.25-4x + preset chips (SpeedPage, playbackSpeed widened to
+number, clamped to hundredths); jump-back pill after a scrub landing >=30s from scrub start (5s
+window, watch.jumpBack x3); gone downloaded file plays online (getDownloadedEpisode null when the
+video file's stat is missing; remove() always clears the row); per-network quality limits
+(playerPrefs wifiQualityCap null / mobileQualityCap 720, Settings > Network QualityLimitRow,
+autoQualityCap clamps tiers); next-episode warmup (onProgress prefetches the playerList listOnly
+for the next episode 120s before end, once per episode). ALREADY EXIST (verified, left alone):
+dead-server/slow-vs-dead policy (streamPolicy.ts), DASH (dash.js), resume, downloaded fast start
+(FilesServer + spans), mobile player layout, adaptive quality (connectionQuality tiers + data
+saver). NOT TAKEN (said so): mpv - a native per-platform player surface for what hls.js+dash.js
+already play.
+
+Gates: tsc, 377 web, 501 main (3 e2e skips = CI's JDK). CI green both workflows. Delivered
+hibiki-3.4.0-f14ddf0.apk/.exe. NOT live-verified: speed page UI, jump-back pill, quality settings
+render (compile+unit level only; the player needs a stream driven - do this next session if the
+user reports anything).
+
 ## Session 2026-12-23 (part 16): the wedged WebView - one root cause behind "nothing fetches" (2b9f403)
 
 User report: manga sources fetch nothing at all; the reader opens with no images, no back
