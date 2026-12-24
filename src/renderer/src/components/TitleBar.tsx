@@ -92,6 +92,11 @@ export function TitleBar() {
   // titleBarOverlay) gets none of that automatically, so it's wired up by hand here (macOS does it
   // itself). Same `e.target === e.currentTarget` guard as the drag handler above, so double-clicking
   // the search box or a nav button doesn't also toggle the window.
+  // Subscribed, not getState(): a logo picked in Settings > Appearance lands here the moment
+  // it is picked - the first version read a snapshot and the title bar kept the old logo until
+  // something else happened to re-render it.
+  const brandLogo = brandingStore((s) => s.brandLogo);
+
   const onBarDoubleClick = (e: React.MouseEvent) => {
     if (!mac && e.target === e.currentTarget) hibiki.window.toggleMaximize();
   };
@@ -99,7 +104,7 @@ export function TitleBar() {
   return (
     <div className={cn("app-drag relative flex h-10 shrink-0 items-center bg-app-surface", mac && !fullScreen ? MAC_LIGHTS_INSET : "pl-3")} onMouseDown={onBarMouseDown} onDoubleClick={onBarDoubleClick}>
       <div className="flex shrink-0 items-center gap-1">
-        <img src={brandingStore.getState().brandLogo ?? appIcon} alt="" className="mr-1.5 h-6 w-6 rounded-[7px] object-cover" />
+        <img src={brandLogo ?? appIcon} alt="" className="mr-1.5 h-6 w-6 rounded-[7px] object-cover" />
         <button
           onClick={() => router.history.back()}
           disabled={!canGoBack}

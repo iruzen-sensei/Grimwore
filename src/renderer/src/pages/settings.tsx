@@ -1133,11 +1133,45 @@ function AiSection() {
     }
   };
 
+  // The places a key or server actually comes from, one tap each: Google's free-tier AI Studio
+  // keys, Z.ai's GLM, and a fully local Ollama. Only the endpoint and model are filled in - the
+  // key is always the person's own to paste, and no key ships inside the app.
+  const presets: Array<{ id: string; label: string; baseUrl: string; model: string }> = [
+    { id: "gemini", label: t("settings.ai.presetGemini"), baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" },
+    { id: "glm", label: t("settings.ai.presetGlm"), baseUrl: "https://api.z.ai/api/paas/v4", model: "glm-5.3-flash" },
+    { id: "local", label: t("settings.ai.presetLocal"), baseUrl: "http://127.0.0.1:11434/v1", model: "" },
+  ];
+  const applyPreset = (preset: (typeof presets)[number]) => {
+    setBaseUrl(preset.baseUrl);
+    if (preset.model) setModel(preset.model);
+    if (status.kind === "ok") setStatus({ kind: "idle" });
+  };
+
   return (
     <SettingsSection>
       <h2 className="mb-1 text-xl font-bold text-text">{t("settings.ai.title")}</h2>
       <p className="mb-6 text-sm leading-relaxed text-muted">{t("settings.ai.hint")}</p>
       <SettingsGroup>
+        <div className="px-4 py-3">
+          <p className="text-sm font-semibold text-text">{t("settings.ai.presets")}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.presetsHint")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => applyPreset(preset)}
+                className={cn(
+                  "h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors",
+                  baseUrl === preset.baseUrl
+                    ? "bg-accent text-accent-fg"
+                    : "bg-text/[.06] text-muted hover:bg-text/[.1] hover:text-text",
+                )}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.baseUrl")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.baseUrlHint")}</p>

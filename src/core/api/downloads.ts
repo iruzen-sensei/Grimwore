@@ -77,6 +77,11 @@ interface DownloadState {
   // with it, so a retry (or a fresh `start` of the same episode) continues where it stopped
   // instead of beginning from byte 0. Set by runDownload's catch, cleared when it runs again.
   errored?: boolean;
+  // How many automatic retries a transient failure has used (a rate-limited or briefly
+  // unreachable source), and where the download stood when the last one happened - progress
+  // past that point resets the count, so a long download that hits the odd 429 never runs out.
+  retryCount?: number;
+  errorPercent?: number;
   // The resume journal's serialization chain (see writeJournal) and its throttle timestamp.
   journalWrite?: Promise<void>;
   journalAt?: number;
@@ -703,6 +708,9 @@ function jobKey(job: QueuedJob): string {
   return job.kind === "start" ? downloadKeyId(job.request) : job.key;
 }
 
+/** The auto-retry's waits (see runDownload's catch) - mutable so the tests can shrink them. */
+export const autoRetry: { delaysMs: number[] } = { delaysMs: [15_000, 30_000, 60_000] };
+
 /** How a download is named in the log: which title and episode, not its opaque ids. */
 function jobLabel(request: DownloadRequest): string {
   return `${request.sourceId} "${request.animeTitle}" ${request.episodeLabel}`;
@@ -718,6 +726,14 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
   let activeCount = 0;
   const jobQueue: QueuedJob[] = [];
   const send = (progress: DownloadProgress) => getPlatform().events.emit(IPC.downloadsProgress, progress);
+
+  // A transient failure retries on its own: three waits, growing, then the error chip is the
+  // truth. A rate-limited source (HTTP 429) clears well inside the second wait in practice; a
+  // brief network blip inside the first. Content errors (a 403, a broken playlist) are not
+  // transient - they wait for the retry button like always.
+  // Exported mutable on purpose: the tests shrink the waits to milliseconds.
+  const isTransientDownloadError = (text: string) =>
+    /HTTP 429|HTTP 5\d\d/.test(text) || /ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|fetch failed|network/i.test(text);
 
   async function runDownload(state: DownloadState): Promise<void> {
     const key = downloadKeyId(state.request);
@@ -735,6 +751,10 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
       // chunk) feeds the readout, and the ones that don't simply report position alone.
       const onProgress = (percent: number, justLanded?: number) => {
         state.lastPercent = percent;
+        if (percent > (state.errorPercent ?? -1)) {
+          state.retryCount = 0;
+          state.errorPercent = percent;
+        }
         send({ ...at, status: "downloading", percent, speedBytesPerSecond: speedOf(state, justLanded) });
       };
       if (state.link.type === "DIRECT_HLS") await downloadHls(state, onProgress);
@@ -749,15 +769,33 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
       send({ ...at, status: "done", filePath: state.outFile });
     } catch (err) {
       if (!isAbortError(err)) {
-        logger.warn("download", `${label}: failed at ${state.lastPercent}%: ${errorText(err)}`);
+        const message = err instanceof Error ? err.message : String(err);
+        logger.warn("download", `${label}: failed at ${state.lastPercent}%: ${message}`);
         // The entry stays: its partial file and resume point survive the failure, so the retry
         // button (a fresh start of the same episode, see start) picks the transfer back up from
         // where it stopped rather than throwing away what already landed. The journal says
         // "paused" so a restart after the failure doesn't auto-resume what the user hasn't asked
         // for again - the error chip's retry is exactly that ask.
         state.errored = true;
+        state.errorPercent = state.lastPercent;
         writeJournal(state, "paused", true);
-        send({ ...at, status: "error", message: err instanceof Error ? err.message : String(err), percent: state.lastPercent });
+        // A transient failure tries again on its own, growing waits between; the error the chip
+        // shows says so. A manual retry in the meantime simply wins the race - the timer's own
+        // attempt stands down for the running flag, and a completed or cancelled entry for its
+        // absence from the map.
+        const attempt = state.retryCount ?? 0;
+        if (attempt < autoRetry.delaysMs.length && isTransientDownloadError(message)) {
+          const delayMs = autoRetry.delaysMs[attempt];
+          state.retryCount = attempt + 1;
+          send({ ...at, status: "error", message: `${message} (retrying in ${Math.round(delayMs / 1000)}s)`, percent: state.lastPercent });
+          setTimeout(() => {
+            if (state.cancelled || state.running || !state.errored || !downloads.has(key)) return;
+            jobQueue.push({ kind: "resume", key });
+            pumpQueue();
+          }, delayMs);
+          return;
+        }
+        send({ ...at, status: "error", message, percent: state.lastPercent });
         return;
       }
       if (state.cancelled) {

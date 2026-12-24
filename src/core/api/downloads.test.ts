@@ -5,8 +5,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
+import { autoRetry } from "./downloads";
 import { applyMigrations, type MigrationJournal } from "../db/migrate";
 import { installPlatform } from "../platform";
 import type { Platform } from "../../platform/types";
@@ -48,7 +49,11 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
   const requested: { url: string; headers?: Record<string, string> }[] = [];
   const body = (url: string) => {
     if (!(url in remote)) throw new Error(`HTTP 404`);
-    return remote[url];
+    // A value like "!HTTP 429" is that thrown error instead of a body - how a test makes one
+    // request fail with a chosen status.
+    const value = remote[url];
+    if (value.startsWith("!")) throw new Error(value.slice(1));
+    return value;
   };
   const events: DownloadProgress[] = [];
   const listeners = new Set<(progress: DownloadProgress) => void>();
@@ -597,5 +602,49 @@ describe("a resumed stream re-resolves its playlist", () => {
     expect(files.get(outFile)).toBe("aaaabbbbcccc");
     expect(requested.filter((r) => r.url === "https://x/s3.ts")).toHaveLength(1);
     expect(requested.filter((r) => r.url === "https://x/s1.ts" || r.url === "https://x/s2.ts")).toHaveLength(0);
+  });
+});
+
+describe("a transient failure retries on its own", () => {
+  afterEach(() => { autoRetry.delaysMs = [15_000, 30_000, 60_000]; });
+
+  it("a rate-limited segment waits and finishes without anyone touching the chip", async () => {
+    const hlsLink: PlayerLink = { type: "DIRECT_HLS", url: "https://x/p.m3u8", quality: "720p", playerName: "p" };
+    const outFile = "dl/Title/Episode 1.ts";
+    const remote: Record<string, string> = {
+      "https://x/p.m3u8": "#EXTM3U\n#EXTINF:4.0,\nhttps://x/s1.ts\n#EXTINF:4.0,\nhttps://x/s2.ts\n#EXTINF:4.0,\nhttps://x/s3.ts\n",
+      "https://x/s1.ts": "aaaa", "https://x/s2.ts": "bbbb",
+      "https://x/s3.ts": "!HTTP 429", // the source is rate-limiting, for now
+    };
+    autoRetry.delaysMs = [50, 50, 50];
+    const { api, files, events, settled } = await setup(hlsLink, remote);
+    void api.start(request);
+    // The first pass fails on the rate limit and says so; the moment it has, the limit lifts -
+    // the first auto-retry (50ms out) then finds the segment and finishes the job.
+    await vi.waitFor(() => expect(events.some((e) => e.status === "error" && e.message?.includes("retrying"))).toBe(true));
+    remote["https://x/s3.ts"] = "cccc";
+    await settled(request.animeId, ["done", "cancelled"]);
+    await vi.waitFor(() => expect(files.get(outFile)).toBe("aaaabbbbcccc"));
+    // The chip said it was retrying, and exactly one done followed.
+    expect(events.some((e) => e.status === "error" && e.message?.includes("retrying"))).toBe(true);
+    expect(events.filter((e) => e.status === "done")).toHaveLength(1);
+  });
+
+  it("a content error still waits for the person", async () => {
+    const hlsLink: PlayerLink = { type: "DIRECT_HLS", url: "https://x/p.m3u8", quality: "720p", playerName: "p" };
+    const remote: Record<string, string> = {
+      "https://x/p.m3u8": "#EXTM3U\n#EXTINF:4.0,\nhttps://x/s1.ts\n#EXTINF:4.0,\nhttps://x/s2.ts\n",
+      "https://x/s1.ts": "aaaa",
+      "https://x/s2.ts": "!HTTP 403", // forbidden is not transient
+    };
+    autoRetry.delaysMs = [5, 5, 5];
+    const { api, events, settled } = await setup(hlsLink, remote);
+    const failed = settled(request.animeId, ["error"]);
+    void api.start(request);
+    await failed;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    // Forbidden: parked in error on the first failure, no auto-retry announced.
+    expect(events.some((e) => e.status === "error" && e.message?.includes("retrying"))).toBe(false);
+    expect(events.filter((e) => e.status === "error")).toHaveLength(1);
   });
 });
