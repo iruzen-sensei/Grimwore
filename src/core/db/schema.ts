@@ -184,6 +184,11 @@ export const downloadedChapters = sqliteTable(
     pageCount: integer("page_count").notNull(),
     fileSizeBytes: integer("file_size_bytes").notNull(),
     downloadedAt: integer("downloaded_at").notNull(),
+    // 1 only once the last page landed: a row exists from the first page on (so the reader serves
+    // what arrived even if the run is interrupted), and the title page and the batch sheet must
+    // tell "finished" from "partly there" - a chapter cut short by a rate limit used to wear the
+    // same "Downloaded" badge as a whole one.
+    complete: integer("complete").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.sourceId, t.mangaId, t.chapterId] })],
 );

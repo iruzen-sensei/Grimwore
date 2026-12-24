@@ -169,6 +169,13 @@
       "when": 1797774146539,
       "tag": "0023_manga_reading",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1769500000000,
+      "tag": "0024_chapter_complete",
+      "breakpoints": true
     }
   ]
 }

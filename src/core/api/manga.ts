@@ -204,6 +204,7 @@ function toDownloadedChapter(row: typeof downloadedChapters.$inferSelect, titles
     pageCount: row.pageCount,
     fileSizeBytes: row.fileSizeBytes,
     downloadedAt: row.downloadedAt,
+    complete: row.complete === 1,
     mangaTitle: cached?.title ?? row.mangaId,
     mangaPosterUrl: cached?.posterUrl ?? null,
   };
@@ -303,6 +304,26 @@ function sendChapter(progress: ChapterDownloadProgress): void {
   getPlatform().events.emit(IPC.downloadsProgress, progress);
 }
 
+/** A page fetched, retried when the site rate-limits a burst: a whole chapter arriving a few
+ *  connections at a time is exactly the traffic AchyManga-class sites 429 first (a whole-title
+ *  batch then loses its later chapters to a limit the earlier ones tripped). Backoff and try
+ *  again rather than failing the chapter - the piece is either whole on disk or retried from
+ *  scratch, which is the guarantee the parallel fetcher is built on. */
+async function fetchPageWithBackoff(url: string, filePath: string, signal: AbortSignal | undefined): Promise<void> {
+  const delays = [3_000, 9_000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await getPlatform().downloads.fetchToFile({ url, filePath, append: false, buffered: true, signal });
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const rateLimited = /HTTP 429|HTTP 50[234]/.test(message);
+      if (!rateLimited || attempt >= delays.length) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException ? error.name === "AbortError" : (error as { name?: string })?.name === "AbortError";
 }
@@ -332,7 +353,7 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
         path: files.join(dir, name),
         overwrite: true,
         fetch: async () => {
-          await getPlatform().downloads.fetchToFile({ url: page.url, filePath: files.join(dir, name), append: false, buffered: true, signal: state.controller.signal });
+          await fetchPageWithBackoff(page.url, files.join(dir, name), state.controller.signal);
         },
       };
     });
@@ -354,13 +375,20 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
         await recordDownloadedChapter({
           sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
           chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
-          pageCount: pages.length, fileSizeBytes: bytes,
+          pageCount: pages.length, fileSizeBytes: bytes, complete: false,
         });
       },
     });
     // The title's own details go to the offline cache the way an episode download does, so the
     // title page (and the downloads screen's poster) works with the source unreachable.
     await cacheMangaTitle(runtime, state.sourceId, state.mangaId);
+    // Whole, at last: the row's complete flag flips (every earlier write said false, so an
+    // interrupted chapter never wore a finished chapter's badge).
+    await recordDownloadedChapter({
+      sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
+      chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
+      pageCount: pages.length, fileSizeBytes: bytes, complete: true,
+    });
     activeChapters.delete(key);
     logger.info("download", `${label}: ${pages.length} pages, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
     sendChapter({ sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId, status: "done", percent: 100, pagesDone: pages.length, pagesTotal: pages.length });
@@ -386,10 +414,11 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
 /** Saves (or updates) a chapter download row. */
 async function recordDownloadedChapter(entry: {
   sourceId: string; mangaId: string; chapterId: string; chapterNumber: string; chapterTitle: string; pageCount: number; fileSizeBytes: number;
+  complete: boolean;
 }): Promise<void> {
   await getDb()
     .insert(downloadedChapters)
-    .values({ ...entry, downloadedAt: Date.now() })
+    .values({ ...entry, complete: entry.complete ? 1 : 0, downloadedAt: Date.now() })
     .onConflictDoUpdate({
       target: [downloadedChapters.sourceId, downloadedChapters.mangaId, downloadedChapters.chapterId],
       set: {
@@ -398,6 +427,7 @@ async function recordDownloadedChapter(entry: {
         pageCount: entry.pageCount,
         fileSizeBytes: entry.fileSizeBytes,
         downloadedAt: Date.now(),
+        complete: entry.complete ? 1 : 0,
       },
     })
     .run();

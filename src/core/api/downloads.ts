@@ -788,6 +788,9 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
 
     async remove(sourceId: string, animeId: string, episodeId: string): Promise<void> {
       const row = await getDownloadedEpisode(sourceId, animeId, episodeId);
+      // Always: the row must go even when the file it pointed at already has - getDownloadedEpisode
+      // answers null for a missing file, and leaving the stale row behind would keep a download
+      // listed that no longer plays.
       await deleteDownloadedEpisodeRow(sourceId, animeId, episodeId);
       if (row) {
         await removeDownloadFiles({ outFile: row.filePath, parts: row.parts });

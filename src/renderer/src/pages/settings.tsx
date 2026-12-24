@@ -1238,6 +1238,8 @@ function NetworkSection() {
     <SettingsSection>
       <ChoiceGroup>
         <DataSaverRow />
+        <QualityLimitRow network="wifi" />
+        <QualityLimitRow network="mobile" />
         <ChoiceRow
           icon={<FastForward className="h-[18px] w-[18px]" strokeWidth={2} />}
           title={t("settings.network.buffer")}
@@ -1334,6 +1336,32 @@ function DataSaverRow() {
       value={mode}
       onChange={setMode}
       options={DATA_SAVER_MODES.map((id) => ({ id, label: label[id] }))}
+    />
+  );
+}
+
+/** One network's own quality limit (Settings > Network, beside data saver): the tallest picture an
+ *  episode starts at on that network, "no limit" included. Clamps whatever data saver decided. */
+function QualityLimitRow({ network }: { network: "wifi" | "mobile" }) {
+  const { t } = useTranslation();
+  const wifi = network === "wifi";
+  const value = usePlayerPrefsStore((s) => (wifi ? s.wifiQualityCap : s.mobileQualityCap));
+  const setValue = usePlayerPrefsStore((s) => (wifi ? s.setWifiQualityCap : s.setMobileQualityCap));
+  const id = (cap: number | null) => (cap === null ? "none" : String(cap));
+  return (
+    <ChoiceRow
+      icon={wifi ? <Wifi className="h-[18px] w-[18px]" strokeWidth={2} /> : <Smartphone className="h-[18px] w-[18px]" strokeWidth={2} />}
+      title={wifi ? t("settings.player.wifiQualityLimit") : t("settings.player.mobileQualityLimit")}
+      hint={wifi ? t("settings.player.wifiQualityLimitHint") : t("settings.player.mobileQualityLimitHint")}
+      value={id(value)}
+      onChange={(next) => setValue(next === "none" ? null : Number(next))}
+      options={[
+        { id: "none", label: t("settings.player.qualityNoLimit") },
+        { id: "360", label: "360p" },
+        { id: "480", label: "480p" },
+        { id: "720", label: "720p" },
+        { id: "1080", label: "1080p" },
+      ]}
     />
   );
 }

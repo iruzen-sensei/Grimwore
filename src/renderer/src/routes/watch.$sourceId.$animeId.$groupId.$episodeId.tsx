@@ -85,6 +85,10 @@ interface PendingSave {
 // Matches Android's own DiscordRpcManager.MIN_PUBLISH_INTERVAL_MS - no need to hit the local
 // Discord IPC socket every progress tick, timestamps already convey a moving playhead on their own.
 const DISCORD_UPDATE_INTERVAL_MS = 16_000;
+// How long before an episode ends its successor's link list is warmed (see onProgress): late
+// enough that the CDN tokens inside are still fresh when autoplay actually switches, early
+// enough that even a slow source has answered by then.
+const NEXT_EPISODE_WARMUP_MS = 120_000;
 
 /** A downloaded HLS episode is saved as one raw MPEG-TS file (see main/ipc/downloads.ts's
  * downloadHls) - Chromium's <video> has no native demuxer for that container outside of Media
@@ -196,6 +200,8 @@ function WatchPage() {
   const lastPlaybackRef = useRef({ positionMs: 0, durationMs: 0 });
   // What this visit actually watched: time played, the distinct seconds, watched or not (watchTally.ts).
   const tallyRef = useRef(new WatchTally());
+  // The next episode whose link list has already been warmed (see onProgress): once per episode.
+  const nextWarmedRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   // Starting playback only needs the route ids. Fetch the full groups payload when the user
   // opens the dub or episode picker, not on every player entry.
@@ -553,8 +559,24 @@ function WatchPage() {
           episodeId,
         });
       }
+      // The next episode is made ready before this one ends: its link list is fetched quietly with
+      // about two minutes to go, so autoplay's switch lands on a warm cache instead of resolving
+      // from scratch (the list itself is the cheap, no-stream half - see usePlayerSelection). Warmed
+      // late on purpose: a list fetched at the episode's start would hold CDN tokens grown stale by
+      // the time it is actually played. Once per episode, and only for a next episode there is.
+      if (
+        nextEpisode && durationMs > 0 && positionMs >= durationMs - NEXT_EPISODE_WARMUP_MS &&
+        nextWarmedRef.current !== nextEpisode.id
+      ) {
+        nextWarmedRef.current = nextEpisode.id;
+        void queryClient.prefetchQuery({
+          queryKey: ["playerList", sourceId, animeId, groupId, nextEpisode.id],
+          queryFn: () => hibiki.sources.playerLinks(sourceId, animeId, groupId, nextEpisode.id, { listOnly: true }),
+          staleTime: Infinity,
+        });
+      }
     },
-    [sourceId, animeId, episodeId, episodeNumber, groupId, linkTranslation, linkPlayerName, linkVideoId, watchedThreshold, thumbnailCache],
+    [sourceId, animeId, episodeId, episodeNumber, groupId, linkTranslation, linkPlayerName, linkVideoId, watchedThreshold, thumbnailCache, nextEpisode, queryClient],
   );
 
   // The one write of this visit's progress: when the episode is left (another episode is a new

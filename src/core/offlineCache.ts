@@ -207,6 +207,11 @@ export async function getDownloadedEpisode(sourceId: string, animeId: string, ep
     const stat = await getPlatform().files.stat(filePath);
     if (stat) fileSizes[filePath] = stat.size;
   }
+  // A row whose video file is gone (deleted outside the app, a folder cleaned by hand) is no
+  // longer a download: answering null lets the episode play online again instead of dead-ending
+  // the player on a file that isn't there. The row itself stays for the downloads screen, whose
+  // delete knows how to clear it (and the app's own remove now always clears it).
+  if (!fileSizes[row.filePath]) return null;
   return { ...row, fileSizes, subtitles: parseSubtitles(row.subtitles), parts: parsedParts };
 }
 

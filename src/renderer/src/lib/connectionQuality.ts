@@ -90,26 +90,27 @@ function estimatedMbps(): number | null {
   return null;
 }
 
-/** On mobile data "auto" stops here however fast the line is: 1080p costs about twice 720p's
- * traffic (~1.3 GB an hour against ~0.6), and on a phone's screen the difference hardly shows. */
-const METERED_MAX_HEIGHT = 720;
-
 /**
  * The tallest picture an episode should start at, or null for no limit - read at the moment a
  * decision is made, never subscribed to, so a verdict changing mid-episode never reloads the
- * stream that is playing. Data saver "on" holds to 480p; "auto" picks by speed (QUALITY_TIERS);
- * "off", or no idea of the speed at all, leaves the source's own pick alone.
+ * stream that is playing. Data saver "on" holds to 480p; "auto" picks by speed (QUALITY_TIERS)
+ * and then clamps to the Wi-Fi or mobile limit the user set (Settings > Player) - the mobile
+ * default 720 keeps mobile data where it already was, Wi-Fi starts unlimited; "off" ignores all
+ * of it and leaves the source's own pick alone.
  */
 export function autoQualityCap(): number | null {
-  const mode = usePlayerPrefsStore.getState().dataSaver;
+  const prefs = usePlayerPrefsStore.getState();
+  const mode = prefs.dataSaver;
   if (mode === "off") return null;
-  if (mode === "on" || connection?.saveData) return 480;
+  if (mode === "on" || connection?.saveData) return Math.min(480, prefs.mobileQualityCap ?? 480, prefs.wifiQualityCap ?? 480);
   const mbps = estimatedMbps();
   const tier = mbps === null ? null : QUALITY_TIERS.find((t) => mbps >= t.minMbps) ?? QUALITY_TIERS[QUALITY_TIERS.length - 1];
   const bySpeed = tier && Number.isFinite(tier.maxHeight) ? tier.maxHeight : null;
-  // The phone's own word on mobile data (hostMetered); desktop has none and is never capped here.
-  if (hostMetered === true) return Math.min(bySpeed ?? METERED_MAX_HEIGHT, METERED_MAX_HEIGHT);
-  return bySpeed;
+  // Each network's own limit: the phone's word on mobile data (hostMetered; desktop has none
+  // and takes the Wi-Fi limit).
+  const userCap = isCellular() ? prefs.mobileQualityCap : prefs.wifiQualityCap;
+  const candidates = [bySpeed, userCap].filter((value): value is number => value !== null);
+  return candidates.length > 0 ? Math.min(...candidates) : null;
 }
 
 /** Whether the connection calls for the light end (480p or lower) - what sources are told when

@@ -195,6 +195,9 @@ function RootLayoutContent() {
     // screen overlay, not one of the persisted tab pages).
     return current.startsWith("/watch/") || current.startsWith("/read/");
   } });
+  // The reader is a full-screen page like the player's, but not a landscape one: a phone reading
+  // a manga holds however the user holds the phone. Only the player itself locks to landscape.
+  const isReading = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname.startsWith("/read/") });
   // Resolved as well, and for the same reason: this decides which persisted page is the visible
   // one, so reading the pending location hid the page being left the instant a navigation started,
   // leaving an empty frame under the chrome until the next route's chunk arrived.
@@ -277,7 +280,9 @@ function RootLayoutContent() {
   useEffect(() => {
     const device = hibiki.device;
     if (!device || !isWatching) return;
-    void device.setOrientation(playerOrientation === "any" ? "sensor" : "landscape");
+    // Reading keeps the user's own rotation (a manga is read however the phone is held); watching
+    // is landscape (or any way up, as chosen in Settings > Player).
+    void device.setOrientation(isReading ? "auto" : playerOrientation === "any" ? "sensor" : "landscape");
     void device.setSystemBars({ hidden: true });
     void device.keepAwake(true);
     return () => {
@@ -285,7 +290,7 @@ function RootLayoutContent() {
       void device.setSystemBars({ hidden: false });
       void device.keepAwake(false);
     };
-  }, [isWatching, playerOrientation]);
+  }, [isWatching, isReading, playerOrientation]);
   // Kept mounted for the whole session (not just while the profile page is open) - an episode
   // finishing (the most common trigger, via the "finisher" family) happens on the watch page, not
   // profile, so the tier-crossing check this owns has to keep running regardless of where the user

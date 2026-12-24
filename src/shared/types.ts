@@ -326,6 +326,9 @@ export interface DownloadedChapter {
   pageCount: number;
   fileSizeBytes: number;
   downloadedAt: number;
+  /** False while a run is still going or was cut short (pages exist, the chapter is not whole);
+   *  the reader still serves the pages that did land. */
+  complete: boolean;
   mangaTitle: string;
   mangaPosterUrl: string | null;
 }

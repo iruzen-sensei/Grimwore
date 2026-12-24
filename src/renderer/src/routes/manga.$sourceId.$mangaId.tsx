@@ -97,8 +97,10 @@ function MangaDetailPage() {
     for (const row of progressQuery.data ?? []) map.set(row.chapterId, row);
     return map;
   }, [progressQuery.data]);
+  // Only finished downloads: a chapter cut short by a rate limit stays without its badge, so its
+  // row (and the batch sheet) still offers to download it - and resuming skips the pages on disk.
   const downloadedChapterIds = useMemo(
-    () => new Set((downloadedQuery.data ?? []).map((chapter) => chapter.chapterId)),
+    () => new Set((downloadedQuery.data ?? []).filter((chapter) => chapter.complete).map((chapter) => chapter.chapterId)),
     [downloadedQuery.data],
   );
 
@@ -167,6 +169,22 @@ function MangaDetailPage() {
   const markRead = async (chapter: MangaChapter, read: boolean) => {
     await hibiki.manga.setChapterRead(sourceId, mangaId, chapter.id, read);
     invalidateProgress();
+  };
+
+  // Batch downloads, the anime page's whole-season download as a manga's shape: chapters queue in
+  // reading order (the source's own order, not the display sort), the core side runs a few at a
+  // time, and what is already downloaded or queued is left out.
+  const [downloadSheetOpen, setDownloadSheetOpen] = useState(false);
+  const queueChapters = (targets: MangaChapter[]) => {
+    setDownloadSheetOpen(false);
+    for (const chapter of targets) void downloadChapter(chapter);
+  };
+  // Reading order, oldest first, whether the list is displayed that way or reversed.
+  const orderedChapters = chaptersQuery.data ?? [];
+  const batchTargets = {
+    unread: orderedChapters.filter((chapter) => !progressByChapter.get(chapter.id)?.read && !downloadedChapterIds.has(chapter.id)),
+    next: orderedChapters.filter((chapter) => !downloadedChapterIds.has(chapter.id)).slice(0, 10),
+    all: orderedChapters.filter((chapter) => !downloadedChapterIds.has(chapter.id)),
   };
 
   return (
@@ -241,6 +259,14 @@ function MangaDetailPage() {
           <h2 className="text-xl font-bold tracking-[-.02em] text-text mobile:text-lg">{t("manga.chapters")}</h2>
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setDownloadSheetOpen(true)}
+              disabled={chapters.length === 0}
+              className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40"
+            >
+              <Download className="h-4 w-4" strokeWidth={2} />
+              {t("manga.download")}
+            </button>
+            <button
               onClick={() => setUnreadOnly((value) => !value)}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
@@ -311,6 +337,34 @@ function MangaDetailPage() {
           </button>
         )}
       </div>
+
+      {/* The batch download sheet: what the anime page's whole-season download is for a manga. */}
+      <BottomSheet open={downloadSheetOpen} onClose={() => setDownloadSheetOpen(false)} title={t("manga.download")}>
+        {batchTargets.unread.length > 0 && (
+          <SheetOption
+            icon={<BookOpen className="h-4 w-4 text-muted" strokeWidth={2} />}
+            label={t("manga.downloadUnread", { count: batchTargets.unread.length })}
+            onClick={() => queueChapters(batchTargets.unread)}
+          />
+        )}
+        {batchTargets.next.length > 0 && (
+          <SheetOption
+            icon={<ArrowDown01 className="h-4 w-4 text-muted" strokeWidth={2} />}
+            label={t("manga.downloadNext", { count: batchTargets.next.length })}
+            onClick={() => queueChapters(batchTargets.next)}
+          />
+        )}
+        {batchTargets.all.length > 0 && (
+          <SheetOption
+            icon={<Download className="h-4 w-4 text-muted" strokeWidth={2} />}
+            label={t("manga.downloadAll", { count: batchTargets.all.length })}
+            onClick={() => queueChapters(batchTargets.all)}
+          />
+        )}
+        {batchTargets.all.length === 0 && (
+          <p className="px-4 py-3 text-center text-sm text-muted">{t("manga.allDownloaded")}</p>
+        )}
+      </BottomSheet>
     </div>
   );
 }

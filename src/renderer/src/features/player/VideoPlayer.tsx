@@ -18,7 +18,6 @@ import {
   FastForward,
   Gauge,
   Languages,
-  Shrink,
   ListVideo,
   Loader2,
   Maximize,
@@ -32,6 +31,7 @@ import {
   Plus,
   RotateCwSquare,
   Settings,
+  Shrink,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
@@ -39,6 +39,7 @@ import {
   Timer,
   TriangleAlert,
   Type,
+  Undo2,
   Volume1,
   Volume2,
   VolumeX,
@@ -64,7 +65,7 @@ import { clampSubtitleDelay, formatSubtitleDelay, shiftCues, SUBTITLE_DELAY_STEP
 import { hibiki } from "@/lib/hibiki";
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/log";
-import { PLAYBACK_SPEEDS, usePlayerPrefsStore, type PlayerOrientation } from "@/stores/playerPrefsStore";
+import { PLAYBACK_SPEEDS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_STEP, usePlayerPrefsStore, type PlayerOrientation } from "@/stores/playerPrefsStore";
 import { StreakBadge } from "@/components/StreakBadge";
 import { isMobile, useBackHandler } from "@/lib/mobile";
 import { useNetworkPrefsStore } from "@/stores/networkPrefsStore";
@@ -439,6 +440,59 @@ function SubtitleDelayPage({ title, delayMs, onChange, onReset, onBack, t, local
   </div>;
 }
 
+/** Speed, picked on a slider with presets - the presets are what most people want in one tap,
+ *  the slider is for everyone else (0.25x to 4x). Applied as it moves, like the delay page's. */
+function SpeedPage({ speed, onSelect, onBack, t }: {
+  speed: number;
+  onSelect: (speed: number) => void;
+  onBack: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  return <div className="w-72 p-1.5 mobile:w-full mobile:p-2">
+    <button onClick={onBack} className="mb-1 flex w-full items-center gap-1 rounded-lg px-1.5 py-2 text-left text-sm mobile:py-3 mobile:text-[15px] font-semibold text-white transition-colors hover:bg-white/[.06]">
+      <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+      {t("watch.settings.speed")}
+    </button>
+    <p className="py-2 text-center text-2xl font-semibold tabular-nums text-white">{Math.round(speed * 100) / 100}×</p>
+    <input
+      type="range"
+      min={PLAYBACK_SPEED_MIN}
+      max={PLAYBACK_SPEED_MAX}
+      step={PLAYBACK_SPEED_STEP}
+      value={speed}
+      onChange={(event) => onSelect(Number(event.target.value))}
+      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
+      aria-label={t("watch.settings.speed")}
+    />
+    <div className="mt-1.5 flex justify-between px-2.5 text-[11px] text-zinc-500">
+      <span>{PLAYBACK_SPEED_MIN}×</span>
+      <span>{PLAYBACK_SPEED_MAX}×</span>
+    </div>
+    <div className="mt-2 grid grid-cols-3 gap-1.5 px-2.5">
+      {PLAYBACK_SPEEDS.map((preset) => (
+        <button
+          key={preset}
+          onClick={() => onSelect(preset)}
+          className={cn(
+            "flex h-9 items-center justify-center rounded-lg text-xs tabular-nums text-zinc-200 ring-1 ring-white/[.08] transition-colors hover:bg-white/[.06] mobile:h-11 mobile:text-sm",
+            speed === preset && "bg-accent/20 text-white ring-accent/40",
+          )}
+        >
+          {preset}×
+        </button>
+      ))}
+    </div>
+    {speed !== 1 && (
+      <>
+        <div className="my-1 border-t border-white/[.08]" />
+        <button onClick={() => onSelect(1)} className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 transition-colors hover:bg-white/[.06] mobile:py-3 mobile:text-[15px]">
+          {t("watch.subtitleDelay.reset")}
+        </button>
+      </>
+    )}
+  </div>;
+}
+
 /** One labelled row of choices on the subtitle style page. */
 function StyleChoices<T extends string | number>({ label, options, selected, onSelect, render, columns }: {
   label: string;
@@ -597,7 +651,7 @@ function PlayerSettingsMenu({
   t,
 }: {
   playbackSpeed: number;
-  onSelectSpeed: (speed: (typeof PLAYBACK_SPEEDS)[number]) => void;
+  onSelectSpeed: (speed: number) => void;
   autoSkipSegments: boolean;
   onToggleAutoSkip: () => void;
   autoPlayNextEpisode: boolean;
@@ -693,12 +747,11 @@ function PlayerSettingsMenu({
   }
 
   if (page === "speed") {
-    return <ListPage
-      title={t("watch.settings.speed")}
-      options={PLAYBACK_SPEEDS.map((speed) => `${speed}×`)}
-      selected={`${playbackSpeed}×`}
-      onSelect={(value) => { onSelectSpeed(Number.parseFloat(value) as (typeof PLAYBACK_SPEEDS)[number]); setPage("main"); }}
+    return <SpeedPage
+      speed={playbackSpeed}
+      onSelect={onSelectSpeed}
       onBack={() => setPage("main")}
+      t={t}
     />;
   }
   if (page === "dub") {
@@ -1302,6 +1355,11 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
   const [isPip, setIsPip] = useState(false);
   const [seeking, setSeeking] = useState(false);
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
+  // Where a scrub began, and the pill that a long jump from it earns: an accidental fling to the
+  // far end of the bar is undoable for a few seconds (see onSeekPointerDown's onUp).
+  const scrubStartRef = useRef<number | null>(null);
+  const jumpBackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [jumpBack, setJumpBack] = useState<number | null>(null);
   // Mirrors the Android app's hold-to-fast-forward chip (top-center, "2×" + a fast-forward icon
   // in a dark rounded pill) - shown for as long as space stays held past the threshold below.
   const [fastForwardActive, setFastForwardActive] = useState(false);
@@ -2706,6 +2764,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
   // The taps only add up: the video jumps once, by the total, when the streak ends - one seek and
   // one load instead of a fetch from every intermediate position along the way.
   const MOBILE_SEEK_SECONDS = 10;
+  // A scrub that lands this far or farther from where it began earns the jump-back pill.
+  const JUMP_BACK_MIN_SECONDS = 30;
+  const JUMP_BACK_VISIBLE_MS = 5000;
   const DOUBLE_TAP_MS = 280;
   const mobileTapRef = useRef<{
     timer: ReturnType<typeof setTimeout> | null;
@@ -2918,13 +2979,28 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
 
   const onSeekPointerDown = (e: React.PointerEvent) => {
     e.stopPropagation();
+    // Where this scrub started, for the jump-back pill a long jump earns (see onUp below).
+    scrubStartRef.current = videoRef.current?.currentTime ?? currentTime;
     setSeeking(true);
     seekToClientX(e.clientX);
   };
   useEffect(() => {
     if (!seeking) return;
     const onMove = (e: PointerEvent) => seekToClientX(e.clientX);
-    const onUp = () => setSeeking(false);
+    const onUp = () => {
+      setSeeking(false);
+      // A long jump along the bar earns a way back: the pill offers where the scrub began,
+      // for a few seconds - an accidental fling somewhere near the credits is undoable.
+      const video = videoRef.current;
+      const from = scrubStartRef.current;
+      if (video && from !== null && Math.abs(video.currentTime - from) >= JUMP_BACK_MIN_SECONDS) {
+        setJumpBack(from);
+        if (jumpBackTimer.current) clearTimeout(jumpBackTimer.current);
+        jumpBackTimer.current = setTimeout(() => setJumpBack(null), JUMP_BACK_VISIBLE_MS);
+      } else {
+        setJumpBack(null);
+      }
+    };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     return () => {
@@ -2932,6 +3008,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       window.removeEventListener("pointerup", onUp);
     };
   }, [seeking, seekToClientX]);
+  useEffect(() => () => { if (jumpBackTimer.current) clearTimeout(jumpBackTimer.current); }, []);
 
   const onSeekAreaMouseMove = (e: React.MouseEvent) => setHoverRatio(ratioFromClientX(e.clientX));
   const onSeekAreaMouseLeave = () => { if (!seeking) setHoverRatio(null); };
@@ -3123,6 +3200,20 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <div className="absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-red-600 px-2 py-1 text-xs font-bold tabular-nums text-white shadow-lg" style={{ left: `${hoverRatio * 100}%` }}>
               {formatTime(hoverRatio * duration)}
             </div>
+          )}
+          {!seeking && jumpBack !== null && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const video = videoRef.current;
+                if (video) video.currentTime = Math.max(0, Math.min(jumpBack, video.duration || Infinity));
+                setJumpBack(null);
+              }}
+              className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-lg ring-1 ring-white/20 backdrop-blur transition-transform hover:scale-[1.03] active:scale-[.97]"
+            >
+              <Undo2 className="h-3.5 w-3.5" strokeWidth={2.25} />
+              {t("watch.jumpBack", { time: formatTime(jumpBack) })}
+            </button>
           )}
           <div ref={seekBarRef} onPointerDown={onSeekPointerDown} className="relative flex h-9 touch-none items-center">
             <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25 shadow-[0_1px_3px_rgba(0,0,0,0.7)]">

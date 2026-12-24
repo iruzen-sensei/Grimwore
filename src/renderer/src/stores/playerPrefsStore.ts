@@ -6,8 +6,20 @@ import { DEFAULT_SUBTITLE_STYLE, normalizeSubtitleStyle, type SubtitleStyle } fr
 // Mirrors the player-related fields of Android's AppPreferencesState. Lives in its own store
 // (rather than uiStore) since most of these are set from the in-player quick settings menu, not
 // the app's Settings page - the two skip-timer values below are the exception (Settings page).
-export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
-export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
+export const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+export type PlaybackSpeed = number;
+
+// The slider's range: a quarter speed is far enough down for reading credits frame by frame, four
+// times is far enough up that anything faster is a joke setting. Steps of a twentieth.
+export const PLAYBACK_SPEED_MIN = 0.25;
+export const PLAYBACK_SPEED_MAX = 4;
+export const PLAYBACK_SPEED_STEP = 0.05;
+
+function clampPlaybackSpeed(speed: number): number {
+  if (!Number.isFinite(speed)) return 1;
+  const clamped = Math.min(PLAYBACK_SPEED_MAX, Math.max(PLAYBACK_SPEED_MIN, speed));
+  return Math.round(clamped * 100) / 100;
+}
 
 // Bounds for the two skip-timer settings below - a slider needs a fixed range, and letting either
 // go to 0 or absurdly high defeats the point (an instant, unannounced auto-skip; or a button that
@@ -76,6 +88,15 @@ interface PlayerPrefsState {
   // Whether the player starts episodes in a lighter quality - see lib/connectionQuality.ts for
   // what "auto" reads.
   dataSaver: DataSaverMode;
+  // A quality limit of each network's own (Settings > Player): the tallest picture an episode
+  // starts at on Wi-Fi and on mobile data, whatever the line's speed - null is no limit. The
+  // mobile default (720) is what "auto" already held mobile data to; Wi-Fi had no limit and
+  // still doesn't until one is set. Both clamp the data-saver tiers; they never outrank them
+  // (a cap of 1080 doesn't lift a 480 the "on" mode chose).
+  wifiQualityCap: number | null;
+  mobileQualityCap: number | null;
+  setWifiQualityCap: (cap: number | null) => void;
+  setMobileQualityCap: (cap: number | null) => void;
   /** Anime4K on the GPU for pictures under 1080p (features/player/upscaler.ts). */
   upscale: UpscaleMode;
   setUpscale: (mode: UpscaleMode) => void;
@@ -118,6 +139,10 @@ export const usePlayerPrefsStore = create<PlayerPrefsState>()(
       subtitleStyle: DEFAULT_SUBTITLE_STYLE,
       setSubtitleStyle: (patch) => set((state) => ({ subtitleStyle: normalizeSubtitleStyle({ ...state.subtitleStyle, ...patch }) })),
       dataSaver: "auto",
+      wifiQualityCap: null,
+      mobileQualityCap: 720,
+      setWifiQualityCap: (wifiQualityCap) => set({ wifiQualityCap }),
+      setMobileQualityCap: (mobileQualityCap) => set({ mobileQualityCap }),
       upscale: "off",
       setUpscale: (upscale) => set({ upscale }),
       videoFill: false,
@@ -127,7 +152,7 @@ export const usePlayerPrefsStore = create<PlayerPrefsState>()(
       setDataSaver: (dataSaver) => set({ dataSaver }),
       setAutoSkipSegments: (autoSkipSegments) => set({ autoSkipSegments }),
       setAutoPlayNextEpisode: (autoPlayNextEpisode) => set({ autoPlayNextEpisode }),
-      setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+      setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed: clampPlaybackSpeed(playbackSpeed) }),
       setAutoSkipDelaySeconds: (seconds) => set({ autoSkipDelaySeconds: clampSkipTimer(seconds) }),
       setSkipButtonTimeoutSeconds: (seconds) => set({ skipButtonTimeoutSeconds: clampSkipTimer(seconds) }),
       setWatchedThresholdPercent: (percent) => set({ watchedThresholdPercent: clampWatchedThreshold(percent) }),
