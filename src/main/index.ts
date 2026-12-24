@@ -37,6 +37,7 @@ import { log, logger, recentEntries, type LogEntry, type LogLevel } from "../cor
 import { initLogger } from "./logFile";
 import { getPlatform, installPlatform } from "../core/platform";
 import { createElectronPlatform } from "../platform/electron";
+import { installBrowserUserAgent } from "../platform/electron/userAgent";
 import { APK_IMAGE_SCHEME, getApkHost } from "../platform/electron/apkHost";
 import { exportLog, openLogFolder } from "./logExport";
 import { isHardwareAccelerationEnabled, setHardwareAccelerationEnabled } from "./hardwareAcceleration";
@@ -178,7 +179,10 @@ function createWindow(): void {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    // Only web links go to the OS browser. shell.openExternal hands the string to the system,
+    // which knows what to do with far more schemes (file:, smb:, arbitrary protocol handlers)
+    // than this app ever means to ask it about - a page's stray non-http link just doesn't open.
+    if (/^https?:/i.test(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -240,6 +244,11 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  // Before the first window exists: every browser surface this app opens (the challenge window,
+  // the pooled fetch windows, the resolvers) inherits the session's UA, and the clearances those
+  // windows earn are bound to it - one stripped, app-token-free string keeps them all usable
+  // and keeps the app's own name out of every request (platform/electron/userAgent.ts).
+  installBrowserUserAgent();
   // First, before any handler can run core code. `mainWindow` is read lazily: it does not exist
   // yet, and the macOS `activate` path can replace it later.
   installPlatform(createElectronPlatform(() => mainWindow));

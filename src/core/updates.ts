@@ -58,7 +58,7 @@ const MAX_CANDIDATES = 3;
 
 // GitHub asks that API clients send some User-Agent; a plain browser one does without telling the
 // API which app (or which version of it) is asking.
-const GITHUB_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const GITHUB_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36";
 
 /** The release this build should be offered, or null - also when GitHub could not be reached. */
 export async function checkForUpdate(): Promise<AppUpdate | null> {

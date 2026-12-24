@@ -1057,12 +1057,23 @@ export class ExtensionRuntime {
   }
 
   /**
+   * An id that reaches the filesystem must be a plain filename token, nothing path-shaped: the
+   * ids come from repository manifests (and, over IPC, ultimately from the renderer), and every
+   * one of them becomes `<id>.manifest.json` / `<id>.js` inside the extensions directory. A
+   * "../x" here would write or delete outside it, so separators and hidden-file leads are out.
+   */
+  private static assertSafeId(id: string): void {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) throw new Error(`"${id}" is not a valid extension id`);
+  }
+
+  /**
    * Writes `<id>.manifest.json` + `<id>.js`, refusing to overwrite an id that was last installed
    * from a *different* repository — without this, a third-party repository could silently replace
    * trusted code published under an id like "animego" the moment anyone reinstalls/updates it.
    * Mirrors the Android app's ScriptExtensionRepository.install origin guard.
    */
   async install(id: string, manifestJson: string, jsPayload: string, originUrl: string): Promise<void> {
+    ExtensionRuntime.assertSafeId(id);
     let manifest: { id?: string; hostApi?: unknown };
     try {
       manifest = JSON.parse(manifestJson);
@@ -1090,6 +1101,7 @@ export class ExtensionRuntime {
    * install(), there's no origin-trust guard here: resolvers aren't user-facing or user-chosen,
    * and a source can freely redeclare/update its own resolverDependencies. */
   async installResolver(id: string, manifestJson: string, jsPayload: string): Promise<void> {
+    ExtensionRuntime.assertSafeId(id);
     if (isRetiredResolver(id)) {
       logger.info("resolvers", `skipping retired resolver ${id}`);
       return;
@@ -1121,6 +1133,7 @@ export class ExtensionRuntime {
   }
 
   async uninstall(id: string): Promise<void> {
+    ExtensionRuntime.assertSafeId(id);
     // A stored token for a source that is no longer installed is a secret nobody is watching.
     await this.forgetStorage(id);
     const { files } = getPlatform();

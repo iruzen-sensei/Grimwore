@@ -107,6 +107,26 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
+### 2026-12-24 (part 22) — the security/privacy sweep: UA, IPC, protocols, sandbox
+- **One stripped browser UA for every surface** (privacy item): derived at startup from
+  Electron's own string with the `hibiki/x` and `Electron/x` tokens removed wherever they sit
+  (they splice in BEFORE Safari's token), set on the default session before any window exists.
+  All browser windows, the app's undici requests, and cleared requests now speak with the same
+  string - keeping Cloudflare clearances valid and the app's own name out of every request.
+  Auto-tracks Chromium across upgrades; updates.ts's one manual string aligned (Chrome/132).
+  Live-verified end to end: no token in navigator.userAgent, then marketplace (25 extensions)
+  -> source install (ani-liberty) -> real catalog data, all through the stripped UA.
+- **IPC audit (all ~90 handlers)**: two fixes - window-open now only passes http/https to
+  shell.openExternal, and extension ids are charset-guarded before they become file paths
+  (install/installResolver/uninstall). The rest verified clean (see the security section).
+- **Protocol handlers re-read**: realpath containment (downloads), charset+extension
+  allowlist (profile), jailed-host proxy only (apk-image). No holes.
+- **Extension sandbox verified**: vm context in a worker, bridge globals only; the honest
+  vm-escape limit is documented in the security section above.
+- Tests: main 507 + 6 skips (JVM ones run in CI), web 377. Live checks as above. Next up: the
+  remaining live takes (kill->resume->100% continuous, part-17 player bits with a real stream,
+  the 200-page reader stress test) and the manga chapter queue indicator.
+
 ---
 
 ## The privacy audit (2026-12-24, part 18)
@@ -148,12 +168,18 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
       OkHttp-only by platform (Chromium's per-app proxy is HTTP-only) - hints say so.
 - [x] **Optional metadata off-switch** (part 19): Settings > Network > "Only the sources'
       servers" - AniSkip and Stremio lookups stop entirely; the defaults are unchanged.
-- [ ] UA freshness: COMMON_USER_AGENT (http.ts) and GITHUB_USER_AGENT (updates.ts) should be
-      bumped with each Electron upgrade; both reference this file. Add a check to the upgrade
-      checklist.
-- [ ] browserFetchHost sends the Electron window UA (Cloudflare binds the clearance to it).
-      Consider a session-wide browser UA set at startup - must keep the clearance binding intact.
-- [ ] Verify hls.js/dash.js segment requests carry no Referer beyond what the source needs.
+- [x] UA freshness (part 22): the browser-side UA is now DERIVED at startup from Electron's own
+      string (platform/electron/userAgent.ts) - it tracks the embedded Chromium across upgrades
+      with nothing to bump. The one manual string left (updates.ts's GITHUB_USER_AGENT, Chrome/132)
+      is on the standing checklist below.
+- [x] browserFetchHost session UA (part 22): one stripped, app-token-free UA set on the default
+      session before any window exists, so the challenge window, pooled fetch windows, resolvers,
+      the app's own undici requests and every cleared request speak with the same string - which
+      is exactly what keeps a cf_clearance usable. Live-verified: navigator.userAgent carries no
+      hibiki/Electron token, and marketplace -> install -> catalog all work through it.
+- [x] hls.js/dash.js Referer (part 22, code-verified): segment requests get exactly the source-
+      registered playback headers, origin-scoped, with headers explicitly carried across CDN
+      redirects (playerHeaders.ts); nothing beyond what the source needs is attached.
 
 ### Security: done
 - [x] Extension APKs run in a jailed host process (apk-host), no main-process code.
@@ -161,11 +187,25 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
 - [x] contextIsolation, no nodeIntegration in the main window.
 
 ### Security: next
-- [ ] Audit every IPC surface in main/ipc for input validation holes (each handler's params).
-- [ ] The hibiki-download:// and hibiki-apk-image:// protocol handlers: re-read for path
-      traversal / SSRF (host allowlists, id parsing). The 502 error path was live-tested; the
-      rest deserves a focused pass.
-- [ ] Extension .js payloads: confirm no Node APIs leak to them (they run in a sandboxed vm?).
+- [x] IPC audit (part 22, all ~90 handlers): two real holes found and fixed - the window-open
+      handler passed ANY url scheme to shell.openExternal (now http/https only), and extension
+      ids reached install/uninstall path joins unsanitized (a compromised renderer could write or
+      delete outside the extensions dir; ids are now charset-guarded in runtime.install/
+      installResolver/uninstall). Everything else verified clean: download/manga paths go through
+      sanitizeFilename/safe(), the banner write is mime-allowlisted with a fixed name, thumbnails
+      are DB-only, the release-open URL is prefix-checked, log paths are fixed.
+      resolveFinalStreamUrl and the APK-image scheme remain renderer-reachable network fetches
+      BY DESIGN (the renderer can already ask the source layer to fetch anything).
+- [x] Protocol handlers re-read (part 22): hibiki-download:// resolves realpath and contains
+      strictly inside the downloads dir (symlinks out resolve out -> 403); hibiki-profile:// is
+      charset + extension allowlisted; hibiki-apk-image:// only ever proxies to the jailed APK
+      host. No traversal or SSRF holes.
+- [x] Extension .js payloads (part 22, verified): scripts run in a vm context inside a pooled
+      worker thread with only bridge globals in scope (no require/process/Buffer). Honest limit,
+      documented: a vm context with host-realm closures is not a hard wall - a deliberately
+      malicious extension could escape to the worker's Node. The containment that matters is the
+      worker thread (no main-process powers), the marketplace origin guard, and the trust model:
+      extensions are code the user chose to install, the same as an APK source.
 
 ### Robustness/perf: done
 - [x] Resumable episode downloads (part 19): errors keep their progress, retries resume, an
