@@ -58,7 +58,7 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
     join: (...parts: string[]) => parts.join("/"),
     exists: async (path: string) => files.has(path),
     stat: async (path: string) => (files.has(path) ? { size: files.get(path)!.length } : null),
-    list: async () => [] as string[],
+    list: async (dir: string) => [...files.keys()].filter((p) => p.startsWith(`${dir}/`)).map((p) => p.slice(dir.length + 1).split("/")[0]).filter((name, i, all) => all.indexOf(name) === i),
     readText: async (path: string) => files.get(path) ?? "",
     writeText: async (path: string, text: string) => void files.set(path, text),
     readBytes: async (path: string) => new TextEncoder().encode(files.get(path) ?? ""),
@@ -83,7 +83,7 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
       return { status: 200, body: body(url) };
     } },
     downloads: {
-      fetchToFile: async ({ url, headers, filePath, append, signal }: { url: string; headers?: Record<string, string>; filePath: string; append: boolean; signal?: AbortSignal }) => {
+      fetchToFile: async ({ url, headers, filePath, append, signal }: { url: string; headers?: Record<string, string>; filePath: string; append: boolean | ((response: { status: number }) => boolean); signal?: AbortSignal }) => {
         requested.push({ url, headers });
         if (gate) {
           const aborted = () => Object.assign(new Error("aborted"), { name: "AbortError" });
@@ -92,12 +92,12 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
         }
         if (direct && headers?.Range) {
           const answer = direct(url, headers);
-          if (answer.status !== 206) {
-            files.set(filePath, answer.body);
-            return { status: answer.status, headers: {}, bytesWritten: answer.body.length };
-          }
-          files.set(filePath, answer.body);
-          return { status: 206, headers: {}, bytesWritten: answer.body.length };
+          // The append a caller asked for: the real port takes a callback that sees the response
+          // (the MP4 resume path decides by status); honour both shapes the same way.
+          const wantsAppend = typeof append === "function" ? append({ status: answer.status }) === true : append === true;
+          const before = wantsAppend ? files.get(filePath) ?? "" : "";
+          files.set(filePath, before + answer.body);
+          return { status: answer.status, headers: {}, bytesWritten: answer.body.length };
         }
         const data = body(url);
         files.set(filePath, (append ? files.get(filePath) ?? "" : "") + data);
@@ -123,7 +123,10 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
       };
       listeners.add(listener);
     });
-  return { api, files, requested, events, settled };
+  /** A fresh API over the same installed platform and files - the app starting again after the
+   * previous run died without cleaning up. Its journal loader runs at creation. */
+  const restart = () => createDownloadsApi(runtime);
+  return { api, files, requested, events, settled, restart };
 }
 
 /** Downloads one episode whose link is `link`, with `remote` answering every URL; resolves with the files written. */
@@ -379,5 +382,141 @@ describe("HLS downloads over many segments", () => {
     expect(saved.length).toBe(segmentCount * 5);
     expect(saved.slice(0, 10)).toBe("SEG00SEG01");
     expect(saved.slice(-10)).toBe(`SEG${String(segmentCount - 2).padStart(2, "0")}SEG${String(segmentCount - 1).padStart(2, "0")}`);
+  });
+});
+
+describe("downloads cut midway resume instead of restarting", () => {
+  /** A 3-segment HLS remote whose third segment is missing at first - the cut - and back when
+   * asked for again, the way a source is when the connection comes back. */
+  const cutRemote = (segments: [string, string, string], missingThird: boolean) => {
+    const [u1, u2, u3] = segments;
+    const remote: Record<string, string> = {
+      "https://x/p.m3u8": `#EXTM3U\n#EXTINF:4.0,\n${u1}\n#EXTINF:4.0,\n${u2}\n#EXTINF:4.0,\n${u3}\n`,
+      [u1]: "aaaa", [u2]: "bbbb",
+    };
+    if (!missingThird) remote[u3] = "cccc";
+    return remote;
+  };
+  const hlsLink: PlayerLink = { type: "DIRECT_HLS", url: "https://x/p.m3u8", quality: "720p", playerName: "p" };
+  const segs = ["https://x/s1.ts", "https://x/s2.ts", "https://x/s3.ts"] as const;
+  const outFile = "dl/Title/Episode 1.ts";
+  const journalFile = `${outFile}.download.json`;
+
+  /** The journal a kill after the second of three segments leaves behind, as a fresh object. */
+  const killedJournal = (status: "downloading" | "paused") => ({
+    version: 1 as const,
+    status,
+    request,
+    link: hlsLink,
+    outFile,
+    parts: {},
+    bytesReceived: 0,
+    lastPercent: 67,
+    durationMs: 12000,
+    hlsTracks: [{
+      kind: "video" as const,
+      filePath: outFile,
+      headers: null,
+      playlistUrl: "https://x/p.m3u8",
+      init: undefined,
+      segmentUris: [...segs],
+      nextIndex: 2,
+      segmentDurationMs: [4000, 4000, 4000],
+      spans: [
+        { byteOffset: 0, byteLength: 4, durationMs: 4000 },
+        { byteOffset: 4, byteLength: 4, durationMs: 4000 },
+      ],
+    }],
+  });
+
+  it("a failed download keeps its progress: the retry fetches only what is missing", async () => {
+    const remote = cutRemote([...segs], true);
+    const { api, files, requested, settled } = await setup(hlsLink, remote);
+    const first = settled(request.animeId, ["error", "done"]);
+    await api.start(request);
+    const failed = await first;
+    // The cut: the third segment was never served, the download failed two segments in.
+    expect(failed.status).toBe("error");
+    expect(failed.percent).toBe(67);
+
+    // The connection is back: the source serves the segment it refused before.
+    remote[segs[2]] = "cccc";
+    const second = settled(request.animeId, ["done", "error"]);
+    await api.start(request); // exactly what the error chip's retry does
+    const done = await second;
+    expect(done.status).toBe("done");
+    // The resume re-fetched only the missing segment - never the two that already landed.
+    const again = requested.filter((r) => r.url === segs[0] || r.url === segs[1]);
+    expect(again).toHaveLength(2); // once, in the first phase only
+    expect(requested.filter((r) => r.url === segs[2])).toHaveLength(2);
+    expect(files.get(outFile)).toBe("aaaabbbbcccc");
+    // A completed download leaves no journal behind.
+    expect(files.has(journalFile)).toBe(false);
+    expect(await api.active()).toEqual([]);
+  });
+
+  it("a download the app died mid-flight continues on its own at startup", async () => {
+    const { files, requested, events, settled, restart } = await setup(hlsLink, cutRemote([...segs], false));
+    // The kill's aftermath: two segments on disk, a journal saying it was mid-flight.
+    files.set(outFile, "aaaabbbb");
+    files.set(journalFile, JSON.stringify(killedJournal("downloading")));
+    const done = settled(request.animeId, ["done", "error"]);
+    restart(); // "Startup": a fresh API over the same files - the previous run never cleaned up
+    await done;
+    expect(files.get(outFile)).toBe("aaaabbbbcccc");
+    // Only the missing segment, and not even the playlist again.
+    expect(requested.filter((r) => r.url === segs[0] || r.url === segs[1] || r.url === "https://x/p.m3u8")).toHaveLength(0);
+    expect(requested.filter((r) => r.url === segs[2])).toHaveLength(1);
+    expect(files.has(journalFile)).toBe(false);
+    expect(events.some((e) => e.status === "queued" && e.percent === 67)).toBe(true);
+  });
+
+  it("a download paused when the app stopped stays paused, and resumes on ask", async () => {
+    const { files, requested, settled, restart } = await setup(hlsLink, cutRemote([...segs], false));
+    files.set(outFile, "aaaabbbb");
+    files.set(journalFile, JSON.stringify(killedJournal("paused")));
+    const reopened = restart(); // startup finds the journal, keeps it paused, fetches nothing
+    await vi.waitFor(async () => {
+      const items = await reopened.active();
+      expect(items).toHaveLength(1);
+      expect(items[0].status).toBe("paused");
+      expect(items[0].percent).toBe(67);
+    });
+    expect(requested).toHaveLength(0); // nothing auto-fetched
+    const done = settled(request.animeId, ["done", "error"]);
+    await reopened.resume("src", "a1", "e1");
+    await done;
+    expect(files.get(outFile)).toBe("aaaabbbbcccc");
+    expect(requested.filter((r) => r.url === segs[2])).toHaveLength(1);
+  });
+
+  it("a journal whose files are not on disk takes them with it on the way out", async () => {
+    const { api, files, restart } = await setup(hlsLink, cutRemote([...segs], false));
+    files.set(outFile, "aaaabb"); // a partial tail: one whole span and half a segment
+    files.set(journalFile, JSON.stringify(killedJournal("downloading")));
+    restart();
+    await vi.waitFor(async () => {
+      expect(await api.active()).toEqual([]);
+    });
+    await vi.waitFor(() => {
+      expect([...files.keys()].some((p) => p.endsWith(".download.json") || p.endsWith(".ts"))).toBe(false);
+    });
+  });
+
+  it("a cut progressive file resumes from its own byte count, not from zero", async () => {
+    const remote = { "https://x/v.mp4": "0123456789" };
+    const direct = (url: string) => url === "https://x/v.mp4" ? { status: 206, body: "56789", acceptRanges: "bytes", length: 10 } : { status: 404, body: "" };
+    const { files, requested, settled, restart } = await setup({ type: "DIRECT_MP4", url: "https://x/v.mp4", quality: "720p", playerName: "p" }, remote, undefined, direct);
+    files.set("dl/Title/Episode 1.mp4", "01234");
+    files.set("dl/Title/Episode 1.mp4.download.json", JSON.stringify({
+      version: 1, status: "downloading", request, link: { type: "DIRECT_MP4", url: "https://x/v.mp4" },
+      outFile: "dl/Title/Episode 1.mp4", parts: {}, bytesReceived: 5, lastPercent: 50,
+    }));
+    const done = settled(request.animeId, ["done", "error"]);
+    restart();
+    await done;
+    // The one request asked for exactly the missing bytes, and the file is whole.
+    expect(requested.at(-1)?.headers?.Range).toBe("bytes=5-");
+    expect(files.get("dl/Title/Episode 1.mp4")).toBe("0123456789");
   });
 });

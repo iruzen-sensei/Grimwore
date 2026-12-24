@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi } from "lucide-react";
+import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, EyeOff, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildId } from "@/lib/buildId";
 import { isMobile, useBackHandler } from "@/lib/mobile";
@@ -1235,6 +1235,8 @@ function NetworkSection() {
   const setRequestTimeoutSeconds = useNetworkPrefsStore((s) => s.setRequestTimeoutSeconds);
   const doh = useNetworkPrefsStore((s) => s.doh);
   const setDoh = useNetworkPrefsStore((s) => s.setDoh);
+  const disableThirdPartyMetadata = useNetworkPrefsStore((s) => s.disableThirdPartyMetadata);
+  const setDisableThirdPartyMetadata = useNetworkPrefsStore((s) => s.setDisableThirdPartyMetadata);
   return (
     <SettingsSection>
       <ChoiceGroup>
@@ -1293,6 +1295,17 @@ function NetworkSection() {
           />
         )}
       </ChoiceGroup>
+      {/* The one switch that makes "nothing but the sources" literal: no AniSkip, no Stremio
+          catalogs - see core's titleLogo/skipTimes, both gated on it. */}
+      <SettingsGroup>
+        <SettingsToggleRow
+          icon={<EyeOff className="h-[18px] w-[18px]" strokeWidth={2} />}
+          title={t("settings.network.noThirdParty")}
+          hint={t("settings.network.noThirdPartyHint")}
+          checked={disableThirdPartyMetadata}
+          onChange={setDisableThirdPartyMetadata}
+        />
+      </SettingsGroup>
       {/* Only the phone can tell mobile data from Wi-Fi. */}
       {isMobile && (
         <SettingsGroup>

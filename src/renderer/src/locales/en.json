@@ -905,7 +905,9 @@
       "trafficDayTotal": "Total",
       "downloadsOpen": "Open",
       "connectionsPerDownload": "Connections per download",
-      "connectionsPerDownloadHint": "How many connections one download fetches over at once - segments, pages, chunks. More is faster on high-latency lines; 1 is strictly one after another."
+      "connectionsPerDownloadHint": "How many connections one download fetches over at once - segments, pages, chunks. More is faster on high-latency lines; 1 is strictly one after another.",
+      "noThirdParty": "Only the sources' servers",
+      "noThirdPartyHint": "Stop asking AniSkip for skip buttons and Stremio's public catalogs for title logos - nothing but the source servers themselves is ever contacted."
     },
     "ai": {
       "title": "AI",

@@ -31,6 +31,28 @@ Rules for whoever picks this up (human or agent):
 - Files: `stores/brandingStore.ts`, `components/BrandRow.tsx`, `platform/electron/http.ts`,
   `core/updates.ts`, settings/onboarding/titlebar/root patches.
 
+### 2026-12-24 (part 19) — downloads that were cut midway resume; the metadata off-switch
+- **The resume feature (the user's ask)**: an episode download cut by a failed request, a dropped
+  connection or the app being killed now continues from where it stopped, never from zero.
+  - A failed download keeps its entry and partial file: the error chip's retry (and re-asking for
+    the same episode) resumes - only the missing segments/bytes are fetched.
+  - Every download keeps an on-disk journal (`<file>.download.json`): link, resume point, span
+    map. A journal that says "downloading" (the app died mid-flight) auto-queues at startup - that
+    is the network-came-back case; "paused" ones wait for the user; a journal whose files don't
+    back it up (partial trailing segment) is cleaned away with them.
+  - Manga needed nothing: pages are individual files and a retried chapter already skips existing
+    pages.
+  - 5 new tests in core/api/downloads.test.ts (real sqlite, real core code): retry-after-error
+    fetches only the missing segment; killed-mid-flight auto-resumes at startup; paused-stays-
+    paused; unbacked-journal cleanup; MP4 resumes with `Range: bytes=N-` from its own byte count.
+- **The optional-metadata off-switch** (privacy item #2): Settings > Network > "Only the sources'
+  servers" stops AniSkip and Stremio catalog lookups entirely (core gates in skipTimes.ts /
+  titleLogo.ts, NetworkConfig.disableThirdPartyMetadata, wired through networkSync). With it on,
+  nothing but the source servers themselves is ever contacted.
+- Live: app boots with the journal loader in the startup path (the one startup change). NOT yet
+  live-verified end-to-end with a real source: the kill-mid-download / relaunch dance needs the
+  JDK + gradle host build, which the recycled sandbox took with it - first item below.
+
 ---
 
 ## The privacy audit (2026-12-24, part 18)
@@ -70,8 +92,8 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
 - [ ] **Android proxy support** - the app respects its own proxy on desktop only (network.ts's
       dispatcher); the Android WebView + apk host have none. Research: a per-app SOCKS/HTTP
       proxy for OkHttp + WebView is doable; that is the single biggest gap for "not trackable".
-- [ ] **Optional metadata off-switch**: a setting to disable Stremio logo fetches and AniSkip
-      (each is already graceful when unreachable) for users who want zero third-party calls.
+- [x] **Optional metadata off-switch** (part 19): Settings > Network > "Only the sources'
+      servers" - AniSkip and Stremio lookups stop entirely; the defaults are unchanged.
 - [ ] UA freshness: COMMON_USER_AGENT (http.ts) and GITHUB_USER_AGENT (updates.ts) should be
       bumped with each Electron upgrade; both reference this file. Add a check to the upgrade
       checklist.
@@ -91,7 +113,15 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
       rest deserves a focused pass.
 - [ ] Extension .js payloads: confirm no Node APIs leak to them (they run in a sandboxed vm?).
 
+### Robustness/perf: done
+- [x] Resumable episode downloads (part 19): errors keep their progress, retries resume, an
+      on-disk journal survives kills and auto-resumes mid-flight ones at startup.
+
 ### Robustness/perf: next
+- [ ] **Live-verify the kill-mid-download dance with a real source** (needs the JDK + gradle
+      host restored first): start an episode download, SIGKILL the app mid-stream, relaunch,
+      watch it continue - and the journal disappear at completion. Unit tests cover the logic;
+      this is the end-to-end pass.
 - [ ] Live-verify the part-17 player bits that were only compile-verified (speed slider,
       jump-back pill, quality limits) with a real stream.
 - [ ] The reader: stress-test a 200-page chapter + the offline path after the 0024 migration.

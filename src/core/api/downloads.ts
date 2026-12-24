@@ -73,6 +73,13 @@ interface DownloadState {
   durationMs?: number;
   // DIRECT_MP4 resume point.
   bytesReceived: number;
+  // True while an errored download's entry is kept around: its partial file and resume point stay
+  // with it, so a retry (or a fresh `start` of the same episode) continues where it stopped
+  // instead of beginning from byte 0. Set by runDownload's catch, cleared when it runs again.
+  errored?: boolean;
+  // The resume journal's serialization chain (see writeJournal) and its throttle timestamp.
+  journalWrite?: Promise<void>;
+  journalAt?: number;
   // The last percent reported to the renderer - carried over into a "paused" status so the chip
   // keeps showing where it actually left off instead of resetting to 0 until the next real
   // progress tick arrives after resuming.
@@ -232,6 +239,7 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
   const { link, controller } = state;
   if (!state.hlsTracks) {
     const base = state.outFile.replace(/\.[^./\\]+$/, "");
+    const guessedOutFile = state.outFile;
     const video = await prepareHlsTrack("video", link.url, link.headers, base, controller.signal);
     const tracks = [video.track];
     const audioUrl = link.audioUrl ?? video.audioUrl;
@@ -244,6 +252,15 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
       ...(audio?.track.init ? { audioInit: audio.track.init.filePath } : {}),
     };
     state.hlsTracks = tracks;
+    // The journal resolveAndRunDownload already wrote sits beside the *guessed* file name; the
+    // real one can differ (a separate audio track, fMP4 over .ts). Move it: drop the stale file
+    // and checkpoint beside the real one, so nothing half-named lingers and a kill from here on
+    // recovers from the right path.
+    if (guessedOutFile !== state.outFile) {
+      const stale = journalPath(guessedOutFile);
+      state.journalWrite = (state.journalWrite ?? Promise.resolve()).then(() => getPlatform().files.remove(stale).catch(() => undefined));
+    }
+    writeJournal(state, "downloading", true);
     // #EXTINF is mandatory per segment in the HLS spec, so this is normally an exact total: only
     // left unset (falling back to the watch page's own placeholder) if the playlist is malformed
     // enough to have none of them at all.
@@ -315,6 +332,7 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
         track.spans.push({ byteOffset: offset, byteLength, durationMs: track.segmentDurationMs[piece.index] ?? 0 });
         offset += byteLength;
         state.speedBytes += byteLength;
+        writeJournal(state, "downloading");
       },
       onPiece: (index) => {
         track.nextIndex = index + 1;
@@ -332,6 +350,64 @@ const downloadFiles = (state: { outFile: string; parts: DownloadedParts }) => [
   ...Object.values(state.parts).filter((value): value is string => typeof value === "string"),
 ];
 
+// The resume journal: a small JSON beside a partial download's own file that says exactly where
+// that download stopped - the link it was saving, how many bytes or segments landed, the span map
+// the player will need. It is what makes a download cut by a dropped connection, a force-kill or
+// an app restart *continue* instead of starting over: everything needed to pick the transfer back
+// up lives on disk, not in memory. Deleted the moment a download completes; cleaned up with the
+// partial files when it is cancelled or its files turn out not to back it up on load.
+const JOURNAL_SUFFIX = ".download.json";
+
+interface DownloadJournal {
+  version: 1;
+  /** "downloading" when the app died mid-transfer (such a journal auto-resumes at startup - that
+   * is the network-came-back case); "paused" when the user stopped it or it errored (those wait
+   * for a resume, which a retry or a fresh start of the same episode both are). */
+  status: "downloading" | "paused";
+  request: DownloadRequest;
+  link: PlayerLink;
+  outFile: string;
+  parts: DownloadedParts;
+  bytesReceived: number;
+  lastPercent: number;
+  durationMs?: number;
+  hlsTracks?: HlsTrack[];
+}
+
+const journalPath = (outFile: string) => `${outFile}${JOURNAL_SUFFIX}`;
+
+/** Serializes a checkpoint of `state` onto disk, behind any write still in flight so a later
+ * removal can never be undone by an earlier, slower write landing after it. Checkpoint calls are
+ * throttled (progress ticks come per segment/chunk, and a 2000-segment playlist must not rewrite
+ * a growing JSON 2000 times); the moments that matter - the first write, a pause, an error - pass
+ * `force` and always land. */
+function writeJournal(state: DownloadState, status: DownloadJournal["status"], force = false): void {
+  const now = Date.now();
+  if (!force && now - (state.journalAt ?? 0) < 1500) return;
+  state.journalAt = now;
+  const journal: DownloadJournal = {
+    version: 1,
+    status,
+    request: state.request,
+    link: state.link,
+    outFile: state.outFile,
+    parts: state.parts,
+    bytesReceived: state.bytesReceived,
+    lastPercent: state.lastPercent,
+    ...(state.durationMs !== undefined ? { durationMs: state.durationMs } : {}),
+    ...(state.hlsTracks ? { hlsTracks: state.hlsTracks } : {}),
+  };
+  const write = () => getPlatform().files.writeText(journalPath(state.outFile), JSON.stringify(journal)).catch(() => undefined);
+  state.journalWrite = (state.journalWrite ?? Promise.resolve()).then(write, write);
+}
+
+/** Removes the journal, ordered behind any write still in flight. */
+function removeJournal(state: DownloadState): Promise<void> {
+  state.journalWrite = (state.journalWrite ?? Promise.resolve())
+    .then(() => getPlatform().files.remove(journalPath(state.outFile)).catch(() => undefined));
+  return state.journalWrite;
+}
+
 /** The transient spools a partial fetch can leave next to `filePath`: the buffered path's plain
  * "<file>.part", and the per-piece spools of a parallel or chunked run ("<file>.<index>.part").
  * Found by listing the file's own directory rather than by counting: the count is only known
@@ -348,7 +424,7 @@ async function spoolFilesOf(filePath: string): Promise<string[]> {
     return [`${filePath}.part`];
   }
   return entries
-    .filter((name) => name === `${base}.part` || /^.+\.\d+\.part$/.test(name) && name.startsWith(`${base}.`))
+    .filter((name) => name === `${base}.part` || name === `${base}${JOURNAL_SUFFIX}` || /^.+\.\d+\.part$/.test(name) && name.startsWith(`${base}.`))
     .map((name) => files.join(dir, name));
 }
 
@@ -416,6 +492,7 @@ async function downloadDirect(state: DownloadState, onProgress: ProgressReporter
         state.bytesReceived = base + received;
         const total = rangeHonored ? base + (contentLength ?? 0) : (contentLength ?? 0);
         if (total > 0) onProgress(Math.round((state.bytesReceived / total) * 100), justLanded > 0 ? justLanded : undefined);
+        writeJournal(state, "downloading");
       },
     });
   };
@@ -485,6 +562,7 @@ async function downloadDirect(state: DownloadState, onProgress: ProgressReporter
         else await appendSpool(state.outFile, piece.path);
         state.bytesReceived += byteLength;
         onProgress(Math.round((state.bytesReceived / totalBytes!) * 100), byteLength);
+        writeJournal(state, "downloading");
       },
     });
   } catch (error) {
@@ -604,6 +682,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
     const label = jobLabel(state.request);
     const startedAt = Date.now();
     state.running = true;
+    state.errored = false;
     const resuming = state.hlsTracks?.some((track) => track.nextIndex > 0 || track.init?.done) || state.bytesReceived > 0;
     logger.info("download", `${label}: ${resuming ? `resumed at ${state.lastPercent}%` : "started"} (${state.link.type}, ${state.link.quality ?? "?"}, ${state.link.playerName ?? "?"})`);
     try {
@@ -620,6 +699,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
 
       const subtitles = await downloadSubtitles(state);
       downloads.delete(key);
+      await removeJournal(state);
       await cacheForOffline(state, subtitles);
       const size = (await downloadedSize(state)) ?? 0;
       logger.info("download", `${label}: done in ${Math.round((Date.now() - startedAt) / 1000)}s, ${(size / 1024 / 1024).toFixed(1)} MB`);
@@ -627,8 +707,14 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
     } catch (err) {
       if (!isAbortError(err)) {
         logger.warn("download", `${label}: failed at ${state.lastPercent}%: ${errorText(err)}`);
-        downloads.delete(key);
-        send({ ...at, status: "error", message: err instanceof Error ? err.message : String(err) });
+        // The entry stays: its partial file and resume point survive the failure, so the retry
+        // button (a fresh start of the same episode, see start) picks the transfer back up from
+        // where it stopped rather than throwing away what already landed. The journal says
+        // "paused" so a restart after the failure doesn't auto-resume what the user hasn't asked
+        // for again - the error chip's retry is exactly that ask.
+        state.errored = true;
+        writeJournal(state, "paused", true);
+        send({ ...at, status: "error", message: err instanceof Error ? err.message : String(err), percent: state.lastPercent });
         return;
       }
       if (state.cancelled) {
@@ -640,6 +726,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
         send({ ...at, status: "cancelled" });
       } else {
         logger.info("download", `${label}: paused at ${state.lastPercent}%`);
+        writeJournal(state, "paused", true);
         // Just paused - the entry (and the partial file on disk) stays put for resume to continue.
         // `percent: state.lastPercent` so the chip keeps showing where it actually left off instead
         // of resetting to 0 (DownloadProgress.percent just wouldn't be there at all otherwise).
@@ -674,6 +761,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
 
       const state: DownloadState = { request, runtime, link, outFile, controller: new AbortController(), cancelled: false, running: false, parts: {}, bytesReceived: 0, lastPercent: 0, speedBytes: 0, speedWindow: [] };
       downloads.set(downloadKeyId(request), state);
+      writeJournal(state, "downloading", true);
       await runDownload(state);
     } catch (err) {
       logger.warn("download", `${jobLabel(request)}: could not start: ${errorText(err)}`);
@@ -705,13 +793,109 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
   // A higher limit starts queued downloads right away instead of at the next finished one.
   onNetworkConfigChange(() => pumpQueue());
 
+  /** Turns a journal read back from disk into a live entry - or null when the files beside it
+   * don't back it up (a journal is only a claim: the bytes on disk are the truth it's checked
+   * against). For a progressive file, everything on it is bytes that really landed, so its size
+   * is the resume point. For an HLS track, the file's tail must land exactly on the last
+   * recorded span: a kill mid-append leaves a partial segment back there that nothing can
+   * truncate away, so that whole download restarts clean instead of resuming onto a corrupt
+   * tail. */
+  const journalToState = async (journal: DownloadJournal): Promise<DownloadState | null> => {
+    const { files } = getPlatform();
+    const stat = await files.stat(journal.outFile).catch(() => null);
+    if (!stat) return null;
+    let bytesReceived = journal.bytesReceived;
+    if (journal.hlsTracks) {
+      for (const track of journal.hlsTracks) {
+        const trackStat = await files.stat(track.filePath).catch(() => null);
+        if (!trackStat) return null;
+        const spanBytes = track.spans.reduce((sum, span) => sum + span.byteLength, 0);
+        if (trackStat.size !== spanBytes) return null;
+        if (track.init?.done && !(await files.exists(track.init.filePath).catch(() => false))) return null;
+      }
+    } else {
+      bytesReceived = stat.size;
+    }
+    return {
+      request: journal.request, runtime, link: journal.link, outFile: journal.outFile,
+      controller: new AbortController(), cancelled: false, running: false,
+      parts: journal.parts, bytesReceived, lastPercent: journal.lastPercent,
+      speedBytes: 0, speedWindow: [],
+      ...(journal.hlsTracks ? { hlsTracks: journal.hlsTracks } : {}),
+      ...(journal.durationMs !== undefined ? { durationMs: journal.durationMs } : {}),
+    };
+  };
+
+  /** What a previous run left half-finished: every journal under the downloads directory, each
+   * checked against its files and turned back into an entry the resume path already knows how to
+   * continue. A journal that says the download was mid-flight queues it right back up - that is
+   * the "connection came back" case - while one that says paused waits for the user exactly where
+   * they left it. A journal whose files don't back it up takes those files with it on the way out,
+   * so nothing half-alive lingers. */
+  const loadJournals = async (): Promise<void> => {
+    const { files, paths } = getPlatform();
+    let titleDirs: string[] = [];
+    try {
+      titleDirs = await files.list(paths.downloads);
+    } catch {
+      return;
+    }
+    for (const dir of titleDirs) {
+      const full = files.join(paths.downloads, dir);
+      let names: string[] = [];
+      try {
+        names = await files.list(full);
+      } catch {
+        continue;
+      }
+      for (const name of names.filter((n) => n.endsWith(JOURNAL_SUFFIX))) {
+        const journalFile = files.join(full, name);
+        let journal: DownloadJournal | null = null;
+        try {
+          journal = JSON.parse(await files.readText(journalFile)) as DownloadJournal;
+        } catch {
+          journal = null;
+        }
+        if (!journal || journal.version !== 1 || !journal.outFile || !journal.link || !journal.request) {
+          await removeQuietly(journalFile);
+          continue;
+        }
+        const key = downloadKeyId(journal.request);
+        if (downloads.has(key) || jobQueue.some((j) => jobKey(j) === key)) continue;
+        const state = await journalToState(journal);
+        if (!state) {
+          await removeDownloadFiles({ outFile: journal.outFile, parts: journal.parts });
+          continue;
+        }
+        downloads.set(key, state);
+        logger.info("download", `${jobLabel(journal.request)}: recovered at ${state.lastPercent}% after the app stopped`);
+        const at = downloadKeyOf(journal.request);
+        if (journal.status === "downloading") jobQueue.push({ kind: "resume", key });
+        send({ ...at, status: journal.status === "downloading" ? "queued" : "paused", percent: state.lastPercent });
+      }
+    }
+    pumpQueue();
+  };
+  void loadJournals();
+
   return {
     // Resolves as soon as the job is queued - a download can run for a while (potentially hundreds
     // of HLS segment requests), and the renderer only needs this call to *start* the job, not block
     // on its completion.
     async start(request: DownloadRequest): Promise<void> {
       const key = downloadKeyId(request);
-      if (downloads.has(key) || jobQueue.some((j) => jobKey(j) === key)) return;
+      const existing = downloads.get(key);
+      if (jobQueue.some((j) => jobKey(j) === key)) return;
+      // The same episode again - a paused download's tile, or the retry on an error chip (the
+      // renderer's retry calls start): whatever of it already landed stays, and the transfer
+      // continues from its resume point rather than discarding the partial file.
+      if (existing && !existing.running) {
+        jobQueue.push({ kind: "resume", key });
+        send({ ...downloadKeyOf(existing.request), status: "queued", percent: existing.lastPercent });
+        pumpQueue();
+        return;
+      }
+      if (existing) return;
       jobQueue.push({ kind: "start", request });
       send({ ...downloadKeyOf(request), status: "queued" });
       pumpQueue();
@@ -779,8 +963,10 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
       });
       const waiting = new Set(jobQueue.map(jobKey));
       // Started (running or paused) first, in the order they were asked for, then those not begun.
-      const started = [...downloads].map(([key, state]) =>
-        entry(state.request, state.running ? "downloading" : waiting.has(key) ? "queued" : "paused", state.lastPercent));
+      const started = [...downloads]
+        .filter(([, state]) => !state.errored)
+        .map(([key, state]) =>
+          entry(state.request, state.running ? "downloading" : waiting.has(key) ? "queued" : "paused", state.lastPercent));
       const notBegun = jobQueue.flatMap((job) => (job.kind === "start" ? [entry(job.request, "queued", 0)] : []));
       return [...started, ...notBegun];
     },

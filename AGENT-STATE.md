@@ -185,6 +185,46 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 19): downloads resume from where they were cut; the metadata off-switch
+
+User ask: downloads cut midway must continue (not restart) when connectivity returns or on retry,
+plus continue the refinement effort. Sandbox survived from part 18 (repo at 9d84197, deps OK,
+/tmp/jdk21 GONE - 6 JVM skips, CI runs them).
+
+RESUME (core/api/downloads.ts + downloads.test.ts): (1) an errored download keeps its entry
+(state.errored) - the renderer's retry (activeDownloadsStore.retry -> hibiki.downloads.start) now
+meets a start() that queues a resume when an entry exists, so only missing segments/bytes are
+fetched; active() filters errored entries (the error chip owns those); the error event now carries
+percent. (2) an on-disk journal `<outFile>.download.json` (writeJournal/removeJournal, throttled
+1.5s checkpoints + forced on first write/HLS re-resolution/pause/error; serialized behind
+state.journalWrite so a removal can't be undone by a slower earlier write; spoolFilesOf cleans it
+on cancel/remove): loadJournals at createDownloadsApi scans paths.downloads subdirs, validates
+against disk (HLS: stat == spans sum exactly, init present; MP4: file size IS the resume point),
+rebuilds entries; journal status "downloading" (killed mid-flight) auto-queues resume at startup,
+"paused" waits; unbacked journals take their files with them. downloadHls drops the guessed-name
+journal when outFile is re-resolved. Manga needed nothing (pages are files; retries skip existing).
+
+OFF-SWITCH: NetworkConfig.disableThirdPartyMetadata (default false) through networkSync ->
+hibiki.network.configure; gates at the top of skipTimesFor (returns no segments, keeps malId) and
+titleLogoFor (returns null); Settings > Network toggle "Only the sources' servers" (EyeOff icon),
+i18n x3. With it on: nothing but source servers is contacted - the audit table's third-party rows
+all become switchable-off.
+
+TEST HARNESS NOTES (downloads.test.ts): list() now really lists the in-memory map (loadJournals
+needs it); fetchToFile honours a callback `append` the way the real port does; setup returns
+`restart: () => createDownloadsApi(runtime)` = the app reopening over the same files. 5 new tests:
+error-then-retry fetches only seg3; crafted killed journal (status downloading, 2/3 segments,
+spans on disk) auto-resumes and fetches only the missing segment (not even the playlist);
+paused journal stays paused (active() 1 item paused 67%) until resume(); a partial-tail journal
+(8 bytes vs spans 4+4? no - 6 bytes vs 8) is cleaned with its files; MP4 journal resumes with
+Range: bytes=5- (craft files BEFORE restart(), destructure restart not api).
+
+Gates: tsc, 377 web, main 503 passed + 6 JVM skips (5 new). Live: app boots with loadJournals in
+the startup path (no crash, branding persisted). NOT live-verified with a real source: kill-mid-
+download/relaunch needs the JDK + gradle host (recycled) - REFINEMENT-PROGRESS.md's first
+robustness item for the next session. Off-switch not live-clicked either (row renders per tsc +
+pattern of its siblings).
+
 ## Session 2026-12-24 (part 18): branding from Settings, first hardening pass, REFINEMENT-PROGRESS.md (a2cb2ec)
 
 User asks: custom logo + app name from Settings (gallery image); a whole-app refine/harden/

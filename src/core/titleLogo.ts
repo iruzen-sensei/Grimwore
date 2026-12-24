@@ -10,6 +10,7 @@
 // disk; the renderer remembers the answer per device (renderer/lib/titleLogo.ts).
 import type { AnimeTitle, AnimeType, TitleLogo } from "@shared/types";
 import { logger } from "./logger";
+import { getNetworkConfig } from "./networkConfig";
 import { getPlatform } from "./platform";
 import { anilistFormatToType, normalizeTitleForMatch, pickConfident, searchQueriesFor, trackerNamesOf } from "./tracking/matching";
 
@@ -145,6 +146,9 @@ const cache = new Map<string, TitleLogo | null>();
  * it as "has no logo".
  */
 export async function titleLogoFor(sourceId: string, animeId: string, anime: () => Promise<AnimeTitle | null>): Promise<TitleLogo | null> {
+  // Settings > Network can stop these lookups entirely: with the catalogs unreachable, a title
+  // keeps its own poster instead of a logo, and nothing but the source's own servers is contacted.
+  if (getNetworkConfig().disableThirdPartyMetadata) return null;
   const key = `${sourceId}\n${animeId}`;
   if (cache.has(key)) return cache.get(key) ?? null;
   try {

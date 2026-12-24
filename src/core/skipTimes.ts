@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import type { AnimeTitle, SkipTimesResult, VideoSegment } from "@shared/types";
 import { trackerLinks } from "./db/schema";
 import { logger } from "./logger";
+import { getNetworkConfig } from "./networkConfig";
 import { getPlatform } from "./platform";
 import { anilistQuery, aniListNames, aniListYear, searchMedia } from "./tracking/anilist";
 import { anilistFormatToType, pickConfident, searchQueriesFor, trackerNamesOf } from "./tracking/matching";
@@ -112,6 +113,9 @@ export async function skipTimesFor(
   knownMalId: number | null | undefined,
   anime: () => Promise<AnimeTitle | null>,
 ): Promise<SkipTimesResult> {
+  // Settings > Network can stop AniSkip entirely: the player simply does without the
+  // skip-intro/outro buttons (nothing is lost but the buttons themselves).
+  if (getNetworkConfig().disableThirdPartyMetadata) return { malId: knownMalId ?? null, segments: [] };
   if (knownMalId != null) malIds.set(`${sourceId}\n${animeId}`, knownMalId);
   const malId = await findMalId(sourceId, animeId, anime);
   if (malId == null || !(episodeNumber > 0)) return { malId, segments: [] };

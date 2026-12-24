@@ -30,6 +30,10 @@ interface NetworkPrefsState {
   proxy: string;
   /** Desktop only. */
   doh: DohProvider;
+  /** On: nothing but the source servers themselves is ever contacted - AniSkip and Stremio's
+   * public catalogs stop being asked for skip buttons and title logos. */
+  disableThirdPartyMetadata: boolean;
+  setDisableThirdPartyMetadata: (enabled: boolean) => void;
   setMaxDownloads: (count: number) => void;
   setConnectionsPerDownload: (count: number) => void;
   setRequestTimeoutSeconds: (seconds: number) => void;
@@ -53,11 +57,13 @@ export const useNetworkPrefsStore = create<NetworkPrefsState>()(
       requestTimeoutSeconds: 25,
       proxy: "",
       doh: "off",
+      disableThirdPartyMetadata: false,
       setMaxDownloads: (maxDownloads) => set({ maxDownloads }),
       setConnectionsPerDownload: (connectionsPerDownload) => set({ connectionsPerDownload }),
       setRequestTimeoutSeconds: (requestTimeoutSeconds) => set({ requestTimeoutSeconds }),
       setProxy: (proxy) => set({ proxy: proxy.trim() }),
       setDoh: (doh) => set({ doh }),
+      setDisableThirdPartyMetadata: (disableThirdPartyMetadata) => set({ disableThirdPartyMetadata }),
       setHomeRefresh: (homeRefresh) => set({ homeRefresh }),
       setBufferMode: (bufferMode) => set({ bufferMode }),
       setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),

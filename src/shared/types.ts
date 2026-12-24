@@ -209,6 +209,10 @@ export interface NetworkConfig {
   proxy: string;
   /** Desktop only. */
   doh: DohProvider;
+  /** Off: skip times and title logos are fetched from AniSkip / Stremio's public catalogs as
+   * always. On: neither is fetched at all - the player does without skip buttons and titles
+   * show their own posters - so nothing but the sources' own servers is ever contacted. */
+  disableThirdPartyMetadata: boolean;
 }
 
 /** Bytes downloaded since the app started, by what they were for; null where the host can't tell. */
