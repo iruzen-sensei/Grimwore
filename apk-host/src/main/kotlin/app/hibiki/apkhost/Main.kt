@@ -10,6 +10,8 @@ import kotlin.system.exitProcess
  *   --data <dir>          where extensions, settings and caches live
  *   --token <secret>      every request must carry it (see Server)
  *   --image-base <url>    what the page loads pictures from; the host's picture addresses start with it
+ *   --proxy <spec>        Settings > Network's proxy (http://host:port, https://, socks5://, or
+ *                         host:port), for the extension sources' own requests; unset = direct
  *
  * Once listening it prints `READY <port>` on one line of stdout; everything else goes to stderr.
  * It exits when its parent closes its stdin (the application quit or crashed).
@@ -19,6 +21,7 @@ fun main(args: Array<String>) {
     val data = File(options["--data"] ?: error("--data is required"))
     val token = options["--token"] ?: error("--token is required")
     options["--image-base"]?.let { ApkImageProxy.base = it }
+    options["--proxy"]?.let { HostProxy.apply(it) }
 
     val host = ApkHost(data)
     val pages = RemotePages()

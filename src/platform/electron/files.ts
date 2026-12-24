@@ -41,6 +41,10 @@ export const electronFiles: FilesPort = {
     return new Uint8Array(await fs.readFile(target));
   },
   writeBytes: (target, data) => fs.writeFile(target, data),
+  async truncate(path: string, length: number) {
+    await fs.truncate(path, length);
+  },
+
   // The stitch step of a parallel/chunked download: one piece spool onto the target's end, then
   // the spool - now consumed - is removed. A spool is bounded by its piece (an HLS segment or an
   // 8 MiB chunk), so reading it whole never holds more than that in memory.

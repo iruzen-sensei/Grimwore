@@ -64,6 +64,7 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
     readBytes: async (path: string) => new TextEncoder().encode(files.get(path) ?? ""),
     writeBytes: async (path: string, data: Uint8Array) => void files.set(path, new TextDecoder().decode(data)),
     mkdir: async () => {},
+    truncate: async (path: string, length: number) => void files.set(path, (files.get(path) ?? "").slice(0, length)),
     remove: async (path: string) => void files.delete(path),
     rename: async (from: string, to: string) => {
       if (!files.has(from)) throw new Error(`missing ${from}`);
@@ -518,5 +519,83 @@ describe("downloads cut midway resume instead of restarting", () => {
     // The one request asked for exactly the missing bytes, and the file is whole.
     expect(requested.at(-1)?.headers?.Range).toBe("bytes=5-");
     expect(files.get("dl/Title/Episode 1.mp4")).toBe("0123456789");
+  });
+});
+
+describe("a resumed stream re-resolves its playlist", () => {
+  it("the fresh, re-signed segment addresses take over", async () => {
+    const hlsLink: PlayerLink = { type: "DIRECT_HLS", url: "https://x/p.m3u8", quality: "720p", playerName: "p" };
+    const outFile = "dl/Title/Episode 1.ts";
+    const journalFile = `${outFile}.download.json`;
+    // The source re-signs its segments between visits: the playlist URL is stable, the segment
+    // addresses it hands out are not. A download killed mid-stream saved the first signing; a
+    // resume that kept them would 403 on every remaining segment.
+    const playlist = (tag: string) => `#EXTM3U\n#EXTINF:4.0,\nhttps://x/s1-${tag}.ts\n#EXTINF:4.0,\nhttps://x/s2-${tag}.ts\n#EXTINF:4.0,\nhttps://x/s3-${tag}.ts\n`;
+    const remote: Record<string, string> = {
+      "https://x/p.m3u8": playlist("new"),
+      "https://x/s1-new.ts": "aaaa", "https://x/s2-new.ts": "bbbb", "https://x/s3-new.ts": "cccc",
+    };
+    const { files, requested, settled, restart } = await setup(hlsLink, remote);
+    files.set(outFile, "aaaabbbb"); // two of three segments landed before the kill
+    files.set(journalFile, JSON.stringify({
+      version: 1, status: "downloading", request, link: hlsLink, outFile, parts: {},
+      bytesReceived: 0, lastPercent: 67,
+      hlsTracks: [{
+        kind: "video", filePath: outFile, headers: null, playlistUrl: "https://x/p.m3u8",
+        segmentUris: ["https://x/s1-old.ts", "https://x/s2-old.ts", "https://x/s3-old.ts"],
+        nextIndex: 2, segmentDurationMs: [4000, 4000, 4000],
+        spans: [
+          { byteOffset: 0, byteLength: 4, durationMs: 4000 },
+          { byteOffset: 4, byteLength: 4, durationMs: 4000 },
+        ],
+      }],
+    }));
+    // A spool a killed run left mid-write: gone with the recovery, never stitched.
+    files.set(`${outFile}.99.part`, "garbage");
+    const done = settled(request.animeId, ["done", "error"]);
+    restart();
+    await done;
+    // Only the missing segment, and only under its new address - the expired one was never asked for.
+    expect(requested.some((r) => r.url.includes("old"))).toBe(false);
+    expect(requested.filter((r) => r.url === "https://x/s3-new.ts")).toHaveLength(1);
+    expect(files.get(outFile)).toBe("aaaabbbbcccc");
+    expect(files.has(`${outFile}.99.part`)).toBe(false);
+    expect(files.has(journalFile)).toBe(false);
+  });
+});
+
+describe("a resumed stream re-resolves its playlist", () => {
+  it("a file holding more than its journal is cut back to the journal's boundary, not discarded", async () => {
+    const hlsLink: PlayerLink = { type: "DIRECT_HLS", url: "https://x/p.m3u8", quality: "720p", playerName: "p" };
+    const outFile = "dl/Title/Episode 1.ts";
+    const journalFile = `${outFile}.download.json`;
+    const remote: Record<string, string> = {
+      "https://x/p.m3u8": "#EXTM3U\n#EXTINF:4.0,\nhttps://x/s1.ts\n#EXTINF:4.0,\nhttps://x/s2.ts\n#EXTINF:4.0,\nhttps://x/s3.ts\n",
+      "https://x/s1.ts": "aaaa", "https://x/s2.ts": "bbbb", "https://x/s3.ts": "cccc",
+    };
+    const { files, requested, settled, restart } = await setup(hlsLink, remote);
+    // Two whole segments on disk, plus a third the kill tore mid-write (half its bytes).
+    files.set(outFile, "aaaabbbbcc");
+    files.set(journalFile, JSON.stringify({
+      version: 1, status: "downloading", request, link: hlsLink, outFile, parts: {},
+      bytesReceived: 0, lastPercent: 67,
+      hlsTracks: [{
+        kind: "video", filePath: outFile, headers: null, playlistUrl: "https://x/p.m3u8",
+        segmentUris: ["https://x/s1.ts", "https://x/s2.ts", "https://x/s3.ts"],
+        nextIndex: 2, segmentDurationMs: [4000, 4000, 4000],
+        spans: [
+          { byteOffset: 0, byteLength: 4, durationMs: 4000 },
+          { byteOffset: 4, byteLength: 4, durationMs: 4000 },
+        ],
+      }],
+    }));
+    const done = settled(request.animeId, ["done", "error"]);
+    restart();
+    await done;
+    // The torn half-segment was cut away and the segment fetched whole - the file is exactly
+    // three segments, not "two and a bit" nor a discarded start-over.
+    expect(files.get(outFile)).toBe("aaaabbbbcccc");
+    expect(requested.filter((r) => r.url === "https://x/s3.ts")).toHaveLength(1);
+    expect(requested.filter((r) => r.url === "https://x/s1.ts" || r.url === "https://x/s2.ts")).toHaveLength(0);
   });
 });

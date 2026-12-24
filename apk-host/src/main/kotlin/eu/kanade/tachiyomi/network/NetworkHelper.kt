@@ -32,6 +32,8 @@ class NetworkHelper(context: Context) {
     val cookieJar: CookieJar = AndroidCookieJar()
 
     private fun clientBuilder(): OkHttpClient.Builder = OkHttpClient.Builder()
+        // The --proxy the host was started with, when one was (HostProxy holds the state).
+        .proxySelector(app.hibiki.apkhost.HostProxy.selector)
         .cookieJar(cookieJar)
         .dns(FallbackDns())
         // The runtime's CA list plus the system's: a site on a newer CA than the runtime knows must still load.

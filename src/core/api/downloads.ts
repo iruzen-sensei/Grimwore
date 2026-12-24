@@ -267,6 +267,30 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
     if (video.durationSeconds > 0) state.durationMs = Math.round(video.durationSeconds * 1000);
   }
   const tracks = state.hlsTracks;
+  // A resumed track re-resolves its stream before fetching anything: the playlist and segment
+  // addresses it saved are typically signed with an expiry, and a download that sat half-done
+  // through a pause, an error or a whole app restart outlives them - every resumed fetch would
+  // come back 403 while the files on disk are perfectly fine. When the stream still lists the
+  // same segment count, the fresh addresses take over; when it doesn't (a live stream's window
+  // moved), the saved ones are what there is, and a fetch that fails on them says so as ever.
+  if (tracks.some((track) => track.nextIndex > 0)) {
+    try {
+      const base = state.outFile.replace(/\.[^./\\]+$/, "");
+      const video = await prepareHlsTrack("video", link.url, link.headers, base, controller.signal);
+      const audioUrl = link.audioUrl ?? video.audioUrl;
+      const audio = audioUrl ? await prepareHlsTrack("audio", audioUrl, link.audioHeaders ?? link.headers, base, controller.signal) : undefined;
+      for (const track of tracks) {
+        const fresh = track.kind === "video" ? video.track : audio?.track;
+        if (fresh && fresh.segmentUris.length === track.segmentUris.length) {
+          track.playlistUrl = fresh.playlistUrl;
+          track.segmentUris = fresh.segmentUris;
+        }
+      }
+    } catch {
+      // The re-resolution itself failed (the source is down right now): the saved addresses are
+      // tried exactly as they always were.
+    }
+  }
   const total = tracks.reduce((sum, track) => sum + track.segmentUris.length + (track.init ? 1 : 0), 0);
   const reportProgress = (justLanded?: number) => {
     const done = tracks.reduce((sum, track) => sum + track.nextIndex + (track.init?.done ? 1 : 0), 0);
@@ -329,13 +353,21 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
         const byteLength = (await files.stat(spool))?.size ?? 0;
         if (piece.index === 0) await files.rename(spool, track.filePath);
         else await appendSpool(track.filePath, spool);
+        // Before the span and its checkpoint, not in onPiece after: the journal snapshot taken
+        // below must never see a span the resume point does not (that is a segment fetched and
+        // appended twice on resume - a stutter in the saved file).
+        track.nextIndex = piece.index + 1;
         track.spans.push({ byteOffset: offset, byteLength, durationMs: track.segmentDurationMs[piece.index] ?? 0 });
         offset += byteLength;
         state.speedBytes += byteLength;
-        writeJournal(state, "downloading");
+        // Exact, not throttled, and awaited: the loader validates the file against these spans
+        // strictly, so the journal on disk may never lag a landed piece. A kill between an
+        // append and its checkpoint is the one case where the file would hold a whole segment
+        // the journal does not know - indistinguishable from a torn tail, and cleaned away.
+        writeJournal(state, "downloading", true);
+        await state.journalWrite;
       },
-      onPiece: (index) => {
-        track.nextIndex = index + 1;
+      onPiece: () => {
         reportProgress();
       },
     });
@@ -377,15 +409,18 @@ interface DownloadJournal {
 const journalPath = (outFile: string) => `${outFile}${JOURNAL_SUFFIX}`;
 
 /** Serializes a checkpoint of `state` onto disk, behind any write still in flight so a later
- * removal can never be undone by an earlier, slower write landing after it. Checkpoint calls are
- * throttled (progress ticks come per segment/chunk, and a 2000-segment playlist must not rewrite
- * a growing JSON 2000 times); the moments that matter - the first write, a pause, an error - pass
- * `force` and always land. */
+ * removal can never be undone by an earlier, slower write landing after it. Piece checkpoints
+ * (a stitched segment, a chunk) are forced: the loader validates a journal against the files it
+ * describes exactly, so it must never lag a landed piece. Only the streamed MP4 progress path is
+ * throttled - its loader takes the file's own size as the truth, so lag there is harmless. */
 function writeJournal(state: DownloadState, status: DownloadJournal["status"], force = false): void {
   const now = Date.now();
   if (!force && now - (state.journalAt ?? 0) < 1500) return;
   state.journalAt = now;
-  const journal: DownloadJournal = {
+  // Frozen here, at enqueue time: hlsTracks and parts are live objects the download keeps
+  // mutating, and a write serialized later would capture a state that never existed at any
+  // single moment (more spans than nextIndex, bytes the file has not landed).
+  const text = JSON.stringify({
     version: 1,
     status,
     request: state.request,
@@ -396,8 +431,15 @@ function writeJournal(state: DownloadState, status: DownloadJournal["status"], f
     lastPercent: state.lastPercent,
     ...(state.durationMs !== undefined ? { durationMs: state.durationMs } : {}),
     ...(state.hlsTracks ? { hlsTracks: state.hlsTracks } : {}),
+  } satisfies DownloadJournal);
+  // Write-then-rename: a kill mid-writeText would leave torn JSON, and a torn journal reads as
+  // "nothing to resume" - the whole partial download lost for a half-written index file.
+  const write = async () => {
+    const { files } = getPlatform();
+    const temp = `${journalPath(state.outFile)}.tmp`;
+    await files.writeText(temp, text).catch(() => undefined);
+    await files.rename(temp, journalPath(state.outFile)).catch(() => undefined);
   };
-  const write = () => getPlatform().files.writeText(journalPath(state.outFile), JSON.stringify(journal)).catch(() => undefined);
   state.journalWrite = (state.journalWrite ?? Promise.resolve()).then(write, write);
 }
 
@@ -424,7 +466,7 @@ async function spoolFilesOf(filePath: string): Promise<string[]> {
     return [`${filePath}.part`];
   }
   return entries
-    .filter((name) => name === `${base}.part` || name === `${base}${JOURNAL_SUFFIX}` || /^.+\.\d+\.part$/.test(name) && name.startsWith(`${base}.`))
+    .filter((name) => name === `${base}.part` || name === `${base}${JOURNAL_SUFFIX}` || name === `${base}${JOURNAL_SUFFIX}.tmp` || /^.+\.\d+\.part$/.test(name) && name.startsWith(`${base}.`))
     .map((name) => files.join(dir, name));
 }
 
@@ -562,7 +604,8 @@ async function downloadDirect(state: DownloadState, onProgress: ProgressReporter
         else await appendSpool(state.outFile, piece.path);
         state.bytesReceived += byteLength;
         onProgress(Math.round((state.bytesReceived / totalBytes!) * 100), byteLength);
-        writeJournal(state, "downloading");
+        writeJournal(state, "downloading", true);
+        await state.journalWrite;
       },
     });
   } catch (error) {
@@ -810,7 +853,15 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
         const trackStat = await files.stat(track.filePath).catch(() => null);
         if (!trackStat) return null;
         const spanBytes = track.spans.reduce((sum, span) => sum + span.byteLength, 0);
-        if (trackStat.size !== spanBytes) return null;
+        if (trackStat.size < spanBytes) return null;
+        // A tail past the last recorded span: a kill between an append and its checkpoint, or
+        // mid-append itself. Either way the bytes past the span map are not part of any segment
+        // the player can load - cut back to the boundary (the piece is fetched again). A journal
+        // ahead of its file is something else entirely and never resumed.
+        if (trackStat.size > spanBytes) {
+          if (!files.truncate) return null;
+          await files.truncate(track.filePath, spanBytes).catch(() => null);
+        }
         if (track.init?.done && !(await files.exists(track.init.filePath).catch(() => false))) return null;
       }
     } else {
@@ -867,6 +918,11 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
           await removeDownloadFiles({ outFile: journal.outFile, parts: journal.parts });
           continue;
         }
+        // The spools a killed run leaves behind are not trusted across runs: one mid-write at
+        // the kill is torn, and stitching it would corrupt the file. They are only ever a cache
+        // ahead of the stitch point - removed here, every pending piece fetched whole again.
+        const spooled = await Promise.all((state.hlsTracks ?? []).map((track) => spoolFilesOf(track.filePath)));
+        await Promise.all(spooled.flat().map(removeQuietly));
         downloads.set(key, state);
         logger.info("download", `${jobLabel(journal.request)}: recovered at ${state.lastPercent}% after the app stopped`);
         const at = downloadKeyOf(journal.request);

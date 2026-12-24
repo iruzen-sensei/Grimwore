@@ -3,6 +3,7 @@
 // over loopback HTTP with a token only this process knows. See apk-host/.../Server.kt for the
 // routes; the port below turns them into what core/extensions expects (ApkSourcesPort).
 import { spawn, type ChildProcess } from "node:child_process";
+import { getNetworkConfig } from "../../core/networkConfig";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -88,7 +89,13 @@ export class ApkHostProcess {
       fs.mkdirSync(this.dataDir, { recursive: true });
       const child = spawn(
         this.location.java,
-        ["-Xmx768m", "-Dfile.encoding=UTF-8", "-cp", path.join(this.location.libDir, "*"), "app.hibiki.apkhost.MainKt", "--data", this.dataDir, "--token", token, "--image-base", IMAGE_BASE],
+        [
+          "-Xmx768m", "-Dfile.encoding=UTF-8", "-cp", path.join(this.location.libDir, "*"), "app.hibiki.apkhost.MainKt",
+          "--data", this.dataDir, "--token", token, "--image-base", IMAGE_BASE,
+          // Settings > Network's proxy: the extension sources' own requests ride it like
+          // everything else (set at the spawn; a mid-session change reaches the next host).
+          ...(getNetworkConfig().proxy ? ["--proxy", getNetworkConfig().proxy] : []),
+        ],
         { stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
       );
       this.child = child;

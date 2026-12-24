@@ -17,6 +17,8 @@ final class Http {
      * out around 15-20% smaller - the same the APK sources' client already does (NetworkHelper). */
     static final OkHttpClient client = new OkHttpClient.Builder()
         .addInterceptor(BrotliInterceptor.INSTANCE)
+        // Settings > Network's proxy, when one is set (ProxyConfig holds the shared state).
+        .proxySelector(ProxyConfig.selector)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build();

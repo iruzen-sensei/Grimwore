@@ -1005,7 +1005,8 @@ function CloudflareResetRow() {
   );
 }
 
-/** Desktop only: a proxy for both Chromium and the sources' requests, applied when the field is left. */
+/** A proxy for the player and the sources' requests, applied when the field is left - both
+ * platforms now (Android's OkHttp stacks and WebView take it live, see ProxyConfig.java). */
 function ProxyRow() {
   const { t } = useTranslation();
   const proxy = useNetworkPrefsStore((s) => s.proxy);
@@ -1017,7 +1018,7 @@ function ProxyRow() {
   return (
     <SettingsRow icon={<Globe className="h-[18px] w-[18px]" strokeWidth={2} />}>
       <p className="text-sm font-semibold text-text">{t("settings.network.proxy")}</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.network.proxyHint")}</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t(isMobile ? "settings.network.proxyHintAndroid" : "settings.network.proxyHint")}</p>
       <input
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -1325,7 +1326,7 @@ function NetworkSection() {
           />
         </SettingsGroup>
       )}
-      {!isMobile && <ProxyRow />}
+      <ProxyRow />
       <CloudflareResetRow />
       <TrafficRow />
       <CacheRow />

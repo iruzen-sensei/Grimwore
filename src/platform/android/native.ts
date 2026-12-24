@@ -17,6 +17,9 @@ export interface HibikiNetPlugin {
   registerStream(options: { headers: Record<string, string> }): Promise<{ sid: string }>;
   unregisterStream(options: { sid: string }): Promise<void>;
   preconnect(options: { origins: string[] }): Promise<void>;
+  /** Settings > Network's proxy on Android: one shared state for every OkHttp stack plus the
+   * WebView's own loads. An empty string clears it. */
+  setProxy(options: { proxy: string }): Promise<void>;
   imageStats(): Promise<{ network: number; networkBytes: number; revalidated: number; cached: number; failed: number }>;
   bridgeResolve(options: { id: string; body: string }): Promise<void>;
 }

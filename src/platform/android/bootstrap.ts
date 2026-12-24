@@ -232,10 +232,18 @@ export async function installAndroidHibiki(): Promise<void> {
         return () => void watchListeners.delete(callback);
       },
     },
-    // Proxy and DNS-over-HTTPS are desktop-only (the WebView has no API for either): only the parts
-    // core applies itself take effect here.
+    // DNS-over-HTTPS stays desktop-only; the proxy is not: Android applies it to every OkHttp
+    // stack and the WebView's own loads (HibikiNet.setProxy -> ProxyConfig), live at that - a
+    // change on the settings page reaches the very next connection, no restart.
     network: {
-      configure: async (config) => setNetworkConfig(config),
+      configure: async (config) => {
+        setNetworkConfig(config);
+        try {
+          await HibikiNet.setProxy({ proxy: config.proxy ?? "" });
+        } catch (error) {
+          log("warn", "network", `could not apply the proxy on Android: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      },
       resetCloudflare: async () => forgetAllClearances(),
       traffic: async () => ({ data: dataBytesThisSession(), images: null }),
       sourceCacheSize: async () => (await httpCacheSize()) + (await titleSnapshotsSize()),

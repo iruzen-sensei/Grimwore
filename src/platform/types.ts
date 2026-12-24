@@ -61,6 +61,10 @@ export interface FilesPort {
    * platform can omit it; the download paths use it only through requireAppendFile, which
    * fall back to read-then-write when it is absent. */
   appendFile?(target: string, source: string): Promise<void>;
+  /** Cuts a file down to `length` bytes, discarding what follows - the download recovery's
+   * repair for a tail the resume journal does not know (core/api/downloads.ts). Optional: a
+   * platform without it recovers by discarding such a download instead. */
+  truncate?(path: string, length: number): Promise<void>;
   /** Creates parent directories as needed. */
   mkdir(dir: string): Promise<void>;
   /** No-op when nothing exists at `path`. Directories are removed with their contents. */

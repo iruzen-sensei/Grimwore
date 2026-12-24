@@ -33,6 +33,8 @@ class NetworkHelper(context: Context) {
 
     private fun clientBuilder(): OkHttpClient.Builder = OkHttpClient.Builder()
         .cookieJar(cookieJar)
+        // Settings > Network's proxy, shared with every other OkHttp stack in the app (ProxyConfig).
+        .proxySelector(app.hibiki.ProxyConfig.selector)
         .dns(FallbackDns())
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

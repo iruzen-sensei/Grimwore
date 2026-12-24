@@ -132,6 +132,17 @@ public class HibikiNetPlugin extends Plugin {
         }
     }
 
+    /**
+     * Settings > Network's proxy, pushed at startup and on every change (hibiki.network.configure
+     * routes here on Android): one shared state for every OkHttp stack and the WebView's own
+     * loads. An empty or unparseable string clears it - the app stays reachable either way.
+     */
+    @PluginMethod
+    public void setProxy(PluginCall call) {
+        ProxyConfig.apply(call.getString("proxy", ""));
+        call.resolve();
+    }
+
     /** What the page's pictures cost this session - see ImageStats. */
     @PluginMethod
     public void imageStats(PluginCall call) {

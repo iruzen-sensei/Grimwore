@@ -907,7 +907,8 @@
       "connectionsPerDownload": "Connections per download",
       "connectionsPerDownloadHint": "How many connections one download fetches over at once - segments, pages, chunks. More is faster on high-latency lines; 1 is strictly one after another.",
       "noThirdParty": "Only the sources' servers",
-      "noThirdPartyHint": "Stop asking AniSkip for skip buttons and Stremio's public catalogs for title logos - nothing but the source servers themselves is ever contacted."
+      "noThirdPartyHint": "Stop asking AniSkip for skip buttons and Stremio's public catalogs for title logos - nothing but the source servers themselves is ever contacted.",
+      "proxyHintAndroid": "For example http://127.0.0.1:8080. Leave empty for a direct connection. SOCKS applies to the app's own requests; the player's web pages stay direct."
     },
     "ai": {
       "title": "AI",
