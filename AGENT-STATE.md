@@ -185,6 +185,55 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 22): security/privacy sweep (ed9b7dd)
+
+ENVIRONMENT: the sandbox recycle WIPED the repo dir itself this time (only my-project/download,
+scripts, skills, upload survived). Recovery: clone custom branch (gh-token in scripts/.gh-token),
+npm ci + electron-rebuild better-sqlite3 (background, ~15 min), JDK21 from Adoptium (background).
+NOTE: ~/.config/hibiki-desktop SURVIVED (db + repositories) but had no extensions installed - a
+"no-sources" live check means INSTALL ONE first (hibiki.sources.marketplace([repo-url]) ->
+hibiki.sources.install(ext, url) -> hibiki.sources.latest(id, 3)).
+
+CRITICAL BUILD FACT (cost an hour): vite builds the MAIN process too (vite.config.ts outDir
+dist-electron/main) - `tsc -b` alone only refreshes dist-electron/src/**. After ANY main-process
+edit: `npx vite build` (24s) or the running app is stale. Symptom: live check contradicts the
+source. dist-electron is NOT in git; the clone ships none of it.
+
+UA (the privacy item): platform/electron/userAgent.ts installs a stripped session UA at startup
+(first line of whenReady). Electron splices `hibiki/x.y.z Electron/a.b.c` BEFORE the Safari token
+(first version cut after Safari -> did nothing; caught live). Strip = drop whitespace tokens
+matching ^(Electron|<app.getName()>)/\S+ (app name escaped). http.ts uses getBrowserUserAgent()
+?? FALLBACK (Chrome/132); updates.ts GITHUB_USER_AGENT = Chrome/132 (the ONE manual string; on
+the standing checklist now). Live-verified: navigator.userAgent clean, marketplace->install->
+catalog works (ani-liberty, "Fool Night").
+
+IPC AUDIT (all ~90 handlers): FIXED (1) setWindowOpenHandler passed any scheme to
+shell.openExternal -> now /^https?:/i only. FIXED (2) extension ids -> path joins in
+runtime.install/installResolver/uninstall -> ExtensionRuntime.assertSafeId
+(/^[A-Za-z0-9][A-Za-z0-9._-]*$/). Verified clean: sanitizeFilename (downloads), safe() (manga),
+banner mime allowlist + fixed name, thumbnails DB-only, updatesOpenRelease github prefix check,
+logExport fixed paths. Accepted-by-design (documented): playerResolveStreamUrl + apk-image scheme
+are renderer-reachable fetches; the renderer can already ask sources to fetch anything.
+
+PROTOCOLS re-read: hibiki-download:// = realpath containment (strict startsWith(dir+sep) AFTER
+realpath both sides; symlinks out -> 403). hibiki-profile:// = charset + extension allowlist.
+hibiki-apk-image:// = proxy to jailed APK host only. No traversal/SSRF.
+
+EXTENSION SANDBOX verified: vm.createContext in pooled worker_threads (extensionHost.ts pool:
+WARM 2 / MAX_IDLE 4 / TTL 2min), bridge globals only (globals.ts buildExtensionGlobals - no
+require/process/Buffer in scope). Honest limit documented in tracker: vm + host-realm closures is
+not a hard wall; the worker (no main-process powers) + origin guard + trust model is the real
+containment.
+
+REFERER: playerHeaders.ts injects exactly the source-registered playback headers, origin-scoped,
+redirects carried explicitly (onBeforeRedirect followRedirect). Nothing beyond the source's needs.
+
+Gates: tsc, main 507 + 6 JVM skips, web 377; CI green x2 (ed9b7dd); builds delivered.
+
+REMAINING (the honest list): continuous kill->resume->100% live take; part-17 player bits with a
+real stream (speed slider, jump-back pill, quality limits); 200-page reader stress + offline path
+after 0024; manga chapter queue indicator on the title screen. That is all that is left open.
+
 ## Session 2026-12-24 (part 21): brand row + AI presets + auto-retry (eae040d)
 
 THE REPORTED BUG: "changing the app's logo is not working... and the name too" - TitleBar.tsx and
