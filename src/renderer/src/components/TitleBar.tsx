@@ -8,6 +8,7 @@ import { UpdateButton } from "@/components/UpdateButton";
 import { DownloadsButton } from "@/components/DownloadsIndicator";
 import { cn } from "@/lib/cn";
 import appIcon from "@/assets/app-icon.png";
+import { brandingStore } from "@/stores/brandingStore";
 
 // Windows/Linux: the native title bar is hidden entirely (see main/index.ts's titleBarStyle:
 // "hidden") and this draws everything, minimize/maximize/close included (see WindowControls below)
@@ -98,7 +99,7 @@ export function TitleBar() {
   return (
     <div className={cn("app-drag relative flex h-10 shrink-0 items-center bg-app-surface", mac && !fullScreen ? MAC_LIGHTS_INSET : "pl-3")} onMouseDown={onBarMouseDown} onDoubleClick={onBarDoubleClick}>
       <div className="flex shrink-0 items-center gap-1">
-        <img src={appIcon} alt="" className="mr-1.5 h-6 w-6 rounded-[7px]" />
+        <img src={brandingStore.getState().brandLogo ?? appIcon} alt="" className="mr-1.5 h-6 w-6 rounded-[7px] object-cover" />
         <button
           onClick={() => router.history.back()}
           disabled={!canGoBack}

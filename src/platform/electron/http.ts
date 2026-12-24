@@ -10,6 +10,13 @@ export function setHttpDispatcher(next: Dispatcher | null): void {
   dispatcher = next;
 }
 
+/** What a request with no User-Agent of its own sends: a plain, common browser string. undici's
+ *  default ("node" / "undici") announces the stack to every metadata API it talks to (Stremio's
+ *  catalogs, AniSkip) - one of the few places this app's traffic stands out at all. A source that
+ *  sets its own User-Agent (the extensions all do) keeps it: this only fills the gap. Refreshed
+ *  with the desktop Chromium it ships on; see REFINEMENT-PROGRESS.md's privacy section. */
+const COMMON_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 /** Node's fetch (undici): no CORS, no cookie jar, any header allowed - the transport
  * the extension fetch host has always used. */
 export const electronHttp: HttpPort = {
@@ -20,9 +27,13 @@ export const electronHttp: HttpPort = {
     request.signal?.addEventListener("abort", abort, { once: true });
     const timer = request.timeoutMs ? setTimeout(abort, request.timeoutMs) : null;
     try {
+      const headers = { ...request.headers };
+      if (!Object.keys(headers).some((key) => key.toLowerCase() === "user-agent")) {
+        headers["User-Agent"] = COMMON_USER_AGENT;
+      }
       const init = {
         method: (request.method ?? "GET").toUpperCase(),
-        headers: request.headers,
+        headers,
         body: request.body,
         redirect: request.redirect ?? "follow",
         signal: controller.signal,

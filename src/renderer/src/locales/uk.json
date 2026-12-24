@@ -771,7 +771,12 @@
       "backgroundThemeCustom": "Свій колір",
       "backgroundThemeCustomFrom": "Початковий колір",
       "backgroundThemeCustomTo": "Кінцевий колір",
-      "customColor": "Свій колір"
+      "customColor": "Свій колір",
+      "brand": "Назва і логотип",
+      "brandHint": "Як застосунок називає себе і який логотип показує на всіх своїх екранах. Іконку та підпис у лаунчері Android жоден застосунок змінити не може.",
+      "brandName": "Назва",
+      "brandLogo": "Вибрати логотип",
+      "brandReset": "Скинути"
     },
     "general": "Загальні",
     "language": "Мова",

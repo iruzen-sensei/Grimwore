@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, FastForward, Gauge, HardDrive, BarChart3, Download, Globe, ShieldCheck, ShieldOff, Smartphone, Wifi, LogIn, LogOut, MemoryStick, ArrowDownToLine, ArrowUpDown, Ban, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, FileText, FolderOpen, Home, Info, Languages, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, SlidersHorizontal, Sparkles, Sun, Timer, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildId } from "@/lib/buildId";
 import { isMobile, useBackHandler } from "@/lib/mobile";
@@ -32,6 +32,7 @@ import { videoCache } from "@/lib/videoCache";
 import { useNewEpisodesPrefs } from "@/lib/newEpisodes";
 import { resetTrafficStats, useTrafficHistory } from "@/lib/trafficStats";
 import { TrafficChart, formatBytes } from "@/components/TrafficChart";
+import { BrandRow } from "@/components/BrandRow";
 import type { DohProvider } from "@shared/types";
 
 
@@ -1464,6 +1465,10 @@ export function SettingsPage() {
               <ThemeOption active={theme === "dark"} icon={Moon} label={t("settings.appearance.dark")} onClick={() => setTheme("dark")} />
             </div>
           </div>
+        </SettingsRow>
+
+        <SettingsRow icon={<ImagePlus className="h-[18px] w-[18px]" strokeWidth={2} />}>
+          <BrandRow />
         </SettingsRow>
 
         <SettingsRow icon={<Palette className="h-[18px] w-[18px]" strokeWidth={2} />}>

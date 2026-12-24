@@ -56,12 +56,16 @@ function updatesDirectory(): string {
 /** How many newer releases to look through for one that carries this platform's build. */
 const MAX_CANDIDATES = 3;
 
+// GitHub asks that API clients send some User-Agent; a plain browser one does without telling the
+// API which app (or which version of it) is asking.
+const GITHUB_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 /** The release this build should be offered, or null - also when GitHub could not be reached. */
 export async function checkForUpdate(): Promise<AppUpdate | null> {
   const platform = getPlatform();
   const current = platform.app.version();
   const key = platform.app.updateKey();
-  const headers = { Accept: "application/vnd.github+json", "User-Agent": `hibiki/${current}` };
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": GITHUB_USER_AGENT };
   try {
     const response = await platform.http.request({ url: RELEASES_URL, headers, timeoutMs: CHECK_TIMEOUT_MS });
     if (response.status < 200 || response.status >= 300) {
@@ -80,7 +84,7 @@ export async function checkForUpdate(): Promise<AppUpdate | null> {
       // No GitHub-API Accept header here: this is a plain file download, not an API endpoint.
       const manifestResponse = await platform.http.request({
         url: asset.browser_download_url,
-        headers: { "User-Agent": headers["User-Agent"] },
+        headers: { "User-Agent": GITHUB_USER_AGENT },
         timeoutMs: CHECK_TIMEOUT_MS,
       });
       if (manifestResponse.status < 200 || manifestResponse.status >= 300) {
@@ -129,7 +133,7 @@ export async function downloadUpdate(
   // The name ends up in a path: nothing but a file's own name may be left of it.
   if (!/^[\w.-]+$/.test(update.fileName)) throw new UpdateError("download-failed", "Unexpected file name in the release");
 
-  const { files, downloads, app } = getPlatform();
+  const { files, downloads } = getPlatform();
   const directory = updatesDirectory();
   const target = files.join(directory, update.fileName);
   // Already here in full - a retry after the install permission was granted: nothing to fetch again.
@@ -147,7 +151,7 @@ export async function downloadUpdate(
   try {
     await downloads.fetchToFile({
       url: update.downloadUrl,
-      headers: { "User-Agent": `hibiki/${app.version()}` },
+      headers: { "User-Agent": GITHUB_USER_AGENT },
       filePath: partial,
       append: false,
       onProgress: (received, total) => onProgress(received, total ?? update.sizeBytes),

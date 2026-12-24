@@ -751,7 +751,12 @@
       "backgroundThemeCustom": "Custom",
       "backgroundThemeCustomFrom": "Start color",
       "backgroundThemeCustomTo": "End color",
-      "customColor": "Custom color"
+      "customColor": "Custom color",
+      "brand": "App name and logo",
+      "brandHint": "What the app calls itself and the logo beside it, everywhere it draws its own chrome. The launcher's own icon and label on Android cannot be changed by any app.",
+      "brandName": "App name",
+      "brandLogo": "Pick a logo",
+      "brandReset": "Reset"
     },
     "general": "General",
     "language": "Language",

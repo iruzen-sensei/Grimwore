@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUiStore } from "@/stores/uiStore";
 import { useKnownSourcesStore } from "@/stores/knownSourcesStore";
 import { usePlayerPrefsStore } from "@/stores/playerPrefsStore";
+import { brandingStore } from "@/stores/brandingStore";
 import { applyAccentColor, applyBackgroundTheme, DEFAULT_MOBILE_ACCENT, DEFAULT_MOBILE_ACCENT_LIGHT, BACKGROUND_THEME_PRESETS, CUSTOM_BACKGROUND_THEME_ID, customBackgroundGradientCss } from "@/lib/theme";
 import { TitleBar } from "@/components/TitleBar";
 import { MobileUpdateSheet } from "@/components/MobileUpdateSheet";
@@ -202,6 +203,12 @@ function RootLayoutContent() {
   // one, so reading the pending location hid the page being left the instant a navigation started,
   // leaving an empty frame under the chrome until the next route's chunk arrived.
   const pathname = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
+  // The window's own title (the taskbar's, the OS's): the name the app calls itself, as its user
+  // picked it in Settings > Appearance, with the built-in as the fallback.
+  const brandName = brandingStore((s) => s.brandName);
+  useEffect(() => {
+    document.title = brandName?.trim() || "hibiki";
+  }, [brandName]);
   const browseSection = useRef<BrowseSection | null>(null);
   const clickedBrowseSection = useRef<BrowseSection | null>(null);
   useLayoutEffect(() => {
