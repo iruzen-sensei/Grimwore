@@ -185,6 +185,36 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 18): branding from Settings, first hardening pass, REFINEMENT-PROGRESS.md (a2cb2ec)
+
+User asks: custom logo + app name from Settings (gallery image); a whole-app refine/harden/
+de-track effort across sessions with a progress file in GitHub; sources must not track. Sandbox
+recycled before the turn (repo re-cloned at 423372e, npm ci + electron-rebuild in background,
+/tmp/jdk21 GONE -> 6 JVM skips in main suite, CI runs them).
+
+BRANDING: stores/brandingStore.ts (persisted, zustand) + components/BrandRow.tsx. Settings >
+Appearance: name input (<=24 chars), logo picker (input type=file, readLogoAsDataUrl downscales
+to 256px via canvas, stored as data URL), Reset. Applies: TitleBar img, Onboarding icon +
+heading (brandName || 'hibiki'), document.title effect in __root. HONEST LIMIT (hint text too):
+Android launcher icon/label are the package's, no app may rewrite them at runtime. Live: typed
+'Nexus' -> window title instant; injected logo -> title bar img src = data URL; both survive
+reload (localStorage hibiki-branding). store gotcha: setBrand receives {name, logo} which are NOT
+state keys - map to brandName/brandLogo in the setter or it silently no-ops.
+
+HARDENING (first pass of the audit in REFINEMENT-PROGRESS.md): platform/electron/http.ts now
+defaults UA to a common browser string when the caller set none (undici's 'node' was announcing
+the stack to Stremio/AniSkip/UA-less sources); core/updates.ts GITHUB_USER_AGENT replaced
+'hibiki/<version>' (GitHub requires A UA, a plain one suffices). Audit table written into
+REFINEMENT-PROGRESS.md: no telemetry ever, per-source cookie isolation, DoH + desktop proxy
+exist, the honest IP truth (a source you stream from sees your IP; proxy/VPN is the only fix;
+Android proxy is the #1 next item). Next items ordered: Android proxy, optional-metadata
+off-switch, UA freshness on upgrades, browserFetchHost session UA, IPC input audit, protocol
+handler re-read, live-verify part-17 player bits.
+
+Gates: tsc, 377 web, 498 main (6 skips). CI green x2. Delivered hibiki-3.4.0-a2cb2ec.apk/.exe.
+REFINEMENT-PROGRESS.md is now the standing entry point for every future session; AGENT-STATE
+keeps its own log.
+
 ## Session 2026-12-24 (part 17): reader rotation, visible manga downloads, player upgrades (f14ddf0)
 
 User report: the reader flips the phone to landscape and won't re-orient; no visible way to
