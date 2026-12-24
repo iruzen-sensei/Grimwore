@@ -185,6 +185,66 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 20): Android proxy; resume hardened by live pass (f6b3829)
+
+Sandbox RECYCLED HARD before this session: hibiki/ was EMPTY (only download/ + scripts/ survived
+outside). Recovery: clone custom branch from GitHub (b8f9629), npm ci (then `npm rebuild
+better-sqlite3 --runtime=electron --target=$(node -p "require('electron/package.json').version")
+--dist-url=https://electronjs.org/headers` - the ABI mismatch crashes everything db-backed
+otherwise), JDK21 from api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse
+-> /tmp/jdk21, host via `JAVA_HOME=/tmp/jdk21 ./apk-host/gradlew -p apk-host :installDist`
+(NOT ./gradlew from root - the wrapper is at apk-host/gradlew and android/gradlew).
+
+ANDRIOD PROXY: android/.../ProxyConfig.java (parser + volatile Proxy list + ProxySelector +
+WebView via androidx.webkit ProxyController: addProxyRule + bypass 127.0.0.1/localhost/::1,
+guarded try-catch so a stub webkit never breaks the OkHttp side - also what makes JUnit pass);
+wired: Http.java .proxySelector, android NetworkHelper.kt clientBuilder, HibikiNetPlugin.setProxy,
+native.ts + bootstrap.ts network.configure (try/catch warn), settings ProxyRow on both platforms
+(proxyHintAndroid i18n x3), isMobile from @/lib/mobile. NOTE: androidx.webkit.ProxyConfig vs
+app.hibiki.ProxyConfig name collision - use the qualified name inside ours. Host: Main.kt --proxy
+-> HostProxy.kt (object; apply resets to NO_PROXY on null/malformed) -> host NetworkHelper
+.proxySelector; electron apkHost.ts spawn appends --proxy from getNetworkConfig(). Tests:
+ProxyConfigTest (4) + HostProxyTest (4; KOTLIN: proxy.type()/address() are METHOD calls - no
+synthetic properties). MY HostProxyTest LEAKED a socks proxy into the shared selector and broke
+MediaProbeTest in the full-suite run (test isolation: apply resets at the end now).
+
+LIVE RESUME PASS (the part-19 feature) - the live test found 3 REAL bugs, all fixed in
+downloads.ts:
+1. Signed/expiring segment URLs: downloadHls now re-resolves each RESUMED track's playlist
+   (prepareHlsTrack on the link, swap playlistUrl+segmentUris when the count matches; live-edge
+   shift -> keep saved URLs). Test: fresh -new suffix URLs fetched, -old never requested.
+2. Journal snapshots were LIVE OBJECTS captured by reference (hlsTracks mutated after the
+   snapshot was queued -> journals describing states that never existed, spans > nextIndex,
+   sum > file). Fix: JSON.stringify at enqueue (frozen), writeText temp + rename (atomic),
+   appendPiece AWAITS state.journalWrite. spoolFilesOf also cleans .download.json.tmp.
+3. nextIndex was set in onPiece AFTER appendPiece -> snapshots mid-piece had one span past
+   nextIndex -> that segment re-fetched AND APPENDED TWICE on resume (stutter). Fix: set inside
+   appendPiece before the checkpoint. Plus files.truncate (new optional port method, electron
+   implements): loader cuts a file past its last span back to the boundary (at most one segment
+   re-fetched) instead of discarding; stat < spans still discards. Test harness got truncate
+   (slice) + list-really-lists + append-callback-honoring fetchToFile + restart() helper.
+
+LIVE-TEST MECHANICS (for next time): agent-browser --cdp tab handling breaks once the app opens
+player windows - use scripts/cdp-eval.mjs (direct CDP websocket over ws from node_modules; runs
+the expression on the first target that answers). Onboarding skip: localStorage
+hibiki-ui {state:{onboardingCompleted:true},version:0} + reload. Sources: hibiki.sources.
+repositories.list() -> marketplace(urls) -> install(ext, url) (AniLiberty + AnimePahe answered;
+AnimeOnsen 403). IMPORTANT: the MAIN process runs dist-electron (tsc -b) - `vite build` alone
+rebuilds only the renderer, and the main code stays STALE (this burned two live cycles).
+Downloads land in ~/.config/hibiki-desktop/downloads/<title>/. LIVE RESULTS: SIGKILL at 9% ->
+relaunch AUTO-RESUMED and continued (16%+); rate-limited CDN: 429 at segment 532/1778, every
+retry resumed at 532 (never zero); full completion (Oden special) left .ts + 4 .vtt + no journal
++ list row. NOT live-seen in one take: kill->resume->100% continuous (rate limit intervened).
+Disk: the sandbox FILLED (9.9G) - the test downloads were ~2.7GB; delete test titles from
+~/.config/hibiki-desktop/downloads when a session does heavy download testing.
+
+Gates: tsc, main 508 + 3 JVM skips, web 377, host 98/98 (test task via
+`JAVA_HOME=/tmp/jdk21 ./apk-host/gradlew -p apk-host test`). Android ProxyConfigTest runs in CI
+(:app:testReleaseUnitTest) - locally requires the SDK (not restored; ProxyConfig.java was
+stub-compiled with hand-written android.os/androidx.webkit stubs instead). CI green x2 on
+f6b3829; builds delivered. NEXT: auto-retry with backoff for rate-limited downloads; the
+continuous kill->resume->100% take; browserFetchHost session UA; IPC audit; protocol re-read.
+
 ## Session 2026-12-24 (part 19): downloads resume from where they were cut; the metadata off-switch
 
 User ask: downloads cut midway must continue (not restart) when connectivity returns or on retry,

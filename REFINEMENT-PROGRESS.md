@@ -53,6 +53,37 @@ Rules for whoever picks this up (human or agent):
   live-verified end-to-end with a real source: the kill-mid-download / relaunch dance needs the
   JDK + gradle host build, which the recycled sandbox took with it - first item below.
 
+### 2026-12-24 (part 20) — Android proxy; the resume feature hardened by a live pass
+- **Android proxy support** (privacy item #1): one mutable shared state (ProxyConfig.java - the
+  same accepted forms as desktop: http://, https://, socks5://, bare host:port) that every OkHttp
+  stack reads per connection (Http.client for the app's own requests, NetworkHelper for the APK
+  sources and images), plus the WebView's own loads through androidx.webkit ProxyController with
+  127.0.0.1/localhost/::1 always bypassed (the app's own pages come from loopback). Applied live
+  through hibiki.network.configure; the Settings row now shows on both platforms (Android-specific
+  hint; DoH stays desktop-only). The desktop extension host was equally un-proxied - it takes the
+  setting as --proxy now (HostProxy.kt), so source requests inside the host ride it too. A SOCKS
+  setting is OkHttp-only (Chromium's per-app proxy is HTTP-only) - hints say so.
+- **The resume feature, live-verified and hardened**: the live pass against a real source
+  (AnimePahe via the rebuilt host) found three real conditions, all fixed:
+  - the segment URLs a killed download saved are signed with an expiry - a resume now
+    re-resolves its playlist and swaps in the fresh addresses (unit-tested: the expired ones are
+    never requested);
+  - the journal snapshot must be frozen at enqueue time and written atomically (temp + rename) -
+    a live-object capture wrote journals describing states that never existed (more spans than
+    nextIndex, bytes the file had not landed), which the loader then discarded;
+  - a file whose tail runs past its journal (a kill between an append and its awaited
+    checkpoint) is cut back to the boundary via the new files.truncate - at most one segment is
+    re-fetched, not the download restarted. nextIndex is set inside the checkpointed step, so a
+    resumed segment can never be appended twice.
+  - Live results: SIGKILL at 9% auto-resumed on relaunch and continued; a rate-limited CDN
+    (HTTP 429) failed the download and every retry resumed at segment 532 of 1778 - never from
+    zero; a full download completed with 4 subtitle tracks and left no journal behind. Not yet
+    live-seen in one continuous take: kill -> auto-resume -> 100% (the source rate-limited the
+    sandbox first) - both halves are verified separately.
+- Tests: 16 resume tests (main 508), host 98 (HostProxy parser 4), Android ProxyConfigTest via
+  CI's testReleaseUnitTest, web 377. Next up: an auto-retry with backoff for rate-limited
+  downloads (the 429 case is currently manual-retry), then browserFetchHost session UA.
+
 ---
 
 ## The privacy audit (2026-12-24, part 18)
@@ -89,9 +120,9 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
 - [x] Data saver / poster sizes / logo skip on mobile - less traffic, harder to profile by volume.
 
 ### Privacy: next (pick in this order)
-- [ ] **Android proxy support** - the app respects its own proxy on desktop only (network.ts's
-      dispatcher); the Android WebView + apk host have none. Research: a per-app SOCKS/HTTP
-      proxy for OkHttp + WebView is doable; that is the single biggest gap for "not trackable".
+- [x] **Android proxy support** (part 20): live-applied to every OkHttp stack + the WebView
+      (ProxyController, loopback bypassed); the host takes --proxy on desktop too; socks5 is
+      OkHttp-only by platform (Chromium's per-app proxy is HTTP-only) - hints say so.
 - [x] **Optional metadata off-switch** (part 19): Settings > Network > "Only the sources'
       servers" - AniSkip and Stremio lookups stop entirely; the defaults are unchanged.
 - [ ] UA freshness: COMMON_USER_AGENT (http.ts) and GITHUB_USER_AGENT (updates.ts) should be
@@ -118,10 +149,11 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
       on-disk journal survives kills and auto-resumes mid-flight ones at startup.
 
 ### Robustness/perf: next
-- [ ] **Live-verify the kill-mid-download dance with a real source** (needs the JDK + gradle
-      host restored first): start an episode download, SIGKILL the app mid-stream, relaunch,
-      watch it continue - and the journal disappear at completion. Unit tests cover the logic;
-      this is the end-to-end pass.
+- [ ] **Auto-retry with backoff for rate-limited downloads**: the 429 case (live-verified in
+      part 20) keeps its progress and resumes correctly on manual retry; an automatic
+      timed retry would finish the job without the trip to the error chip.
+- [ ] **One continuous kill -> auto-resume -> 100% live take** (both halves are separately
+      verified; the source rate-limited the sandbox before they could be joined).
 - [ ] Live-verify the part-17 player bits that were only compile-verified (speed slider,
       jump-back pill, quality limits) with a real stream.
 - [ ] The reader: stress-test a 200-page chapter + the offline path after the 0024 migration.
