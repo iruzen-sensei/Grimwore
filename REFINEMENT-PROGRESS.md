@@ -84,6 +84,29 @@ Rules for whoever picks this up (human or agent):
   CI's testReleaseUnitTest, web 377. Next up: an auto-retry with backoff for rate-limited
   downloads (the 429 case is currently manual-retry), then browserFetchHost session UA.
 
+### 2026-12-24 (part 21) — the brand row works like the profile picture; AI presets; auto-retry
+- **Branding fixed** (the reported bug): the title bar and both onboarding screens read the
+  branding store through `getState()` - a one-time snapshot - so a logo or name picked in
+  Settings never reached them until something else re-rendered the bar. All subscribed now.
+  The logo picker is the profile picture's flow: picked -> framed by hand in ImageCropper
+  (drag/zoom/rotate, 256px WebP; a GIF passes through so its animation survives) -> stored.
+  Live-verified in the running app: a typed name moves the window title as it is typed, and
+  Save in the cropper lands the framed logo in the title bar instantly, no reload.
+- **AI provider presets**: Settings > AI now offers Google Gemini (free-tier key from AI Studio;
+  OpenAI-compatible endpoint generativelanguage.googleapis.com/v1beta/openai), Z.ai GLM
+  (api.z.ai/api/paas/v4), and local Ollama - one tap fills endpoint and model, the key stays
+  the person's own. No key ships inside the app: providers do not hand out keys an app could
+  embed, and an embedded key is a leak by definition. The hint says where a free key comes from.
+- **Downloads auto-retry** (the 429 case from part 20's live pass): a transient failure
+  (HTTP 429/5xx, connection resets) retries on its own - three growing waits (15/30/60s), then
+  the error chip is the truth. Progress past the failure point resets the count, a manual retry
+  in the meantime wins the race, and content errors (403, broken playlists) still wait for the
+  person. The waits are an exported mutable (`autoRetry`) so the tests run them at milliseconds;
+  the harness got a "!HTTP 429" sentinel for per-request failures.
+- Tests: downloads 18 (two new: the rate limit lifts and the download finishes on its own; a
+  403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
+  session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
+
 ---
 
 ## The privacy audit (2026-12-24, part 18)
@@ -149,9 +172,9 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
       on-disk journal survives kills and auto-resumes mid-flight ones at startup.
 
 ### Robustness/perf: next
-- [ ] **Auto-retry with backoff for rate-limited downloads**: the 429 case (live-verified in
-      part 20) keeps its progress and resumes correctly on manual retry; an automatic
-      timed retry would finish the job without the trip to the error chip.
+- [x] **Auto-retry with backoff for rate-limited downloads** (part 21): 15/30/60s, three tries,
+      then the error chip; progress past the failure resets the count; content errors never
+      auto-retry. Unit-tested both ways.
 - [ ] **One continuous kill -> auto-resume -> 100% live take** (both halves are separately
       verified; the source rate-limited the sandbox before they could be joined).
 - [ ] Live-verify the part-17 player bits that were only compile-verified (speed slider,

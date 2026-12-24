@@ -185,6 +185,38 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-24 (part 21): brand row + AI presets + auto-retry (eae040d)
+
+THE REPORTED BUG: "changing the app's logo is not working... and the name too" - TitleBar.tsx and
+Onboarding.tsx read brandingStore via getState() (a SNAPSHOT; no re-render on change). Fixed to
+subscriptions (brandLogo/brandName via the zustand hook). The logo picker was also a plain file
+take; it is the profile picture's flow now (ImageCropper, 256px WebP, GIF passthrough) - the
+ImageCropper is fully generic (src, size, onCancel, onDone(dataUrl)). Live-verified in electron:
+typed name -> document.title moves per keystroke; DataTransfer-dispatched file -> cropper opens
+-> Save -> title bar img becomes the framed WebP instantly (no reload). NOTE for future live
+tests: agent-browser upload only takes input refs (the label wraps a hidden input - dispatch the
+file via DataTransfer instead); the AI settings section is its own category reached by clicking
+the "AI" button in Settings' category list.
+
+AI PRESETS (settings.tsx AiSection): chips Gemini (generativelanguage.googleapis.com/v1beta/openai
++ gemini-2.0-flash; free-tier key from Google AI Studio), Z.ai GLM (api.z.ai/api/paas/v4 +
+glm-5.3-flash per docs.z.ai quick-start), Local (Ollama 127.0.0.1:11434/v1). One tap fills
+baseUrl/model; key always the user's own - NO KEY SHIPS IN THE APP (told the user plainly: keys
+cannot be gotten for free on someone's behalf; free TIERS exist and the hint points at them).
+i18n presets/presetsHint/presetGemini/presetGlm/presetLocal x3 locales.
+
+AUTO-RETRY: runDownload catch -> isTransientDownloadError (/HTTP 429|HTTP 5\d\d/ or
+/ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|fetch failed|network/i) -> autoRetry.delaysMs
+(exported MUTABLE for tests) 15/30/60s; state.retryCount/errorPercent reset when percent passes
+the failure; guard on the timer: cancelled/running/!errored/absent-from-map -> stand down; manual
+retry wins the race. Status stays "error" with "(retrying in Ns)" appended. Harness: remote value
+"!HTTP 429" = thrown error (per-request failures in tests); settled() takes 1-2 args (statuses)
+- NOT three.
+
+Gates: tsc -b (emit AND --noEmit both), downloads 18/18, main 507 + 6 skips, web 377; CI green x2
+(eae040d); builds delivered. Sandbox note: download/ was cleaned of the 12 superseded build pairs
+(3.4GB) to fit the 10G disk - keep only the newest pair plus the named keepers.
+
 ## Session 2026-12-24 (part 20): Android proxy; resume hardened by live pass (f6b3829)
 
 Sandbox RECYCLED HARD before this session: hibiki/ was EMPTY (only download/ + scripts/ survived
