@@ -58,6 +58,11 @@ export interface ParallelPiece {
   overwrite?: boolean;
   /** Fetches the piece into `path`. Resolves whole-or-nothing; rejects on failure or abort. */
   fetch: () => Promise<void>;
+  /** A piece the server has silently stopped serving must not hang a whole download: after this
+   *  long the piece rejects as a network error (and its half-written spool is removed), so the
+   *  caller's auto-retry takes over instead of waiting forever. Sized by the caller, who knows
+   *  how big the piece is. */
+  timeoutMs?: number;
 }
 
 /**
@@ -94,9 +99,14 @@ export async function fetchPiecesInParallel(options: {
 
   // Workers claim pieces by index; finished fetches wait in `ready` until the stitcher reaches
   // them. `tail` serializes the appends so the target only ever grows one whole piece at a time,
-  // in order, whatever order the fetches complete in.
+  // in order, whatever order the fetches complete in. A resumed run's pieces start at the
+  // resume point (HLS segments are numbered from the track's nextIndex), so the stitcher's
+  // cursor starts at the FIRST piece's index - starting it at 0 left it waiting for a piece that
+  // is not in this run at all, and a resumed parallel download never stitched a thing (the
+  // kill -> auto-resume take caught it live: bytes moving into spools, percent frozen).
+  const first = pieces[0].index;
   let nextToFetch = 0;
-  let cursor = 0;
+  let cursor = first;
   let failure: { index: number; error: unknown } | undefined;
   const ready = new Map<number, ParallelPiece>();
   let tail: Promise<void> = Promise.resolve();
@@ -125,11 +135,19 @@ export async function fetchPiecesInParallel(options: {
       if (failure !== undefined && mine >= failure.index) return; // stop fetching past a failure
       const piece = pieces[mine];
       try {
-        if (!(await getPlatform().files.exists(piece.path))) await piece.fetch();
-      } catch (error) {
+        if (!(await getPlatform().files.exists(piece.path))) await fetchWithDeadline(piece);
+      } catch (caught) {
         // An abort is the pause/cancel itself, not the download failing; a real error outranks
         // one, so it replaces an abort recorded earlier. Whatever ends up recorded is what the
-        // caller's existing pause/cancel/failure handling keys on.
+        // caller's existing pause/cancel/failure handling keys on. An AbortError while OUR
+        // signal is still live is not a pause - it is a connection the network killed under
+        // the fetch stack (a reset surfacing as an abort). Left as an AbortError it reads as
+        // "paused" in runDownload and the auto-retry never fires, so it is re-labelled as the
+        // network failure it is; a resumed download whose head piece died this way used to
+        // stall into exactly that misreport (bytes moving, percent frozen, then "paused").
+        const error = isAbort(caught) && !signal?.aborted
+          ? new Error(`network connection aborted mid-piece (${(caught as Error).message})`)
+          : caught;
         if (failure === undefined || (isAbort(failure.error) && !isAbort(error))) failure = { index: mine, error };
         return;
       }
@@ -138,15 +156,39 @@ export async function fetchPiecesInParallel(options: {
     }
   };
 
+  /** The piece's fetch under a deadline: on expiry the half-written spool is removed (the fetch's
+   *  still-open stream keeps writing into the unlinked inode on Linux, so a partial file never
+   *  comes back as a trusted spool) and the piece rejects as a network error for the caller's
+   *  auto-retry. */
+  const fetchWithDeadline = async (piece: ParallelPiece): Promise<void> => {
+    if (!piece.timeoutMs) return piece.fetch();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        piece.fetch(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            void getPlatform().files.remove(piece.path).catch(() => undefined);
+            reject(new Error(`network: piece ${piece.index} did not arrive within ${Math.round(piece.timeoutMs! / 1000)}s`));
+          }, piece.timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
   const workers: Promise<void>[] = [];
   for (let i = 0; i < limit && i < pieces.length; i++) workers.push(worker());
   await Promise.all(workers);
   await tail;
 
-  if (cursor < pieces.length) {
-    // Everything fetched and stitched, or stalled: a stall with no recorded failure can only be
-    // the signal aborting the window mid-flight (an aborting fetch never enters `ready`).
-    throw failure?.error ?? abortError();
+  if (cursor < first + pieces.length) {
+    // Everything fetched and stitched, or stalled. A stall is OUR abort only when the signal
+    // actually fired - anything else with no recorded failure is a bug guard, and a bug guard
+    // must not read as "paused": say the network stalled so the caller retries it.
+    if (failure !== undefined) throw failure.error;
+    throw signal?.aborted ? abortError() : new Error("network stall: the piece window drained with a piece neither fetched nor failed");
   }
   if (failure !== undefined) throw failure.error;
 }

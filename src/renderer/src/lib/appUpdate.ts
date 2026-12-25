@@ -6,6 +6,7 @@ import { create } from "zustand";
 import type { AppUpdate } from "@shared/types";
 import { hibiki } from "@/lib/hibiki";
 import { log } from "@/lib/log";
+import { useUiStore } from "@/stores/uiStore";
 
 /** The codes core/updates.ts fails with; anything else (a plain Error) reads as "download-failed". */
 export type UpdateFailure =
@@ -92,11 +93,15 @@ export const useUpdateFlow = create<UpdateFlowState>((set, get) => ({
   },
 }));
 
-/** Once per launch, never refetched: GitHub's unauthenticated API allows 60 requests an hour. */
+/** Once per launch, never refetched: GitHub's unauthenticated API allows 60 requests an hour.
+ *  Opt-in, same as the desktop pill - the releases list belongs to the stock upstream app, so
+ *  nothing is checked until the person turns "Check for updates" on in Settings. */
 export function useAppUpdate(): AppUpdate | null {
+  const checkUpdates = useUiStore((s) => s.checkUpdates);
   const query = useQuery({
     queryKey: ["appUpdate"],
     queryFn: () => hibiki.updates.check(),
+    enabled: checkUpdates,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,

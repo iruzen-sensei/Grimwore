@@ -26,7 +26,9 @@ export function formatBytes(bytes: number): string {
  */
 export function UpdateButton() {
   const { t } = useTranslation();
-  const autoUpdate = useUiStore((s) => s.autoUpdate);
+  // The check is opt-in: this is a custom build, and the releases list belongs to the stock
+  // upstream app, so nothing so much as asks GitHub until the person turns this on in Settings.
+  const checkUpdates = useUiStore((s) => s.checkUpdates);
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState<{ received: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export function UpdateButton() {
   const updateQuery = useQuery({
     queryKey: ["appUpdate"],
     queryFn: () => hibiki.updates.check(),
+    enabled: checkUpdates,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
@@ -65,18 +68,8 @@ export function UpdateButton() {
     }
   }, []);
 
-  // Auto-update: check on launch, and if there's something there, take it without being asked.
-  // The dialog is opened rather than left hidden - the app is about to close itself, and doing
-  // that silently would read as a crash.
-  const [autoStarted, setAutoStarted] = useState(false);
-  useEffect(() => {
-    // Never for a manual one: that would open the browser at every launch.
-    if (!autoUpdate || !update || update.kind === "manual" || autoStarted) return;
-    setAutoStarted(true);
-    setOpen(true);
-    void install(update);
-  }, [autoUpdate, update, autoStarted, install]);
-
+  // No auto-install path, deliberately: a release from the list would replace this custom build
+  // with the stock upstream one, so a download only ever starts from the Download button below.
   if (!update) return null;
   const downloading = progress !== null && error === null;
 

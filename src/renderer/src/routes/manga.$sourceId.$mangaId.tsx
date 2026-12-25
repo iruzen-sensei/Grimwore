@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { ArrowDown01, ArrowDown10, ArrowLeft, BookOpen, Check, ChevronDown, Download, ExternalLink, LayoutGrid, List, Pause, Play, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown01, ArrowDown10, ArrowLeft, BookOpen, Check, ChevronDown, Clock, Download, ExternalLink, LayoutGrid, List, Pause, Play, Trash2, TriangleAlert, X } from "lucide-react";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
 import { hibiki } from "@/lib/hibiki";
 import { findListedTitle } from "@/lib/listedTitles";
@@ -117,6 +117,9 @@ function MangaDetailPage() {
       const chapter = progress as unknown as ChapterDownloadProgress;
       if (!("mangaId" in chapter) || chapter.sourceId !== sourceId || chapter.mangaId !== mangaId) return;
       setDownloads((current) => ({ ...current, [chapter.chapterId]: chapter }));
+      // The title-level count chip rides the one-shot active list, not the live tick: a chapter
+      // that only waits in the queue emits once when it joins and never again until it starts.
+      if (chapter.status !== "downloading") void queryClient.invalidateQueries({ queryKey: ["mangaActiveDownloads", sourceId, mangaId] });
       if (chapter.status === "done" || chapter.status === "error" || chapter.status === "cancelled") {
         timers.push(setTimeout(() => setDownloads((current) => {
           const next = { ...current };
@@ -140,6 +143,23 @@ function MangaDetailPage() {
     () => (chaptersQuery.data ?? []).filter((chapter) => !progressByChapter.get(chapter.id)?.read).length,
     [chaptersQuery.data, progressByChapter],
   );
+
+  // What is running or queued right now, this manga only: the batch download's presence on the
+  // title screen. Without it a queued batch is invisible from the top of the page - the rows it
+  // will reach show nothing until each chapter's turn actually comes. Refreshed by the progress
+  // listener above (on every state transition), plus once on mount for downloads this page
+  // never saw begin.
+  const activeQuery = useQuery({
+    queryKey: ["mangaActiveDownloads", sourceId, mangaId],
+    queryFn: () => hibiki.manga.activeChapterDownloads(),
+  });
+  const activeDownloads = useMemo(() => {
+    const mine = (activeQuery.data ?? []).filter((job) => job.sourceId === sourceId && job.mangaId === mangaId);
+    return {
+      running: mine.filter((job) => job.status !== "queued").length,
+      queued: mine.filter((job) => job.status === "queued").length,
+    };
+  }, [activeQuery.data, sourceId, mangaId]);
 
   const visibleChapters = useMemo(() => {
     const list = chapters.filter((chapter) => !unreadOnly || !progressByChapter.get(chapter.id)?.read);
@@ -222,6 +242,13 @@ function MangaDetailPage() {
             )}
             {unreadCount > 0 && (
               <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
+            )}
+            {(activeDownloads.running > 0 || activeDownloads.queued > 0) && (
+              <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">
+                {activeDownloads.queued > 0
+                  ? t("manga.downloadingChipQueued", { active: activeDownloads.running, queued: activeDownloads.queued })
+                  : t("manga.downloadingChip", { active: activeDownloads.running })}
+              </span>
             )}
             {siteUrl && (
               <a href={siteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
@@ -322,6 +349,7 @@ function MangaDetailPage() {
               isDownloaded={downloadedChapterIds.has(chapter.id)}
               onDownload={() => void downloadChapter(chapter)}
               onRemoveDownload={() => void removeDownload(chapter)}
+              onCancelDownload={() => void hibiki.manga.cancelChapter(sourceId, mangaId, chapter.id)}
               onMarkRead={() => void markRead(chapter, true)}
               onMarkUnread={() => void markRead(chapter, false)}
             />
@@ -402,6 +430,7 @@ function ChapterChip({
   isDownloaded,
   onDownload,
   onRemoveDownload,
+  onCancelDownload,
   onMarkRead,
   onMarkUnread,
 }: {
@@ -415,6 +444,7 @@ function ChapterChip({
   isDownloaded: boolean;
   onDownload: () => void;
   onRemoveDownload: () => void;
+  onCancelDownload: () => void;
   onMarkRead: () => void;
   onMarkUnread: () => void;
 }) {
@@ -425,6 +455,8 @@ function ChapterChip({
   const inProgress = !read && progress && progress.page > 0;
   const downloading = download?.status === "downloading";
   const paused = download?.status === "paused";
+  // Waiting for its turn in the batch queue: alive but idle, the episode rows' little clock.
+  const queued = download?.status === "queued";
   const downloadPercent = download?.percent ?? 0;
 
   const label = chapter.title || t("manga.chapter", { number: chapter.number });
@@ -449,7 +481,10 @@ function ChapterChip({
       {isDownloaded ? (
         <SheetOption icon={<Trash2 className="h-4 w-4" strokeWidth={2} />} label={t("manga.deleteDownload")} danger onClick={onRemoveDownload} />
       ) : (
-        !downloading && !paused && <SheetOption icon={<Download className="h-4 w-4 text-muted" strokeWidth={2} />} label={t("manga.downloadChapter")} onClick={onDownload} />
+        !downloading && !paused && !queued && <SheetOption icon={<Download className="h-4 w-4 text-muted" strokeWidth={2} />} label={t("manga.downloadChapter")} onClick={onDownload} />
+      )}
+      {(downloading || paused || queued) && (
+        <SheetOption icon={<X className="h-4 w-4" strokeWidth={2} />} label={t("manga.cancelDownload")} danger onClick={onCancelDownload} />
       )}
     </>
   );
@@ -474,11 +509,12 @@ function ChapterChip({
         <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{statusLine(t, read, !!inProgress, progress, isNext, isDownloaded, dateText, chapter.scanlator)}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
-        {isDownloaded && !downloading && !paused && (
+        {isDownloaded && !downloading && !paused && !queued && (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent-text" title={t("manga.downloaded")}>
             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
           </span>
         )}
+        {queued && <Clock className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.25} aria-label={t("manga.queuedChapter")} />}
         {(downloading || paused) && (
           <button onClick={onTogglePause} className="relative flex h-7 w-7 items-center justify-center" title={downloading ? t("downloads.pause") : t("downloads.resume")}>
             {paused ? <Play className="h-4 w-4 fill-current" strokeWidth={0} /> : <Pause className="h-4 w-4" strokeWidth={2} />}

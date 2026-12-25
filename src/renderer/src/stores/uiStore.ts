@@ -62,9 +62,11 @@ interface UiState {
   // is the number a person would recognise, and because the ladder in lib/zoom.ts is defined in
   // those terms.
   zoomFactor: number;
-  // Off by default: downloading a hundred-plus megabytes and restarting the app is not something
-  // to start doing to someone who never asked for it. Settings is where you turn it *on*.
-  autoUpdate: boolean;
+  // Off by default: this is a custom build, and a "newer release" from the releases list would be
+  // the stock upstream app - not this one. Even for people who do want to know, the check is a
+  // network call to the upstream repository at every launch, so it only happens when asked for.
+  // Nothing is ever downloaded without the Download button being clicked, whatever this says.
+  checkUpdates: boolean;
   // Which of a source's own catalog sort orders (see SearchFilterCatalog.sortOptions) fills the home
   // page's hero and "popular" row, keyed by source id. Missing = "Auto" (see pickRelevanceSort) -
   // a source's sort ids aren't a fixed vocabulary the host can rely on, so this is the way to pick
@@ -86,7 +88,7 @@ interface UiState {
   setCustomBackgroundGradient: (gradient: { from: string; to: string }) => void;
   setCatalogAutoLoad: (enabled: boolean) => void;
   setZoomFactor: (factor: number) => void;
-  setAutoUpdate: (enabled: boolean) => void;
+  setCheckUpdates: (enabled: boolean) => void;
   setHomeSort: (sourceId: string, sortId: string | null) => void;
 }
 
@@ -113,7 +115,7 @@ export const useUiStore = create<UiState>()(
       customBackgroundGradient: null,
       catalogAutoLoad: true,
       zoomFactor: 1,
-      autoUpdate: false,
+      checkUpdates: false,
       homeSortBySource: {},
       setTheme: (theme) => set({ theme }),
       setActiveSourceId: (activeSourceId) =>
@@ -145,7 +147,7 @@ export const useUiStore = create<UiState>()(
       setCustomBackgroundGradient: (customBackgroundGradient) => set({ customBackgroundGradient }),
       setCatalogAutoLoad: (catalogAutoLoad) => set({ catalogAutoLoad }),
       setZoomFactor: (zoomFactor) => set({ zoomFactor: normalizeZoom(zoomFactor) }),
-      setAutoUpdate: (autoUpdate) => set({ autoUpdate }),
+      setCheckUpdates: (checkUpdates) => set({ checkUpdates }),
       setHomeSort: (sourceId, sortId) =>
         set((state) => {
           const homeSortBySource = { ...state.homeSortBySource };

@@ -158,6 +158,71 @@ describe("fetchPiecesInParallel", () => {
     );
   });
 
+  it("stitches a resumed run whose pieces start at the resume index, not zero", async () => {
+    // The kill -> auto-resume take caught the live bug: the stitcher's cursor started at 0 while
+    // a resumed track's pieces start at nextIndex, so nothing ever stitched - spools filled,
+    // the percent never moved, and the run drained into the stall guard.
+    const { files } = memoryPlatform();
+    setNetworkConfig({ connectionsPerDownload: 4 });
+    const pieces: ParallelPiece[] = Array.from({ length: 4 }, (_, k) => {
+      const i = 10 + k; // a resume at segment 10
+      return {
+        index: i,
+        path: `/dl/spool-${i}`,
+        fetch: async () => void files.set(`/dl/spool-${i}`, new Uint8Array([i])),
+      };
+    });
+    const appended: number[] = [];
+    await fetchPiecesInParallel({ pieces, appendPiece: async (piece) => void appended.push(piece.index) });
+    expect(appended).toEqual([10, 11, 12, 13]);
+  });
+
+  it("times out a piece the server stopped serving, and removes its half-written spool", async () => {
+    // The live stall this guards against: after a kill + auto-resume, the one segment at the
+    // resume boundary can sit unanswered forever while every later piece completes - no percent
+    // movement, no error, nothing for the auto-retry to catch. The deadline rejects it as a
+    // network error and removes the spool so a partial file is never stitched as if whole.
+    const { files } = memoryPlatform();
+    const pieces: ParallelPiece[] = Array.from({ length: 3 }, (_, i) => ({
+      index: i,
+      path: `/dl/spool-${i}`,
+      fetch: () =>
+        new Promise<void>((resolve) => {
+          // Piece 0 never arrives; it also "half-writes" its spool first, like a real stream.
+          if (i === 0) files.set(`/dl/spool-0`, new Uint8Array([1, 2, 3]));
+          else setTimeout(resolve, 5);
+        }),
+      timeoutMs: 40,
+    }));
+    const stitched: number[] = [];
+    await expect(
+      fetchPiecesInParallel({ pieces, appendPiece: async (piece) => void stitched.push(piece.index) }),
+    ).rejects.toThrow("did not arrive within");
+    expect(stitched).toEqual([]);
+    expect(files.has("/dl/spool-0")).toBe(false);
+  });
+
+  it("labels a connection the network aborted (signal still live) as a network error, not a pause", async () => {
+    // A resumed download whose head piece dies this way used to stall into being reported as
+    // "paused" in runDownload - the auto-retry never fired for what was really a dead network
+    // path (seen live: bytes moving, percent frozen, then "paused at 12%").
+    const { files } = memoryPlatform();
+    const pieces: ParallelPiece[] = Array.from({ length: 4 }, (_, i) => ({
+      index: i,
+      path: `/dl/spool-${i}`,
+      fetch: async () => {
+        if (i === 1) throw Object.assign(new Error("this operation was aborted"), { name: "AbortError" });
+        files.set(`/dl/spool-${i}`, new Uint8Array([i]));
+      },
+    }));
+    const controller = new AbortController(); // never aborted: the app asked for no pause
+    const stitched: number[] = [];
+    await expect(
+      fetchPiecesInParallel({ pieces, appendPiece: async (piece) => void stitched.push(piece.index), signal: controller.signal }),
+    ).rejects.toThrow(/network connection aborted/);
+    expect(stitched).toEqual([0]);
+  });
+
   it("runs strictly one piece at a time at the 1-connection setting", async () => {
     setNetworkConfig({ connectionsPerDownload: 1 });
     const { files } = memoryPlatform();

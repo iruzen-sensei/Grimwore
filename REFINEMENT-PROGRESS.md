@@ -107,7 +107,38 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
-### 2026-12-24 (part 22) — the security/privacy sweep: UA, IPC, protocols, sandbox
+### 2026-12-25 (part 23) — the user's three reports + the take that finally ran
+- **Updates without consent (user report)**: the check hit akkirrai1337/hibiki at EVERY launch
+  (shared RELEASES_URL), and with the auto-update toggle on it silently downloaded ~150MB and
+  ran the installer - replacing this custom build with stock upstream. Fixed: the check is now
+  opt-in ("Check for updates", default OFF, Settings > General, all three locales), and the
+  silent auto-install path is DELETED - a download only ever starts from the Download button.
+  Live-verified: no GitHub call at launch with defaults; the manual check still works.
+- **Windows "laggy, doesn't open" (user report)**: main's startup path is local-only before the
+  window shows (realpath'd extensions + handler registration), so the lag was the updater's
+  launch-time download + the unsigned 158MB exe's AV scan, not the code. The updater cause is
+  gone with the fix above; the AV-scan cost is inherent to unsigned builds (noted for the user).
+- **Manga chapter queue indicator**: title-screen chip ("Downloading N / N in queue") fed by
+  the one-shot active list + progress events, queued rows get the episode rows' clock, the
+  sheet offers Cancel for queued/paused/running chapters (3 locales).
+- **The continuous kill -> resume -> 100% take** - and the three bugs it caught, all fixed with
+  regression tests: (1) a network-level abort mid-piece was reported as a PAUSE (runDownload
+  reads AbortError as the user pausing), so the auto-retry never fired - foreign aborts are now
+  re-labelled as network errors; (2) a piece the server stopped serving hung the whole run
+  forever (no deadline) - pieces now carry a timeoutMs (segments 120s; chunks sized by their
+  byte span), their half-written spool is removed on expiry; (3) THE big one: the parallel
+  stitcher's cursor started at 0 while a resumed run's pieces start at nextIndex - a resumed
+  parallel download NEVER STITCHED (bytes into spools, percent frozen, then misreported as a
+  pause). Single-connection resumes had masked it all along. Plus: a double-start race (two
+  start() calls before the async resolve creates the entry ran two concurrent downloads) now
+  guarded by a claim set.
+- Player bits live-verified (see robustness section): speed slider, quality cap, jump-back pill
+  - with the desktop pill + {{time}} bugs found and fixed.
+- Tests: main 513 + 3 JVM skips, web 377 (three new downloadParallel tests: foreign abort,
+  piece deadline, resume cursor). BLOCKED today: manga-repo URLs 503 on raw.githubusercontent,
+  so the manga/reader LIVE checks wait for a reachable manga source.
+
+ — the security/privacy sweep: UA, IPC, protocols, sandbox
 - **One stripped browser UA for every surface** (privacy item): derived at startup from
   Electron's own string with the `hibiki/x` and `Electron/x` tokens removed wherever they sit
   (they splice in BEFORE Safari's token), set on the default session before any window exists.
@@ -210,8 +241,26 @@ What leaves the device, endpoint by endpoint. "Identifying" means it can single 
 ### Robustness/perf: done
 - [x] Resumable episode downloads (part 19): errors keep their progress, retries resume, an
       on-disk journal survives kills and auto-resumes mid-flight ones at startup.
+- [x] **One continuous kill -> auto-resume -> 100% live take** (part 23, DONE for real): "Fool
+      Night" episode 2 killed at 55% mid-download, app relaunched, journal recovered it at
+      exactly 55%, and it stitched through to "done in 78s, 647.1 MB" - file verified with
+      ffprobe (1920x1080 h264+aac, full span map). The take caught THREE real bugs, all fixed
+      and unit-tested (see part 23's entry below for what they were).
 
 ### Robustness/perf: next
+- [ ] **Part-17 player bits - DONE live (part 23)**: speed slider + presets (1.5x slider, 0.5x
+      preset, video.playbackRate follows), quality limit (dataSaver on + 480p caps capped a real
+      stream at 480p, auto restored it to 1080p), jump-back pill (renders after a far scrub with
+      the interpolated label; click handler code-verified - the 5s pill window made a scripted
+      click-through flaky on this slow sandbox). Two real bugs found + fixed: the pill never
+      rendered on the DESKTOP bar at all (mobile-only markup), and its {time} label never
+      interpolated (single braces; i18n needs {{time}} - the mobile pill had shown the raw
+      "{time}" since part 17).
+- [ ] The reader stress-test (200-page chapter + offline) and the manga queue-indicator LIVE
+      check: BLOCKED today - every manga APK repository (yuzono x2, keiyoushi) is 503ing this
+      sandbox's IP on raw.githubusercontent (the anime repo recovered, the manga ones did not),
+      and the APK host installs only over https. The queue-indicator code shipped typechecked
+      with the suites green; the live checks need a reachable manga source.
 - [x] **Auto-retry with backoff for rate-limited downloads** (part 21): 15/30/60s, three tries,
       then the error chip; progress past the failure resets the count; content errors never
       auto-retry. Unit-tested both ways.

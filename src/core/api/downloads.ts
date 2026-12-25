@@ -343,6 +343,9 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
         fetch: async () => {
           await fetchPiece(track.segmentUris[i], spoolOf(i), false, `segment ${i + 1}/${track.segmentUris.length}`);
         },
+        // Segments are a few megabytes each; two minutes is generous even on a poor line, and a
+        // server that has silently stopped serving one segment is what this deadline catches.
+        timeoutMs: 120_000,
       });
     }
     // A segment's byte length is known before it is stitched (the spool is complete by then), so
@@ -591,6 +594,10 @@ async function downloadDirect(state: DownloadState, onProgress: ProgressReporter
         });
         if (result.status !== 206) throw new Error(`the server stopped honouring ranges (HTTP ${result.status})`);
       },
+      // A chunk can be huge (a multi-gigabyte file over up to 8 connections), so its deadline is
+      // its byte span at a floor rate of 200 KB/s - clamped to [2, 10] minutes so a slow line
+      // with a huge chunk still gets its time, and a server that stopped serving never hangs it.
+      timeoutMs: Math.min(600_000, Math.max(120_000, Math.round((end - start + 1) / 200_000 * 1000))),
     });
   }
   // A fresh start discards any spools an earlier failed run left (a spool is only trusted within
@@ -847,8 +854,14 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
     } catch (err) {
       logger.warn("download", `${jobLabel(request)}: could not start: ${errorText(err)}`);
       send({ ...downloadKeyOf(request), status: "error", message: errorText(err) });
+    } finally {
+      starting.delete(downloadKeyId(request));
     }
   }
+
+  // Starts whose link is still resolving: the entry does not exist yet, and the job has already
+  // left the queue, so this is the only place a second start() for the same episode can be seen.
+  const starting = new Set<string>();
 
   function pumpQueue(): void {
     while (activeCount < getNetworkConfig().maxDownloads && jobQueue.length > 0) {
@@ -989,7 +1002,13 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
         pumpQueue();
         return;
       }
-      if (existing) return;
+      // The gap between "start" leaving the queue and its entry existing is async (the link
+      // resolves first), so a second start() for the same episode in that window used to pass
+      // both checks below and run a second, concurrent resolve-and-run - the second's fresh
+      // start cleanup then removed the first's in-flight spools (seen live: ENOENT on piece 0's
+      // rename). The claim closes the window.
+      if (existing || starting.has(key)) return;
+      starting.add(key);
       jobQueue.push({ kind: "start", request });
       send({ ...downloadKeyOf(request), status: "queued" });
       pumpQueue();

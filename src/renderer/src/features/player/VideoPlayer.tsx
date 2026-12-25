@@ -3616,6 +3616,23 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
               {formatTime(hoverRatio * duration)}
             </div>
           )}
+          {/* The same undo pill the mobile bar shows (see the markup there): a scrub that jumps
+              30s or more earned it, and on desktop it simply never rendered - the state was set,
+              the timer ran, and nothing appeared. Same markup, same behaviour. */}
+          {!seeking && jumpBack !== null && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const video = videoRef.current;
+                if (video) video.currentTime = Math.max(0, Math.min(jumpBack, video.duration || Infinity));
+                setJumpBack(null);
+              }}
+              className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-lg ring-1 ring-white/20 backdrop-blur transition-transform hover:scale-[1.03] active:scale-[.97]"
+            >
+              <Undo2 className="h-3.5 w-3.5" strokeWidth={2.25} />
+              {t("watch.jumpBack", { time: formatTime(jumpBack) })}
+            </button>
+          )}
           <div
             ref={seekBarRef}
             onPointerDown={onSeekPointerDown}

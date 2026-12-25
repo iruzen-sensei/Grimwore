@@ -1423,10 +1423,10 @@ export function SettingsPage() {
   const setSkipButtonTimeoutSeconds = usePlayerPrefsStore((s) => s.setSkipButtonTimeoutSeconds);
   const watchedThresholdPercent = usePlayerPrefsStore((s) => s.watchedThresholdPercent);
   const setWatchedThresholdPercent = usePlayerPrefsStore((s) => s.setWatchedThresholdPercent);
-  const autoUpdate = useUiStore((s) => s.autoUpdate);
+  const checkUpdates = useUiStore((s) => s.checkUpdates);
   const newEpisodesEnabled = useNewEpisodesPrefs((s) => s.enabled);
   const setNewEpisodesEnabled = useNewEpisodesPrefs((s) => s.setEnabled);
-  const setAutoUpdate = useUiStore((s) => s.setAutoUpdate);
+  const setCheckUpdates = useUiStore((s) => s.setCheckUpdates);
   const discordRpcEnabled = useUiStore((s) => s.discordRpcEnabled);
   const setDiscordRpcEnabled = useUiStore((s) => s.setDiscordRpcEnabled);
   const discordIgnoreNsfwSources = useUiStore((s) => s.discordIgnoreNsfwSources);
@@ -1628,13 +1628,13 @@ export function SettingsPage() {
             checked={catalogAutoLoad}
             onChange={setCatalogAutoLoad}
           />
-          {!isMobile && <SettingsToggleRow
+          <SettingsToggleRow
             icon={<RefreshCw className="h-4 w-4" strokeWidth={2} />}
-            title={t("settings.autoUpdate")}
-            hint={t("settings.autoUpdateHint")}
-            checked={autoUpdate}
-            onChange={setAutoUpdate}
-          />}
+            title={t("settings.checkUpdates")}
+            hint={t("settings.checkUpdatesHint")}
+            checked={checkUpdates}
+            onChange={setCheckUpdates}
+          />
         </SettingsGroup>
       </SettingsSection>
       )}
