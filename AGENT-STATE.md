@@ -185,6 +185,68 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-25 (part 23): user reports + the take (1e0271d)
+
+USER REPORTS -> all addressed:
+1. "Downloads the update from the original devs repo without my consent" - TRUE: checkForUpdate
+   hit api.github.com/repos/akkirrai1337/hibiki at EVERY LAUNCH (UpdateButton's useQuery, ungated),
+   and autoUpdate=on meant downloadAndInstall "without being asked" (the UpdateButton comment
+   said so) - a ~150MB upstream installer replacing the CUSTOM build. FIX: uiStore autoUpdate ->
+   checkUpdates (default false) gates BOTH check sites (desktop useQuery + mobile useAppUpdate,
+   queryKey ["appUpdate"]); the auto-install effect is DELETED (download only from the button);
+   settings row + en/ru/uk locales ("Check for updates"). Live: no GitHub call at launch, manual
+   check works. If updates are ever wanted, the channel is still akkirrai1337/hibiki (RELEASES_URL
+   in shared/appUpdateSelection.ts).
+2. "Windows laggy, doesn't open after install" - main's whenReady is local-only before the window
+   (installBrowserUserAgent -> installPlatform -> await runtime.reload() -> handlers -> createWindow
+   at ~line 583); NO network before first paint. Causes: the updater's launch-time download (gone
+   with fix 1) + Windows Defender scanning the unsigned 158MB exe each launch (inherent to
+   unsigned builds; the only real fix is code signing). Single-instance lock restores+focuses the
+   existing window on second clicks - correct for a healthy instance.
+
+THE TAKE (kill -> auto-resume -> 100%) - DONE, and it caught 3 REAL BUGS (all fixed + tested):
+- Killed ep2 "Fool Night" at 55%, relaunched: "recovered at 55% after the app stopped" ->
+  "done in 78s, 647.1 MB", ffprobe 1920x1080 h264+aac, full span map.
+- BUG 1: a network AbortError mid-piece => runDownload read "paused" (abort + !cancelled);
+  auto-retry never fired. Fix: downloadParallel worker re-labels aborts while signal is live as
+  "network connection aborted mid-piece"; the no-failure stall guard throws a transient error
+  instead of abortError.
+- BUG 2: a piece the server stopped serving hung forever (no deadline). Fix: ParallelPiece.timeoutMs
+  (segments 120s; chunks clamp(bytes/200KBps, 120s, 600s)); on expiry the half-written spool is
+  removed (Linux unlinked-inode makes that safe - the zombie stream keeps writing to nowhere).
+- BUG 3 (THE BIG ONE): parallel stitcher cursor started at 0, but a resumed run's pieces start at
+  track.nextIndex => resumed multi-connection downloads NEVER STITCHED (spools filled, percent
+  frozen, misreported as pause). Single-connection resumes (part 19's verification) masked it.
+  Fix: cursor = pieces[0].index; completion = first + pieces.length.
+- BONUS BUG 4: double start() raced the async resolve (two concurrent runs; the second's fresh
+  cleanup deleted the first's spools - ENOENT on piece 0). Fix: `starting` claim set.
+- 3 new downloadParallel tests (foreign abort, deadline+spool removal, resume cursor): file now 9.
+
+PLAYER BITS live-verified: speed slider+preset (1.5x/0.5x on video.playbackRate), quality cap
+(dataSaver on + 480 caps -> real stream capped at 480p; auto -> 1080p), jump-back pill renders
+("Back to 5:01"). TWO bugs found+fixed: the pill existed ONLY in the mobile bar (desktop bar
+markup added, same Undo2 button), and {time} never interpolated - i18n needs {{time}} (the same
+trap the manga sheet hit in part 20; check single-brace strings in locales!). The pill's CLICK
+path is code-verified only (the 5s window beat the scripted click on this slow sandbox).
+
+MANGA QUEUE INDICATOR: shipped (title chip via one-shot activeChapterDownloads + progress-event
+invalidation, clock on queued rows, Cancel in the sheet, 3 locales). LIVE checks BLOCKED: every
+manga APK repo (yuzono x2, keiyoushi) 503s this IP on raw.githubusercontent (the anime repo
+recovered; per-URL throttling), and the APK host installs https-only. Same block covers the
+200-page reader stress test. Retry when raw recovers.
+
+ENVIRONMENT NOTES: recycle wiped the repo again (clone + npm ci + JDK re-fetch); vite builds MAIN
+too (dist-electron/main) - tsc alone leaves it stale. cdp-eval executes its expression on EVERY
+page target until one answers - guard side-effectful calls (a downloads.start ran TWICE once -
+the double-start guard now holds). Real input needs Input.dispatchMouseEvent (cdp-input.mjs;
+synthetic events don't reach React pointer handlers); the player controls auto-hide while playing
+(~2s) - wake with a mouseMoved then act fast, or pause first. location.reload() on the file://
+app can fail route chunks and crash the renderer - never reload; relaunch electron instead.
+The Settings UI is ENGLISH by default (player shows RUSSIAN source names); the Data saver row is
+in Settings > Network (not Player).
+
+Gates: tsc, main 513 + 3 JVM skips, web 377; CI green x2 (1e0271d); builds delivered.
+
 ## Session 2026-12-24 (part 22): security/privacy sweep (ed9b7dd)
 
 ENVIRONMENT: the sandbox recycle WIPED the repo dir itself this time (only my-project/download,
