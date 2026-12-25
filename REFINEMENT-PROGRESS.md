@@ -16,6 +16,22 @@ Rules for whoever picks this up (human or agent):
 ---
 
 ## Session log
+### 2026-12-25 (part 28) — the two live bugs fixed + UIBrik round 1 (00fa195)
+- **Manga "no such column: complete"**: the migration journal's 0024 entry shipped with a
+  hand-written timestamp older than 0023's, so both migrators silently skip it on updated
+  installs. Idempotent PRAGMA-based heal now runs at every DB open on both platforms
+  (core/db/heal.ts + tests pinning the bug itself).
+- **Anime 403s**: challenged extension fetches now retry through the real hidden browser page
+  (browserFetch) instead of replaying the clearance from Node's TLS, which Cloudflare rejects;
+  challenge settle 4s -> 10s on both platforms; netFetch default UA aligned with the session's
+  Chromium. Tests +3 in netFetch.test.ts.
+- **UIBrik round 1**: all 7 components ported (components/uibrik/); wired: title save
+  (BookmarkButton), sidebar icon rail (ExpandButton - resizable sidebar removed by design),
+  episode/chapter download headers (DownloadButton, batch-driven), downloads/history/panel/XP
+  deletes (InlineConfirm - the downloads confirm Modal is gone). Remaining wires: player Mute
+  (scripts/uibrik-integrate-2.py), sources repository remove, sources-list Pagination, filter
+  InterestPicker. Gates green, pushed 00fa195; CI watch + artifact delivery still owed.
+
 
 ### 2026-12-24 (part 18) — branding + the audit that starts this file (423372e → next)
 - **Custom branding, from Settings > Appearance**: the app's own name (any text, ≤24 chars) and

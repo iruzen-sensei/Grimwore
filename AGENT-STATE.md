@@ -185,6 +185,67 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
+## Session 2026-12-25 (part 28): the two live bugs + UIBrik round 1 (00fa195)
+
+USER REPORTS -> both root-caused and FIXED, tests added:
+1. "manga:pages: Sqlite Error: no such column: complete" - THE JOURNAL ORDER BUG, proven by test:
+   0024_chapter_complete shipped with a hand-written `when` (1769500000000) OLDER than 0023's real
+   timestamp (1797774146539). Both migrators (drizzle's own on desktop, core/db/migrate.ts on
+   Android) apply only entries NEWER than the last applied one, so EVERY install updated from an
+   earlier build silently skipped 0024 - the complete column never existed (fresh installs were
+   fine, which is why live checks here passed). FIX: core/db/heal.ts - idempotent PRAGMA-based
+   heal (chapterCompleteStatements/pendingHealStatements sync for desktop's better-sqlite3,
+   healSchema async for Android), run at every DB open after migrations on BOTH platforms
+   (main/db/index.ts, platform/android/db.ts). Tests: core/db/heal.test.ts (3) pin the journal
+   bug itself, the fresh-install path, and the end-to-end 0023-era DB -> heal -> manga:pages SELECT.
+   The journal itself is NOT touched: bumping 0024's `when` would re-run it on installs that DID
+   apply it (duplicate column error at boot).
+2. "a lot of the anime sources show Error 403" - Cloudflare now binds clearances to the client's
+   TLS/JS fingerprint, so the old retry (cf_clearance + browser UA replayed from Node's undici)
+   is rejected; reproduced live (anikappa.in.ua 403s undici, 200s curl; even real Chromium on this
+   datacenter IP sits at "Just a moment..."). FIX: core/extensions/netFetch.ts now retries a
+   challenged request ONCE through the real browser page (getPlatform().browser.browserFetch -
+   same TLS/fingerprint/cookies as the check itself); when the window cannot get through either,
+   the challenge answer is kept so the screen still offers the visible check window. Settle
+   ceiling 4s -> 10s on BOTH browserFetch hosts (only a challenged page waits near the ceiling;
+   pooled 5 min, so a slower site pays once). netFetch default UA 131 -> 132 (the session's own
+   Chromium; a clearance is UA-bound). Tests: netFetch.test.ts +3 (fallback serves, both-fail
+   keeps the challenge, unavailable keeps the challenge).
+
+UIBRIK (uibrik.com) ADOPTION - ROUND 1 SHIPPED:
+- Sources: https://uibrik.com/r/<slug>.json is the full-source registry (bookmark-button,
+  expand-button, inline-confirm, download-button, mute-toggle, pagination, interest-picker);
+  the page HTML only shows a collapsed preview. Raw copies + metas in workspace
+  scripts/uibrik-raw/ (NOT in the repo).
+- Ported to this app's tokens (text/text-muted/muted, lucide for tabler, --color-border) in
+  src/renderer/src/components/uibrik/: BookmarkButton (+controlled `saved`), ExpandButton,
+  InlineConfirm, DownloadButton (+controlled `phase`), MuteToggle, Pagination (@container
+  queries intact - the phone/desktop behaviour is the component's own), InterestPicker
+  (+`footer` prop) + onboardingKit.tsx. Deps added: react-use-measure, @number-flow/react.
+- WIRED: BookmarkButton = anime title save (unsaved click -> "watching"; saved click opens the
+  existing category menu - desktop dropdown/mobile sheet kept). ExpandButton = the desktop
+  Sidebar is now a fixed 68px icon rail with hover labels (the resizable sidebar is gone by
+  design; --sidebar-width stays 68; right-click customize + badges + section memory all kept).
+  DownloadButton = anime episodes header + manga chapters header (controlled phase/progress
+  from the real batch; a press during a batch cancels it). InlineConfirm = downloads page rows
+  (episode/chapter/title/manga - the confirm Modal is DELETED), history reading-card removes,
+  downloads-panel Cancel-all, profile XP clear (desktop). i18n: common.confirm + detail.download
+  x3 locales.
+- NOT YET WIRED (ported and ready): MuteToggle in VideoPlayer (scripts/uibrik-integrate-2.py has
+  the exact anchors), sources repository-remove InlineConfirm (same script - its s-wiring regex
+  needs the real onRemove text), Pagination on the sources "Available" list (the one list with
+  a true total; desktop should get windowing too), InterestPicker for the filter panels' plain
+  multi-select chip rows (SearchFiltersPanel FilterControl). Skipped on purpose: catalog/search
+  paging (the source APIs return no totals - infinite scroll is the honest pager), mobile volume
+  (OS-owned), menu-surface deletes (direct + reversible), profile XP mobile sheet (dialog kept).
+- Gates: tsc 0, main 520+6 skips, web 385, vite build clean, pushed as 00fa195. CI not yet
+  watched this session; no artifacts delivered yet.
+
+GOTCHA for next time: the anime detail route file has ONE U+0085 (NEL) at line 124 - the Read and
+Edit tools reject it as binary; edit it with python (grep -a to search). The InlineConfirm wiring
+replacements must NOT go through re.sub replacement strings with braces (double-escaped quotes
+corrupted the JSX once - see the line-rewrite fix in the session shell history / commit 00fa195).
+
 ## Session 2026-12-25 (part 27): wallpaper + blur, jelly seek bar, harness notes
 
 - The background picture lives in uiStore (backgroundImage data URL + backgroundImageBlur
