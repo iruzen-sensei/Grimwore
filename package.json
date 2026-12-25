@@ -76,6 +76,7 @@
     "electron-builder": "^25.1.8",
     "fflate": "^0.8.3",
     "postcss": "^8.5.2",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
