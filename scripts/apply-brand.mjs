@@ -127,5 +127,45 @@ if (brand.androidIcon && fs.existsSync(path.join(root, brand.androidIcon))) {
     create: { width: 288, height: 288, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   }).composite([{ input: await sharp(icon).resize(180, 180).toBuffer(), left: 54, top: 54 }])
     .png().toFile(path.join(splashDir, "splash_dot.png"));
+  // The two alternates the Android app offers in Settings (see HibikiIconPlugin and the
+  // activity-aliases in AndroidManifest.xml): the same treatment as the main icon, under the
+  // variant names the aliases point at. "tile" is the mark inset on a dark plate, "mono" is the
+  // plain glyph (brand/icon-mono.png, from scripts/make-brand-icon.py).
+  const variants = [
+    { suffix: "tile", source: await sharp({
+        create: { width: 1024, height: 1024, channels: 4, background: { r: 23, g: 23, b: 29, alpha: 1 } },
+      }).composite([{ input: await sharp(icon).resize(760, 760).toBuffer(), left: 132, top: 132 }]).png().toBuffer() },
+    { suffix: "mono", source: path.join(root, "brand/icon-mono.png") },
+  ];
+  for (const variant of variants) {
+    const variantIcon = variant.source;
+    for (const [density, legacyPx] of Object.entries(legacy)) {
+      const dir = path.join(res, `mipmap-${density}`);
+      for (const name of [`ic_launcher_${variant.suffix}`, `ic_launcher_${variant.suffix}_round`, `ic_launcher_${variant.suffix}_foreground`]) {
+        for (const file of fs.readdirSync(dir)) {
+          if (file.startsWith(`${name}.`)) fs.rmSync(path.join(dir, file));
+        }
+      }
+      await sharp(variantIcon).resize(legacyPx, legacyPx).png().toFile(path.join(dir, `ic_launcher_${variant.suffix}.png`));
+      await sharp(variantIcon).resize(legacyPx, legacyPx).png().toFile(path.join(dir, `ic_launcher_${variant.suffix}_round.png`));
+      await sharp(variantIcon).resize(adaptive[density], adaptive[density]).png().toFile(path.join(dir, `ic_launcher_${variant.suffix}_foreground.png`));
+    }
+    const variantBg = (await sharp(variantIcon).stats()).dominant;
+    const variantColor = `#${[variantBg.r, variantBg.g, variantBg.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    write(`android/app/src/main/res/values/ic_launcher_${variant.suffix}_background.xml`,
+      `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_${variant.suffix}_background">${variantColor}</color>
+</resources>
+`);
+    write(`android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_${variant.suffix}.xml`,
+      `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_${variant.suffix}_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_${variant.suffix}_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_${variant.suffix}_foreground"/>
+</adaptive-icon>
+`);
+  }
   console.log("mipmaps: launcher icon set in every layer");
 }

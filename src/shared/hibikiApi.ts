@@ -356,6 +356,18 @@ export interface HibikiApi {
     restore(): Promise<{ localStorage: Record<string, string> } | null>;
   };
   /**
+   * Android only, absent everywhere else (the row hides): the launcher icon's variants. A
+   * launcher only reads compiled resources, so "any image I like" is not a thing any Android
+   * app can offer - what this offers is the set the app ships (the brand's own mark, the same
+   * mark framed on a dark plate, the plain glyph) and which one the launcher shows, switched
+   * by enabling its activity-alias (see HibikiIconPlugin).
+   */
+  appearance?: {
+    iconVariants(): Promise<string[]>;
+    currentIcon(): Promise<string>;
+    setIcon(name: string): Promise<void>;
+  };
+  /**
    * List sites the library is mirrored to (AniList). Once signed in it runs by itself: a finished
    * episode raises the progress there, a category picked here sets the status there. Only forward,
    * and nothing is ever deleted on the tracker.

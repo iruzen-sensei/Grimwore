@@ -340,3 +340,85 @@ textarea {
     transition: none;
   }
 }
+
+/* Liquid glass (from HM-dev3/liquid-glass's own CSS fallback recipe, its .lg-surface): frost
+   plus what makes it read as GLASS rather than blur - a bright top edge (the specular rim the
+   shader calls fresnel), a hairline border, and the chromatic ring the WebGL mode gets from
+   dispersion, faked here as warm/cool fringes at the rim. One class for every surface; the
+   light-mode variant flips tint and rim like the study's does. */
+.liquid-glass {
+  position: relative;
+  background: rgba(24, 24, 30, 0.56);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 28px rgba(0, 0, 0, 0.32);
+}
+.liquid-glass::before {
+  /* The dispersion ring: red and blue split apart at the edges of a real lens. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 1.5px 0 1px -1px rgba(255, 106, 213, 0.35),
+    inset -1.5px 0 1px -1px rgba(62, 201, 255, 0.35),
+    inset 0 1.5px 1px -1px rgba(255, 255, 255, 0.4);
+}
+.liquid-glass::after {
+  /* The specular streak: the highlight a light above-left leaves on a curved surface. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    128deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 18%,
+    transparent 34%,
+    transparent 72%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+}
+html[data-theme="light"] .liquid-glass {
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 8px 24px rgba(15, 15, 20, 0.10);
+}
+
+/* The same glass for surfaces that carry whole menus: more body, so text on them stays
+   comfortable over a bright video, the same rim and fringes. */
+.liquid-glass-strong {
+  position: relative;
+  background: rgba(20, 20, 26, 0.82);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    -12px 0 40px rgba(0, 0, 0, 0.5);
+}
+.liquid-glass-strong::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 1.5px 0 1px -1px rgba(255, 106, 213, 0.28),
+    inset -1.5px 0 1px -1px rgba(62, 201, 255, 0.28),
+    inset 0 1.5px 1px -1px rgba(255, 255, 255, 0.35);
+}
+.liquid-glass-strong::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 16%, transparent 32%, transparent 74%, rgba(255, 255, 255, 0.05) 100%);
+}

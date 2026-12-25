@@ -128,7 +128,7 @@ function ReadingHistory({ rows }: { rows: Array<{ title: AnimeTitle; progress: R
             </Link>
             <button
               onClick={() => void remove(progress)}
-              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur transition-opacity hover:bg-black/80 group-hover:opacity-100 focus-visible:opacity-100"
+              className="liquid-glass absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-white opacity-0 transition-opacity hover:brightness-125 group-hover:opacity-100 focus-visible:opacity-100"
               aria-label={t("history.deleteEntry")}
               title={t("history.deleteEntry")}
             >

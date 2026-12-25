@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         new Handler(Looper.getMainLooper()).postDelayed(this::hideSplash, SPLASH_TIMEOUT_MS);
         registerPlugin(HibikiNetPlugin.class);
         registerPlugin(HibikiBrowserPlugin.class);
+        registerPlugin(HibikiIconPlugin.class);
         registerPlugin(HibikiFilesPlugin.class);
         registerPlugin(HibikiDbPlugin.class);
         registerPlugin(HibikiSecurePlugin.class);

@@ -78,7 +78,7 @@ export function SourceBadge({ source }: { source?: AnimeCardSource }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute left-2 top-2 z-10 flex max-w-[calc(100%-16px)] items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 shadow-sm backdrop-blur-sm transition-opacity duration-200",
+        "liquid-glass pointer-events-none absolute left-2 top-2 z-10 flex max-w-[calc(100%-16px)] items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 transition-opacity duration-200",
         source.missing ? "bg-rose-500/20 opacity-100" : "bg-black/70 opacity-0 group-hover:opacity-100",
       )}
     >

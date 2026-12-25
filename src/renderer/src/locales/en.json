@@ -757,7 +757,12 @@
       "brandHint": "What the app calls itself and the logo beside it, everywhere it draws its own chrome. The launcher's own icon and label on Android cannot be changed by any app.",
       "brandName": "App name",
       "brandLogo": "Pick a logo",
-      "brandReset": "Reset"
+      "brandReset": "Reset",
+      "appIcon": "App icon",
+      "appIconHint": "The launcher icon, as the app ships it: your logo, the same framed on a dark plate, or the plain glyph.",
+      "appIconLogo": "Logo",
+      "appIconTile": "Framed",
+      "appIconMono": "Glyph"
     },
     "general": "General",
     "language": "Language",

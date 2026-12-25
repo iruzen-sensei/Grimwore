@@ -75,7 +75,7 @@ export function DownloadsButton({ variant, className }: { variant: "artwork" | "
             style={{ width: size, height: size }}
             className={cn(
               "relative flex items-center justify-center rounded-full",
-              variant === "artwork" && "bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/70",
+              variant === "artwork" && "liquid-glass text-white active:brightness-75",
               variant === "plain" && "text-text active:bg-text/[.08]",
               variant === "titlebar" && "app-no-drag text-muted transition-colors hover:bg-text/10 hover:text-text",
             )}

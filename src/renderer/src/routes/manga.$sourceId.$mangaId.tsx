@@ -606,7 +606,7 @@ function ChapterChip({
 function MobileChrome({ title, posterUrl, siteUrl, onBack }: { title: string; posterUrl: string | null; siteUrl: string | null; onBack: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="sticky top-0 z-30 bg-app-bg/95 px-2 pb-2 pt-3 backdrop-blur">
+    <div className="sticky top-0 z-30 px-2 pb-2 pt-3 liquid-glass">
       <div className="flex items-center gap-1">
         <button onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full active:bg-text/10" aria-label="Back">
           <ArrowLeft className="h-5 w-5" strokeWidth={2} />

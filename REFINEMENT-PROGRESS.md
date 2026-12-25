@@ -107,7 +107,38 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
-### 2026-12-25 (part 25) — Android icons, the jelly take, and the idle JVM
+### 2026-12-25 (part 26) — the user's logo, liquid glass, why-manga-failed, and icon variants
+
+1. **The logo the user sent** (upload/✧.jpg_9b877a11.png, 1024x1024) is now brand/icon.png and
+   icon.ico: every Android layer (legacy, round, adaptive foreground, the splash dot) plus the
+   Windows exe/installer. apply-brand derives the adaptive background from the image's own
+   dominant tone (here #f8f8f8). scripts/make-brand-icon.py now writes the MONO variant to
+   brand/icon-mono.png (not the main icon).
+2. **Liquid glass** (github.com/HM-dev3/liquid-glass): its real technique is WebGL refraction
+   over ITS OWN canvas scene - it cannot refract arbitrary DOM, so what an app can take is the
+   study's own CSS mode (.lg-surface): frost + saturate + specular rim + hairline, PLUS the
+   chromatic dispersion fringe faked as warm/cool inset rings. globals.css `.liquid-glass` /
+   `.liquid-glass-strong` + components/GlassSurface.tsx. 13 surfaces swapped (player side
+   sheet + jump-back pill, spotlight input + results, reader back button + no-next pill,
+   sticky headers, profile corner buttons, history delete chip, card source badge, row page
+   buttons, mobile search + downloads indicators). Live-verified via computed styles.
+3. **"No manga source is fetching anything"**: NOT reproducible on current code - fresh
+   install of AchyManga 1.6.2 (same version the user has), latest -> chapters -> pages all
+   work; the reader opened chapter 4 with 5/5 pages rendered. The reader's loadFailed UI hid
+   the actual error; it now shows the underlying message (host output, HTTP status, DNS).
+   For the user: retry after updating to this build; if it still fails, the new message says
+   why (likely region/antivirus/network on their machine).
+4. **Android icon switching (the honest version)**: NO Android app can use an arbitrary image
+   as its launcher icon at runtime (launchers read only compiled resources; the "icon changer"
+   apps on the Play Store are launchers or pre-baked alias sets - Telegram's approach). What
+   we shipped: three PRE-BUILT variants (logo = the user's picture, tile = it framed on a
+   dark plate, mono = the glyph) switched in Settings > Appearance via three
+   <activity-alias> entries + HibikiIconPlugin (DONT_KILL_APP). hibiki.appearance on Android
+   only; the settings row hides on desktop. KNOWN TRADE-OFF: moving the LAUNCHER filter from
+   MainActivity to aliases can drop the home-screen pin on some launchers after an UPDATE
+   (the user re-pins once); switching variants does not kill the app.
+
+ — Android icons, the jelly take, and the idle JVM
 
 1. **Android icon/cover**: the APK still shipped the stock Android template icon (a green
    vector + webp layers). brand/icon.png (a generated Grimwore mark until the user drops

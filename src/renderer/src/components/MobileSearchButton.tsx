@@ -31,7 +31,7 @@ export function MobileSearchButton({ overArtwork = false, kind = "anime", classN
       className={cn(
         "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
         overArtwork
-          ? "bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/70"
+          ? "liquid-glass text-white active:brightness-75"
           : "text-text active:bg-text/[.08]",
         className,
       )}

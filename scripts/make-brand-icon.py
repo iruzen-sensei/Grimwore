@@ -32,5 +32,5 @@ draw.text((SIZE / 2 + 8, SIZE / 2 - 6), "G", font=font, anchor="mm", fill=(244, 
 # The accent: the dot inside the G's counter, the echo coming back.
 draw.ellipse([770, 434, 852, 516], fill=(255, 106, 213))
 
-img.save("brand/icon.png")
-print("brand/icon.png written", img.size)
+img.save("brand/icon-mono.png")
+print("brand/icon-mono.png written", img.size)

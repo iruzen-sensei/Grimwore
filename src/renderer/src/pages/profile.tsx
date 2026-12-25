@@ -407,7 +407,7 @@ function MobileProfileLayout({
   );
 }
 
-const MOBILE_CORNER_BUTTON = "flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/70";
+const MOBILE_CORNER_BUTTON = "liquid-glass flex h-10 w-10 items-center justify-center rounded-full text-white active:brightness-75";
 
 function MobileStat({ value, label }: { value: string | number; label: string }) {
   return (

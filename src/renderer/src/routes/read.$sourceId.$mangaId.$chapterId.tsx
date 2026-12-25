@@ -314,6 +314,14 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               ? t("manga.reader.offlineHint")
               : t("manga.reader.loadFailed")}
           </p>
+          {/* The reason the fetch failed, when there is one: a stopped host, a site's 403, a
+              timeout. Without it "could not be loaded" is a riddle - with it, the answer is on
+              the screen (and in any screenshot the user sends back). */}
+          {!(pagesQuery.error as Error).message.includes("not downloaded") && (
+            <p className="max-w-lg rounded-lg bg-white/[.06] px-3 py-2 font-mono text-[11px] leading-relaxed text-white/50">
+              {(pagesQuery.error as Error).message}
+            </p>
+          )}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -384,7 +392,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         }}
         aria-label={t("manga.reader.backToTitle")}
         className={cn(
-          "absolute left-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-opacity",
+          "liquid-glass absolute left-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full text-white/90 transition-opacity",
           showChrome ? "pointer-events-none opacity-0" : "opacity-70 hover:opacity-100",
         )}
       >
@@ -488,7 +496,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur"
+            className="liquid-glass absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
           >
             {t("manga.reader.noNext")}
           </motion.div>

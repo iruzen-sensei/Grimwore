@@ -799,6 +799,53 @@ function ChoiceGroup({ children }: { children: React.ReactNode }) {
  * are a dropdown beside the name, the explanation under it. Instead of a run of buttons under every
  * setting, which stacked up into a wall on the phone.
  */
+/** The launcher icon, as a choice. Android only (hibiki.appearance exists there and nowhere
+ *  else - see its comment): an Android launcher reads compiled resources, so the app offers the
+ *  variants it ships instead of "any image", switched by enabling the matching activity-alias
+ *  (HibikiIconPlugin). The launcher picks the new icon up right after the switch; one that
+ *  caches it lets go on the next open. */
+function AppIconRow() {
+  const { t } = useTranslation();
+  const icon = useQuery({
+    queryKey: ["appIcon"],
+    queryFn: () => window.hibiki.appearance!.currentIcon(),
+    enabled: !!window.hibiki.appearance,
+    staleTime: Infinity,
+  });
+  const setIcon = useMutation({
+    mutationFn: (name: string) => window.hibiki.appearance!.setIcon(name),
+    onSuccess: () => icon.refetch(),
+  });
+  if (!window.hibiki.appearance) return null;
+  const variants: Array<{ name: "logo" | "tile" | "mono"; label: string }> = [
+    { name: "logo", label: t("settings.appearance.appIconLogo") },
+    { name: "tile", label: t("settings.appearance.appIconTile") },
+    { name: "mono", label: t("settings.appearance.appIconMono") },
+  ];
+  return (
+    <>
+      <p className="text-sm font-semibold text-text">{t("settings.appearance.appIcon")}</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.appearance.appIconHint")}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {variants.map((variant) => (
+          <button
+            key={variant.name}
+            type="button"
+            onClick={() => setIcon.mutate(variant.name)}
+            className={cn(
+              "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+              icon.data === variant.name ? "bg-accent text-white" : "bg-text/[.05] text-text hover:bg-text/10",
+            )}
+          >
+            {icon.data === variant.name && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
+            {variant.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function ChoiceRow<T extends string>({ icon, title, hint, status, value, options, onChange }: {
   icon: React.ReactNode;
   title: string;
@@ -1519,6 +1566,13 @@ export function SettingsPage() {
         <SettingsRow icon={<ImagePlus className="h-[18px] w-[18px]" strokeWidth={2} />}>
           <BrandRow />
         </SettingsRow>
+
+        {/* Android only - the desktop has no hibiki.appearance, so nothing renders at all. */}
+        {window.hibiki.appearance && (
+          <SettingsRow icon={<Smartphone className="h-[18px] w-[18px]" strokeWidth={2} />}>
+            <AppIconRow />
+          </SettingsRow>
+        )}
 
         <SettingsRow icon={<Palette className="h-[18px] w-[18px]" strokeWidth={2} />}>
           <p className="text-sm font-semibold text-text">{t("settings.appearance.accentColor")}</p>

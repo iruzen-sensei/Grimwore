@@ -226,7 +226,7 @@ function SpotlightPanel() {
             aria-label={t("catalog.searchPlaceholder")}
             enterKeyHint="search"
             className={cn(
-              "h-14 w-full rounded-2xl bg-app-popover pl-14 text-base text-text shadow-2xl outline-none placeholder:text-muted mobile:h-12 mobile:border mobile:border-border mobile:pl-12 mobile:text-[15px] mobile:shadow-none",
+              "liquid-glass-strong h-14 w-full rounded-2xl pl-14 text-base text-text outline-none placeholder:text-muted mobile:h-12 mobile:pl-12 mobile:text-[15px]",
               filterDefs.length ? "pr-56 mobile:pr-[9.5rem]" : "pr-24 mobile:pr-12",
             )}
             style={popoverTheme}
@@ -257,7 +257,7 @@ function SpotlightPanel() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="overflow-hidden"
             >
-              <div style={popoverTheme} className="mt-2 rounded-2xl border border-border bg-app-popover shadow-2xl">
+              <div className="liquid-glass-strong mt-2 rounded-2xl">
                 <div className="flex items-center justify-between px-4 pb-1 pt-3">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("search.filters.button")}</p>
                   <div className="flex items-center gap-1">
@@ -289,7 +289,7 @@ function SpotlightPanel() {
               setSelected(0);
             }}
             className={cn(
-              "no-scrollbar mt-2 overflow-y-auto rounded-2xl border border-border bg-app-popover p-1.5 shadow-2xl",
+              "liquid-glass-strong no-scrollbar mt-2 overflow-y-auto rounded-2xl p-1.5",
               // Phone: the list takes the rest of the screen above the keyboard, flat on the page.
               "mobile:max-h-none mobile:min-h-0 mobile:flex-1 mobile:border-0 mobile:bg-transparent mobile:p-0 mobile:shadow-none",
               filtersOpen ? "max-h-[28vh]" : "max-h-[56vh]",

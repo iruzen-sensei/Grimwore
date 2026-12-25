@@ -20,10 +20,9 @@
             android:supportsPictureInPicture="true"
             android:exported="true">
 
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <!-- No LAUNCHER filter of its own: the launcher entry belongs to one of the icon
+                 aliases below (HibikiIconPlugin switches which), so the icon can change without
+                 touching how the app starts. -->
 
             <!-- AniList coming back from a sign-in (core/tracking): handed to the page by HibikiAppPlugin. -->
             <intent-filter>
@@ -34,6 +33,51 @@
             </intent-filter>
 
         </activity>
+
+        <!-- The launcher icon, as a choice (Settings, Android only; see HibikiIconPlugin for why
+             it is aliases and not "any image"): each alias carries the MAIN/LAUNCHER filter and
+             its own mipmap set; exactly one is enabled at a time. IconLogo is the brand's mark
+             (the user's own picture), IconTile frames it on a dark plate, IconMono is the plain
+             glyph. The setComponentEnabledSetting toggle keeps the app alive. -->
+        <activity-alias
+            android:name=".IconLogo"
+            android:targetActivity=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconTile"
+            android:targetActivity=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_tile"
+            android:roundIcon="@mipmap/ic_launcher_tile_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconMono"
+            android:targetActivity=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".BackgroundWorkService"

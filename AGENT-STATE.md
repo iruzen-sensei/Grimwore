@@ -185,7 +185,28 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
-## Session 2026-12-25 (part 25): icons, jelly, idle JVM
+## Session 2026-12-25 (part 26): user logo, liquid glass, icon variants, env notes
+
+- RECYCLE WIPED EVERYTHING AGAIN: re-clone custom, npm install, electron-rebuild
+  better-sqlite3 (or every DB IPC fails with "module better_sqlite3.node"), JDK21 (Adoptium),
+  host via `JAVA_HOME=/tmp/jdk21 ./apk-host/gradlew -p apk-host :installDist`, AND for the
+  Android app: `npm run android:build` (cap sync generates cordova.variables.gradle) + an SDK
+  at /tmp/sdk (cmdline-tools; platforms;android-36 build-tools;36.0.0; pass ANDROID_HOME=/tmp/sdk
+  to gradlew). Disk filled once: /tmp/my-project (a stale 4.2G copy) + download/'s old builds;
+  cleaned both.
+- The reader's "chapter could not be loaded" now prints the underlying error (read route,
+  loadFailed block). When manga "doesn't fetch", check in this order: fresh install works
+  here (verified AchyManga 1.6.2 twice) -> the user's network/region/antivirus; the surfaced
+  message names it.
+- Liquid glass lives in globals.css (.liquid-glass / -strong) - the study's WebGL refraction
+  cannot apply to DOM; we took its CSS mode recipe + a dispersion fringe.
+- Android icon variants: HibikiIconPlugin + aliases in the manifest; the LAUNCHER filter is
+  on the ALIASES now, not MainActivity (updates may drop the home pin once). apply-brand
+  writes ic_launcher_tile*/ic_launcher_mono* sets + their background colors + anydpi XMLs;
+  sources: brand/icon.png (logo), the tile is generated in apply-brand, brand/icon-mono.png.
+- window.hibiki.appearance exists ONLY in the android bootstrap (settings row gates on it).
+
+
 
 - Android icon replacement MUST delete the old webp twins before writing PNGs (duplicate
   resource name = broken gradle build); the adaptive background points at @color, not the

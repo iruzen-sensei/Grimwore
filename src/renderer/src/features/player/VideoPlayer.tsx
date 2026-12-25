@@ -3201,7 +3201,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
                 if (video) video.currentTime = Math.max(0, Math.min(jumpBack, video.duration || Infinity));
                 setJumpBack(null);
               }}
-              className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-lg ring-1 ring-white/20 backdrop-blur transition-transform hover:scale-[1.03] active:scale-[.97]"
+              className="liquid-glass absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-100 transition-transform hover:scale-[1.03] active:scale-[.97]"
             >
               <Undo2 className="h-3.5 w-3.5" strokeWidth={2.25} />
               {t("watch.jumpBack", { time: formatTime(jumpBack) })}
@@ -3240,7 +3240,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 420, damping: 42 }}
-            className="absolute inset-y-0 right-0 w-[min(400px,48vw)] overflow-y-auto overscroll-contain bg-[#141418]/[.97] shadow-[-12px_0_40px_rgba(0,0,0,0.5)]"
+            className="liquid-glass-strong absolute inset-y-0 right-0 w-[min(400px,48vw)] overflow-y-auto overscroll-contain"
             style={{ paddingRight: "max(0.5rem, var(--safe-right))", paddingTop: "0.5rem", paddingBottom: "0.5rem" }}
           >
             {settingsOpen ? settingsMenu : episodeListPanel}

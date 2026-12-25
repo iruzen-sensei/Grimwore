@@ -27,6 +27,7 @@ import { createAndroidPlatform } from "./index";
 import type { Platform } from "../types";
 import { previousSessionLog, startAndroidLogFile } from "./logFile";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { HibikiIcon } from "./native";
 import { HibikiApp, HibikiNet, HibikiSync } from "./native";
 
 declare const __APP_VERSION__: string;
@@ -281,6 +282,11 @@ export async function installAndroidHibiki(): Promise<void> {
       append: (level, scope, message) => log(level, `ui:${scope}`, String(message).slice(0, 4000)),
     },
     backup: { create: async () => null, restore: async () => null },
+    appearance: {
+      iconVariants: async () => ["logo", "tile", "mono"],
+      currentIcon: async () => (await HibikiIcon.getIcon()).name,
+      setIcon: async (name) => { await HibikiIcon.setIcon({ name }); },
+    },
   };
 
   window.hibiki = api;

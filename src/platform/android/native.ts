@@ -194,6 +194,13 @@ export interface HibikiSyncPlugin {
   addListener(event: "log", listener: (event: { level: "debug" | "info" | "warn" | "error"; message: string }) => void): Promise<PluginListenerHandle>;
 }
 
+/** The launcher icon variants (the aliases in AndroidManifest.xml; see HibikiIconPlugin). */
+export interface HibikiIconPlugin {
+  getIcon(): Promise<{ name: string }>;
+  setIcon(options: { name: string }): Promise<void>;
+}
+
+export const HibikiIcon = registerPlugin<HibikiIconPlugin>("HibikiIcon");
 export const HibikiApp = registerPlugin<HibikiAppPlugin>("HibikiApp");
 export const HibikiSync = registerPlugin<HibikiSyncPlugin>("HibikiSync");
 export const HibikiApk = registerPlugin<HibikiApkPlugin>("HibikiApk");
