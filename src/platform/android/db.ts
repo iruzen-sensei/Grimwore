@@ -4,6 +4,7 @@
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../../core/db/schema";
 import { applyMigrations, type MigrationJournal } from "../../core/db/migrate";
+import { healSchema } from "../../core/db/heal";
 import type { DbPort, HibikiDatabase } from "../types";
 import journal from "../../core/db/migrations/meta/_journal.json";
 import { HibikiDb } from "./native";
@@ -53,15 +54,18 @@ export function createAndroidDb(databasePath: string): DbPort & { migrate(): Pro
     },
     async migrate() {
       await ensureOpen();
-      return applyMigrations(
-        journal as MigrationJournal,
-        sqlByTag(),
-        {
-          exec: (sql) => HibikiDb.exec({ sql }),
-          values: async (sql) => (await HibikiDb.query({ sql, params: [], method: "values" })).rows,
-        },
-        sha256Hex,
-      );
+      const connection = {
+        exec: (sql: string) => HibikiDb.exec({ sql }),
+        values: async (sql: string) => (await HibikiDb.query({ sql, params: [], method: "values" })).rows,
+      };
+      const applied = await applyMigrations(journal as MigrationJournal, sqlByTag(), connection, sha256Hex);
+      // The journal's timestamp rule can skip a migration on an updated install (see heal.ts);
+      // this PRAGMA check cannot be skipped, and only runs what is really missing.
+      await healSchema({
+        columns: async (table) => (await connection.values(`PRAGMA table_info('${table}')`)).map((row) => String(row[1])),
+        exec: connection.exec,
+      });
+      return applied;
     },
   };
 }

@@ -7,20 +7,38 @@ vi.mock("../logger", () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.
 
 let handler: (request: HttpRequest) => Promise<HttpResponse>;
 const requests: HttpRequest[] = [];
+let browserFetch: ((pageUrl: string, targetUrl: string, options?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ status: number; ok: boolean; body: string; headers: Record<string, string> }>) | null;
 
 function respond(body: string, extra: Partial<HttpResponse> = {}): HttpResponse {
   return { status: 200, url: "https://example.org/", headers: {}, body, ...extra };
+}
+
+/** Cloudflare's check, the answer that sent the sources of the 403 era looking for a browser. */
+function challengeResponse(): HttpResponse {
+  return {
+    status: 403,
+    url: "https://example.org/",
+    headers: { "cf-mitigated": ["challenge"], server: ["cloudflare"] },
+    body: '<html><title>Just a moment...</title><script id="challenge-running"></script></html>',
+  };
 }
 
 beforeEach(() => {
   clearNetFetchCache();
   requests.length = 0;
   handler = async () => respond("ok");
+  browserFetch = null;
   installPlatform({
     http: {
       request: (request: HttpRequest) => {
         requests.push(request);
         return handler(request);
+      },
+    },
+    browser: {
+      browserFetch: (pageUrl: string, targetUrl: string, options?: { method?: string; headers?: Record<string, string>; body?: string }) => {
+        if (!browserFetch) throw new Error("no browser window available");
+        return browserFetch(pageUrl, targetUrl, options);
       },
     },
   } as unknown as Platform);
@@ -87,6 +105,39 @@ describe("performNetFetch", () => {
     };
     await expect(performNetFetch("https://example.org/down")).rejects.toThrow("fetch failed");
     expect(requests).toHaveLength(2);
+  });
+
+  it("serves a challenged request through the browser window, same method and headers", async () => {
+    handler = async () => challengeResponse();
+    const seen: Array<{ pageUrl: string; targetUrl: string; options?: { method?: string; headers?: Record<string, string>; body?: string } }> = [];
+    browserFetch = async (pageUrl, targetUrl, options) => {
+      seen.push({ pageUrl, targetUrl, options });
+      return { status: 200, ok: true, body: "the real page", headers: { "content-type": "text/html" } };
+    };
+    const result = await performNetFetch("https://example.org/walled", { method: "POST", headers: { "X-Requested-With": "xhr" }, body: "q=1" });
+    expect(result).toMatchObject({ status: 200, ok: true, body: "the real page", headers: { "content-type": "text/html" } });
+    expect(seen).toHaveLength(1);
+    expect(seen[0].pageUrl).toBe("https://example.org/walled");
+    expect(seen[0].targetUrl).toBe("https://example.org/walled");
+    expect(seen[0].options).toMatchObject({ method: "POST", headers: { "X-Requested-With": "xhr" }, body: "q=1" });
+  });
+
+  it("keeps the challenge answer when the browser window could not get through either, or is unavailable", async () => {
+    handler = async () => challengeResponse();
+    browserFetch = async () => ({
+      status: 403,
+      ok: false,
+      body: '<html><title>Just a moment...</title></html>',
+      headers: { "cf-mitigated": "challenge" },
+    });
+    const stillChallenged = await performNetFetch("https://example.org/hard");
+    expect(stillChallenged.status).toBe(403);
+
+    browserFetch = async () => {
+      throw new Error("browser window failed to load");
+    };
+    const unavailable = await performNetFetch("https://example.org/hard", { headers: { Referer: "https://example.org/" } });
+    expect(unavailable.status).toBe(403);
   });
 });
 

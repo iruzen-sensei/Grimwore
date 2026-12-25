@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import { ArrowDown01, ArrowDown10, ArrowLeft, BookOpen, Check, ChevronDown, Clock, Download, ExternalLink, LayoutGrid, List, Pause, Play, Trash2, TriangleAlert, X } from "lucide-react";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
+import { DownloadButton } from "@/components/uibrik/DownloadButton";
 import { hibiki } from "@/lib/hibiki";
 import { findListedTitle } from "@/lib/listedTitles";
 import { GenreChip } from "@/components/GenreChip";
@@ -108,6 +109,17 @@ function MangaDetailPage() {
   // screen listens to. A terminal state lingers for a moment (DOWNLOAD_RESULT_DISPLAY_MS), then
   // the row goes back to its normal affordances.
   const [downloads, setDownloads] = useState<Record<string, ChapterDownloadProgress>>({});
+  // The chapters header's one download control follows the whole batch: while any chapter is
+  // waiting, running or paused it shows the average percent (a press cancels the batch - the
+  // button says so), otherwise it is the way into the batch sheet.
+  const batchChapters = useMemo(() => {
+    const active = Object.values(downloads).filter((d) => d.status === "downloading" || d.status === "paused" || d.status === "queued");
+    if (active.length === 0) return null;
+    return {
+      percent: active.reduce((sum, d) => sum + d.percent, 0) / active.length,
+      chapterIds: active.map((d) => d.chapterId),
+    };
+  }, [downloads]);
   useEffect(() => {
     setDownloads({});
     // A chapter queued before this page opened has already emitted its "queued" event - this
@@ -295,14 +307,16 @@ function MangaDetailPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold tracking-[-.02em] text-text mobile:text-lg">{t("manga.chapters")}</h2>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setDownloadSheetOpen(true)}
-              disabled={chapters.length === 0}
-              className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40"
-            >
-              <Download className="h-4 w-4" strokeWidth={2} />
-              {t("manga.download")}
-            </button>
+            <DownloadButton
+              label={t("manga.download")}
+              size="sm"
+              className={chapters.length === 0 ? "pointer-events-none opacity-40" : undefined}
+              phase={batchChapters ? "loading" : "idle"}
+              progress={batchChapters ? batchChapters.percent / 100 : undefined}
+              resetAfter={0}
+              onDownload={() => setDownloadSheetOpen(true)}
+              onCancel={() => { for (const id of batchChapters?.chapterIds ?? []) void hibiki.manga.cancelChapter(sourceId, mangaId, id).catch(() => undefined); }}
+            />
             <button
               onClick={() => setUnreadOnly((value) => !value)}
               className={cn(

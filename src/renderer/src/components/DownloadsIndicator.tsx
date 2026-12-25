@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowDownToLine, Check, ChevronDown, ChevronRight, Clapperboard, Clock, HardDrive, Pause, Play, RotateCw, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { downloadKeyId } from "@shared/downloadKey";
 import type { ActiveDownload } from "@shared/types";
+import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
 import { hibiki } from "@/lib/hibiki";
 import { isMobile } from "@/lib/mobile";
 import { formatSpeed } from "@/lib/formatSpeed";
@@ -272,19 +273,12 @@ function DownloadsPanel({ onNavigate }: { onNavigate: () => void }) {
 function PanelHeader() {
   const { t } = useTranslation();
   const items = useActiveDownloadsStore((s) => s.items);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  useEffect(() => {
-    if (!confirmCancel) return;
-    const timer = window.setTimeout(() => setConfirmCancel(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [confirmCancel]);
   const running = items.filter((item) => item.status === "downloading").length;
   const paused = items.filter((item) => item.status === "paused").length;
 
   const pauseAll = () => { for (const item of items) if (item.status === "downloading") void hibiki.downloads.pause(item.sourceId, item.animeId, item.episodeId); };
   const resumeAll = () => { for (const item of items) if (item.status === "paused") void hibiki.downloads.resume(item.sourceId, item.animeId, item.episodeId); };
   const cancelAll = () => {
-    setConfirmCancel(false);
     for (const item of items) void hibiki.downloads.cancel(item.sourceId, item.animeId, item.episodeId);
   };
 
@@ -302,9 +296,7 @@ function PanelHeader() {
         <PillButton onClick={resumeAll} icon={Play} filled>{t("downloadsPanel.resumeAll")}</PillButton>
       ) : null)}
       {items.length > 0 && (
-        <PillButton onClick={confirmCancel ? cancelAll : () => setConfirmCancel(true)} danger={confirmCancel} icon={confirmCancel ? TriangleAlert : X}>
-          {confirmCancel ? t("downloadsPanel.cancelAllConfirm") : t("downloadsPanel.cancelAll")}
-        </PillButton>
+        <InlineConfirm label={t("downloadsPanel.cancelAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" icon={false} onConfirm={cancelAll} />
       )}
     </div>
   );

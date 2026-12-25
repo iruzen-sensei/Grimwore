@@ -52,7 +52,8 @@
     "cloudflareBlocked": "Сайт {{host}} просить пройти перевірку Cloudflare.",
     "cloudflareSolve": "Пройти перевірку",
     "cloudflareSolving": "Чекаємо на перевірку…",
-    "back": "Назад"
+    "back": "Назад",
+    "confirm": "Підтвердити"
   },
   "catalog": {
     "searchPlaceholder": "Пошук аніме",
@@ -209,7 +210,8 @@
       "continuesAfter": " з вашої історії",
       "genres": "У ваших жанрах: {{genres}}",
       "taste": "Підібрано під ваш смак"
-    }
+    },
+    "download": "Завантажити"
   },
   "watch": {
     "loadingLink": "Завантаження посилання…",

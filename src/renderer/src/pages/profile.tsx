@@ -26,6 +26,7 @@ import { ACTIVITY_DAYS, buildActivitySeries, computeStreaks, StreakBadge, type S
 import { WatchStyleCard } from "@/components/WatchStyle";
 import { computeWatchStats, type WatchStats } from "@/lib/watchStats";
 import type { DailyActivity, LibraryEntry, XpEvent } from "@shared/types";
+import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
 
 const RECENT_LIMIT = 5;
 const CONTINUE_LIMIT = 4;
@@ -246,14 +247,7 @@ export function ProfilePage() {
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-text">{t("profile.xpHistoryTitle")}</h2>
               {(xpEventsQuery.data ?? []).length > 0 && (
-                <button
-                  onClick={() => setClearHistoryOpen(true)}
-                  aria-label={t("profile.xpHistoryClear")}
-                  title={t("profile.xpHistoryClear")}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text"
-                >
-                  <Trash2 className="h-4 w-4" strokeWidth={2} />
-                </button>
+                <InlineConfirm label={t("profile.xpHistoryClear")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={() => void clearXpHistory()} />
               )}
             </div>
             {(xpEventsQuery.data ?? []).length === 0 ? (

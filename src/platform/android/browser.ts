@@ -78,7 +78,10 @@ async function solveChallenge(url: string, cookieNames: string[], forceRefresh: 
 // are retried on the same backoff.
 const PAGE_TTL_MS = 5 * 60_000;
 const SETTLE_MIN_MS = 250;
-const SETTLE_MAX_MS = 4_000;
+// Mirrors desktop's browserFetchHost.ts: only a page that IS challenged waits near the ceiling, and
+// a managed challenge needs more than four seconds of its own JS to clear - pages are pooled for
+// PAGE_TTL_MS, so a slower site pays the longer wait once, not per request.
+const SETTLE_MAX_MS = 10_000;
 const SETTLE_POLL_MS = 150;
 // Sized for poor mobile data, like netFetch.ts's per-request limit.
 const FETCH_TIMEOUT_MS = 25_000;

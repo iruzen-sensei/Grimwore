@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { ArrowDown01, ArrowDown10, ArrowLeft, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Bookmark, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowDown01, ArrowDown10, ArrowLeft, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X } from "lucide-react";
 import { CommentsSection } from "@/components/CommentsSection";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
 import { cloudflareCheckOf } from "@shared/cloudflare";
@@ -30,6 +30,8 @@ import { PosterImage } from "@/components/PosterImage";
 import { originalOfResizedImage } from "@/lib/imageProxy";
 import { cn } from "@/lib/cn";
 import { isMobile, useBackHandler } from "@/lib/mobile";
+import { BookmarkButton } from "@/components/uibrik/BookmarkButton";
+import { DownloadButton } from "@/components/uibrik/DownloadButton";
 import { BottomSheet, SheetOption } from "@/components/BottomSheet";
 import { ASSIGNABLE_LIBRARY_CATEGORIES, LIBRARY_CATEGORY_ICONS, LIBRARY_CATEGORY_LABEL_KEYS } from "@/lib/libraryCategories";
 import { STATUS_ID_ALIASES } from "@/lib/searchFilters";
@@ -254,6 +256,17 @@ function AnimeDetailPage() {
   // entry here. Another title's episode can have the same id ("1", "2"... on some sources), so
   // its events are left out.
   const [downloads, setDownloads] = useState<Record<string, DownloadProgress>>({});
+  // The episodes header's one download control follows the whole batch: while any episode is
+  // waiting, running or paused it shows the average percent (a press cancels the batch - the
+  // button says so), otherwise it is the way into the download dialog.
+  const batchDownload = useMemo(() => {
+    const active = Object.values(downloads).filter((d) => d.status === "downloading" || d.status === "paused" || d.status === "queued");
+    if (active.length === 0) return null;
+    return {
+      percent: active.reduce((sum, d) => sum + (d.percent ?? 0), 0) / active.length,
+      episodeIds: active.map((d) => d.episodeId),
+    };
+  }, [downloads]);
   useEffect(() => {
     setDownloads({});
     return hibiki.downloads.onProgress((progress) => {
@@ -441,9 +454,15 @@ function AnimeDetailPage() {
                     {episodesNewestFirst ? <ArrowDown10 className="h-[18px] w-[18px]" strokeWidth={2} /> : <ArrowDown01 className="h-[18px] w-[18px]" strokeWidth={2} />}
                   </button>
                   </>}
-                  <button onClick={() => setDownloadEpisode("all")} aria-label={t("detail.downloadDialog.titleAll")} className="flex h-8 w-8 items-center justify-center rounded-full text-muted active:bg-text/[.08]">
-                    <Download className="h-[18px] w-[18px]" strokeWidth={2} />
-                  </button>
+                  <DownloadButton
+                    label={t("detail.download")}
+                    size="sm"
+                    phase={batchDownload ? "loading" : "idle"}
+                    progress={batchDownload ? batchDownload.percent / 100 : undefined}
+                    resetAfter={0}
+                    onDownload={() => setDownloadEpisode("all")}
+                    onCancel={() => { for (const key of batchDownload?.episodeIds ?? []) void hibiki.downloads.cancel(sourceId, animeId, key).catch(() => undefined); }}
+                  />
                 </div>
               )}
             </div>
@@ -487,14 +506,15 @@ function AnimeDetailPage() {
               </button>
             )}
             {activeGroup && activeGroup.episodes.length > 0 && (
-              <button
-                onClick={() => setDownloadEpisode("all")}
-                aria-label={t("detail.downloadDialog.titleAll")}
-                title={t("detail.downloadDialog.titleAll")}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-text/[.06] text-muted transition-colors hover:bg-text/[.1] hover:text-text"
-              >
-                <Download className="h-4 w-4" strokeWidth={2} />
-              </button>
+              <DownloadButton
+                label={t("detail.download")}
+                size="sm"
+                phase={batchDownload ? "loading" : "idle"}
+                progress={batchDownload ? batchDownload.percent / 100 : undefined}
+                resetAfter={0}
+                onDownload={() => setDownloadEpisode("all")}
+                onCancel={() => { for (const key of batchDownload?.episodeIds ?? []) void hibiki.downloads.cancel(sourceId, animeId, key).catch(() => undefined); }}
+              />
             )}
           </div>
         </div>}
@@ -1171,19 +1191,27 @@ function LibraryButton({ category, onSelect, onRemove }: { category: LibraryCate
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   useBackHandler(open, () => setOpen(false));
-  const Icon = category ? LIBRARY_CATEGORY_ICONS[category] : Bookmark;
+  // The one save control: unsaved, a single click saves into Watching (the bookmark fills, the
+  // sparkles pop); saved, a click opens the category menu - the categories and the remove action
+  // live exactly where they did, one deliberate press away.
+  const button = (
+    <BookmarkButton
+      saved={category !== null}
+      label={t("detail.addToLibrary")}
+      savedLabel={category ? t(LIBRARY_CATEGORY_LABEL_KEYS[category]) : t("detail.addToLibrary")}
+      variant={isMobile ? "outline" : "soft"}
+      size={isMobile ? "lg" : "lg"}
+      tint
+      onChange={(saved) => {
+        if (saved) onSelect("watching");
+        else setOpen(true);
+      }}
+    />
+  );
   if (isMobile) {
     return (
       <>
-        <button
-          onClick={() => setOpen(true)}
-          aria-label={category ? t("detail.removeFromLibrary") : t("detail.addToLibrary")}
-          className={cn("flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-95", category ? "border-accent/40 bg-[rgb(var(--color-accent)/0.22)] text-accent-text" : "border-border bg-app-popover text-text")}
-        >
-          {/* Filled only where the shape is made to be filled: an eye, a clock or a check in a circle
-              filled solid turned into a blob. */}
-          <Icon className={cn("h-5 w-5", category === "favorite" && "fill-current")} strokeWidth={2} />
-        </button>
+        {button}
         <BottomSheet open={open} onClose={() => setOpen(false)} title={category ? t(LIBRARY_CATEGORY_LABEL_KEYS[category]) : t("detail.addToLibrary")}>
           {ASSIGNABLE_LIBRARY_CATEGORIES.map((option) => {
             const OptionIcon = LIBRARY_CATEGORY_ICONS[option];
@@ -1196,13 +1224,7 @@ function LibraryButton({ category, onSelect, onRemove }: { category: LibraryCate
   }
   return (
     <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={cn("inline-flex h-[46px] w-[46px] items-center justify-center rounded-xl border transition-colors", category ? "border-accent/40 bg-accent/15 text-accent-text" : "border-border bg-text/[.05] text-muted hover:bg-text/[.09]")}
-        aria-label={category ? t("detail.removeFromLibrary") : t("detail.addToLibrary")}
-      >
-        <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
-      </button>
+      {button}
       <AnimatePresence>
         {open && (
           <>

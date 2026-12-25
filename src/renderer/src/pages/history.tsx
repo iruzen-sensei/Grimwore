@@ -5,7 +5,8 @@ import { LibrarySegments } from "@/components/MobilePageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { BookOpen, History as HistoryIcon, X } from "lucide-react";
+import { BookOpen, History as HistoryIcon } from "lucide-react";
+import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
 import { hibiki } from "@/lib/hibiki";
 import { useWatchHistory } from "@/lib/continueWatching";
 import { WatchFrameCard } from "@/components/WatchFrameCard";
@@ -126,14 +127,9 @@ function ReadingHistory({ rows }: { rows: Array<{ title: AnimeTitle; progress: R
                 <p className="mt-0.5 line-clamp-1 text-xs text-white/70">{t("manga.readProgress", { page: progress.page || 1, pages: progress.pages || 1 })}</p>
               </div>
             </Link>
-            <button
-              onClick={() => void remove(progress)}
-              className="liquid-glass absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-white opacity-0 transition-opacity hover:brightness-125 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label={t("history.deleteEntry")}
-              title={t("history.deleteEntry")}
-            >
-              <X className="h-4 w-4" strokeWidth={2.25} />
-            </button>
+            <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <InlineConfirm label={t("history.deleteEntry")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" icon={false} onConfirm={() => void remove(progress)} />
+            </div>
           </div>
         ))}
       </div>

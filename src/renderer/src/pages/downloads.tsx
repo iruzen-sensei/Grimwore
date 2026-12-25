@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { isMobile } from "@/lib/mobile";
 import { LibrarySegments } from "@/components/MobilePageHeader";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Check, ChevronRight, Clapperboard, Clock, Download, HardDrive, Play, Trash2 } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Clapperboard, Clock, Download, HardDrive, Play } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
 import { cn } from "@/lib/cn";
-import { Modal } from "@/components/Modal";
 import { PosterImage } from "@/components/PosterImage";
+import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
 import type { DownloadedChapter, DownloadedEpisode, ReadProgress, WatchProgress } from "@shared/types";
 
 // Rendered persistently from __root.tsx instead - see index.tsx for why.
@@ -96,10 +96,8 @@ export function DownloadsPage() {
     return [...byAnime.values()].sort((a, b) => Math.max(...b.episodes.map((e) => e.downloadedAt)) - Math.max(...a.episodes.map((e) => e.downloadedAt)));
   }, [episodes]);
 
-  // What it deletes has to be downloaded all over again - so it asks first.
-  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  // What it deletes has to be downloaded all over again - so each row asks, in place (InlineConfirm).
   const confirmRemoval = async (pending: PendingRemoval) => {
-    setPendingRemoval(null);
     if (pending.kind === "chapter") {
       await hibiki.manga.removeChapter(pending.chapter.sourceId, pending.chapter.mangaId, pending.chapter.chapterId);
       queryClient.invalidateQueries({ queryKey: ["mangaDownloadedAll"] });
@@ -136,48 +134,20 @@ export function DownloadsPage() {
               key={`${group.sourceId}:${group.animeId}`}
               group={group}
               locale={i18n.language}
-              onRemoveEpisode={(episode) => setPendingRemoval({ kind: "episode", episode })}
-              onRemoveTitle={() => setPendingRemoval({ kind: "title", group })}
+              onRemoveEpisode={(episode) => void confirmRemoval({ kind: "episode", episode })}
+              onRemoveTitle={() => void confirmRemoval({ kind: "title", group })}
             />
           ))}
           {mangaGroups.map((group) => (
             <MangaCard
               key={`${group.sourceId}:${group.mangaId}`}
               group={group}
-              onRemoveChapter={(chapter) => setPendingRemoval({ kind: "chapter", chapter })}
-              onRemoveTitle={() => setPendingRemoval({ kind: "mangaTitle", group })}
+              onRemoveChapter={(chapter) => void confirmRemoval({ kind: "chapter", chapter })}
+              onRemoveTitle={() => void confirmRemoval({ kind: "mangaTitle", group })}
             />
           ))}
         </div>
       )}
-      <AnimatePresence>
-        {pendingRemoval && (
-          <Modal onDismiss={() => setPendingRemoval(null)}>
-            <h2 className="text-base font-bold text-text">{t(pendingRemoval.kind === "episode" || pendingRemoval.kind === "chapter" ? "downloads.removeConfirmTitle" : "downloads.removeAllConfirmTitle")}</h2>
-            <p className="mt-2 select-text text-sm leading-relaxed text-muted">
-              {pendingRemoval.kind === "episode"
-                ? t("downloads.removeConfirmMessage", { episode: pendingRemoval.episode.episodeNumber, title: pendingRemoval.episode.animeTitle })
-                : pendingRemoval.kind === "chapter"
-                  ? t("downloads.removeConfirmMessage", { episode: pendingRemoval.chapter.chapterNumber, title: pendingRemoval.chapter.mangaTitle })
-                  : pendingRemoval.kind === "mangaTitle"
-                    ? t("downloads.removeAllConfirmMessage", {
-                        title: pendingRemoval.group.mangaTitle,
-                        episodes: t("manga.downloadsSection") + " \u00b7 " + t("manga.pagesCount", { count: pendingRemoval.group.chapters.reduce((sum, chapter) => sum + chapter.pageCount, 0) }),
-                        size: formatBytes(pendingRemoval.group.chapters.reduce((sum, chapter) => sum + chapter.fileSizeBytes, 0)),
-                      })
-                    : t("downloads.removeAllConfirmMessage", {
-                        title: pendingRemoval.group.animeTitle,
-                        episodes: t("downloads.episodes", { count: pendingRemoval.group.episodes.length }),
-                        size: formatBytes(pendingRemoval.group.episodes.reduce((sum, ep) => sum + ep.fileSizeBytes, 0)),
-                      })}
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setPendingRemoval(null)} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-              <button onClick={() => void confirmRemoval(pendingRemoval)} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90">{t("downloads.remove")}</button>
-            </div>
-          </Modal>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -213,9 +183,7 @@ function TitleCard({ group, locale, onRemoveEpisode, onRemoveTitle }: {
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" strokeWidth={2.2} />
         </Link>
-        <IconButton label={t("downloads.removeAll")} onClick={onRemoveTitle} danger>
-          <Trash2 className="h-4 w-4" strokeWidth={2} />
-        </IconButton>
+        <InlineConfirm label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
       </div>
       <div className="divide-y divide-border/60 border-t border-border/60">
         <AnimatePresence initial={false}>
@@ -271,9 +239,7 @@ function EpisodeRow({ episode, progress, locale, onRemove }: { episode: Download
           <Play className="ml-px h-3.5 w-3.5 fill-current" strokeWidth={0} />
         </span>
       </Link>
-      <IconButton label={t("downloads.remove")} onClick={onRemove} danger>
-        <Trash2 className="h-[15px] w-[15px]" strokeWidth={2} />
-      </IconButton>
+      <InlineConfirm label={t("downloads.remove")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" icon={false} onConfirm={onRemove} />
     </motion.div>
   );
 }
@@ -308,9 +274,7 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" strokeWidth={2.2} />
         </Link>
-        <IconButton label={t("downloads.removeAll")} onClick={onRemoveTitle} danger>
-          <Trash2 className="h-4 w-4" strokeWidth={2} />
-        </IconButton>
+        <InlineConfirm label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
       </div>
       <div className="divide-y divide-border/60 border-t border-border/60">
         <AnimatePresence initial={false}>
@@ -338,26 +302,8 @@ function ChapterRow({ chapter, progress, onRemove }: { chapter: DownloadedChapte
           </span>
         </span>
       </Link>
-      <IconButton label={t("downloads.remove")} onClick={onRemove} danger>
-        <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
-      </IconButton>
+      <InlineConfirm label={t("downloads.remove")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" icon={false} onConfirm={onRemove} />
     </div>
   );
 }
 
-function IconButton({ label, onClick, danger = false, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={cn(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors",
-        danger ? "hover:bg-rose-400/15 hover:text-rose-500 active:bg-rose-400/20 dark:hover:text-rose-300" : "hover:bg-text/[.08] hover:text-text",
-      )}
-    >
-      {children}
-    </button>
-  );
-}

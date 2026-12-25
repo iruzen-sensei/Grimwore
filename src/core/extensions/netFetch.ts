@@ -74,7 +74,9 @@ const CACHE_MAX_BODY_BYTES = 2 * 1024 * 1024;
 // a solved Cloudflare cookie is bound to the UA it was solved with - overriding those would break
 // the session outright).
 const DEFAULT_HEADERS: Record<string, string> = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  // Chrome 132 = the Chromium the desktop's own windows speak (Electron 34) - a clearance a check
+  // window earned is bound to the UA it was earned with, so the default must speak the same one.
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
   "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
 };
 
@@ -145,12 +147,41 @@ async function performOnce(url: string, options: NetFetchOptions, headers: Recor
   });
   // One string per header, as extensions have always seen them. node-fetch (what sync-fetch used)
   // exposed multiple Set-Cookie headers joined by ", "; the transport keeps them apart, and
-  // kodik.js reads headers["set-cookie"] and keeps everything up to the first ";", so it works
+  // kodik.js reads headers["set-cookie"] and keeps everything to the first ";", so it works
   // either way - but joining them back keeps any extension that looks at more than the first
   // cookie seeing the same shape it did before.
   const responseHeaders: Record<string, string> = {};
   for (const [name, values] of Object.entries(response.headers)) responseHeaders[name] = values.join(", ");
   return { status: response.status, ok: response.status >= 200 && response.status < 300, body: response.body, headers: responseHeaders };
+}
+
+/**
+ * A request the site answered with Cloudflare's check gets one more chance from inside a real
+ * page of that site (see browserFetchHost.ts / the Android WebView twin): the in-page request
+ * carries the browser's own TLS and JS fingerprint and the very cookies the check hands out,
+ * which is exactly what the check is keyed to - and what this app's own HTTP transport can never
+ * imitate (Node's TLS is not Chromium's, so replaying a solved cookie from plain fetch was being
+ * rejected by every site that binds its clearance to the client's fingerprint).
+ *
+ * Returns null when the browser window could not get through either, so the challenge answer stays
+ * what the caller sees: the extension call then fails with the check named (runtime.ts) and the
+ * screen offers the visible window - the one path that needs a person stays a person's.
+ */
+async function throughBrowserWindowIfChallenged(url: string, options: NetFetchOptions, result: NetFetchResult): Promise<NetFetchResult | null> {
+  if (!isCloudflareChallenge(result.status, result.headers, result.body)) return null;
+  try {
+    const browser = await getPlatform().browser.browserFetch(url, url, {
+      method: options.method,
+      headers: options.headers,
+      body: options.body,
+    });
+    if (isCloudflareChallenge(browser.status, browser.headers ?? {}, browser.body ?? "")) return null;
+    logger.info("net", `${url} -> served through the browser window after a challenge (${browser.status})`);
+    return { status: browser.status, ok: browser.ok, body: browser.body, headers: browser.headers ?? {} };
+  } catch (error) {
+    logger.debug("net", `browser-window retry for ${url} unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
 }
 
 async function fetchUncached(url: string, options: NetFetchOptions, headers: Record<string, string>): Promise<NetFetchResult> {
@@ -160,9 +191,11 @@ async function fetchUncached(url: string, options: NetFetchOptions, headers: Rec
     const startedAt = Date.now();
     try {
       const result = await performOnce(url, options, headers);
-      countDataBytes(result.body.length, url);
-      logger.debug("net", `${method} ${url} -> ${result.status} in ${Date.now() - startedAt}ms (${result.body.length}b)${attempt > 1 ? ` [attempt ${attempt}]` : ""}`);
-      return result;
+      const throughBrowser = await throughBrowserWindowIfChallenged(url, options, result);
+      const answered = throughBrowser ?? result;
+      countDataBytes(answered.body.length, url);
+      logger.debug("net", `${method} ${url} -> ${answered.status} in ${Date.now() - startedAt}ms (${answered.body.length}b)${attempt > 1 ? ` [attempt ${attempt}]` : ""}`);
+      return answered;
     } catch (error) {
       lastError = error;
       const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

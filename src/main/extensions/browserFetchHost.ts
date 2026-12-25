@@ -11,8 +11,12 @@ import type { BrowserFetchResult, ChallengeSession } from "./browserBridge";
 // finishes loading, not once it's done solving itself. So the page is polled for the interstitial's
 // own markers instead, and the wait ends as soon as they are gone; this is the ceiling on that
 // wait, not the wait itself. Most sources put up no interstitial at all and used to pay the full
-// four seconds anyway, once per pooled window.
-const CHALLENGE_SETTLE_MAX_MS = 4000;
+// four seconds anyway, once per pooled window. The ceiling only matters for a page that IS
+// challenged, and a managed challenge often needs more than four seconds of its own JS to clear
+// itself - the ceiling is what decides whether the in-page fetch that follows runs from the real
+// page (the data comes back) or from the still-running check (it answers 403 all over again).
+// Ten, not four: pooled for five minutes, so a slower site pays this once, not per request.
+const CHALLENGE_SETTLE_MAX_MS = 10_000;
 const CHALLENGE_POLL_MS = 150;
 // Even an unchallenged page gets this much: a site that sets its session cookie from its own JS
 // has not necessarily done so by the time readyState reaches "complete".
