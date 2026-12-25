@@ -394,6 +394,7 @@ export interface HibikiApi {
     setChapterRead(sourceId: string, mangaId: string, chapterId: string, read: boolean, pages?: number): Promise<void>;
     /** The chapter each title being read is in the middle of, newest first. */
     continueReading(limit?: number): Promise<ReadProgress[]>;
+    removeMangaProgress(sourceId: string, mangaId: string): Promise<void>;
     downloadChapter(request: ChapterDownloadRequest): Promise<void>;
     pauseChapter(sourceId: string, mangaId: string, chapterId: string): Promise<void>;
     resumeChapter(request: ChapterDownloadRequest): Promise<void>;

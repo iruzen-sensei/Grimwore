@@ -136,6 +136,11 @@ jobs:
         shell: bash
         run: echo "HIBIKI_BUILD_ID=$(git rev-parse --short=7 HEAD)-$(date +%F)" >> "$GITHUB_ENV"
 
+      # The repo's brand.json decides what the installer, Start menu and window call the app
+      # (see scripts/apply-brand.mjs). Without it everything stays "hibiki".
+      - name: Apply the brand
+        run: node scripts/apply-brand.mjs
+
       # `-- --publish never` passes the flag through npm to electron-builder itself. It sees the CI
       # environment variables and assumes a build there is meant to be released, so it goes looking
       # for a GH_TOKEN and fails the job *after* the installer has already been built.

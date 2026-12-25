@@ -1,5 +1,5 @@
 appId: com.hibiki.desktop
-productName: hibiki
+productName: Grimwore
 directories:
   output: release
 files:

@@ -110,6 +110,16 @@ function MangaDetailPage() {
   const [downloads, setDownloads] = useState<Record<string, ChapterDownloadProgress>>({});
   useEffect(() => {
     setDownloads({});
+    // A chapter queued before this page opened has already emitted its "queued" event - this
+    // mount would never hear it, so the one-shot active list seeds the rows too. Without this
+    // the queue chip (which reads the same list) said "3 in queue" while their rows looked idle.
+    void hibiki.manga.activeChapterDownloads().then((active) => {
+      if (active.length > 0) setDownloads((current) => {
+        const seeded = { ...current };
+        for (const job of active) if (job.sourceId === sourceId && job.mangaId === mangaId && !seeded[job.chapterId]) seeded[job.chapterId] = job as ChapterDownloadProgress;
+        return seeded;
+      });
+    }).catch(() => undefined);
     const timers: ReturnType<typeof setTimeout>[] = [];
     // The same event the downloads screen rides; manga rows are picked out by shape (a chapter
     // progress carries mangaId, an episode's carries animeId).

@@ -19,6 +19,7 @@ import { SearchSpotlight } from "@/components/SearchSpotlight";
 import { AchievementToast } from "@/components/AchievementToast";
 import { useAchievementUnlocks } from "@/lib/achievementUnlocks";
 import { hibiki } from "@/lib/hibiki";
+import { BRAND_NAME } from "@shared/brand";
 import { installGlobalErrorLogging } from "@/lib/log";
 import { useAppZoom } from "@/lib/useAppZoom";
 import { cn } from "@/lib/cn";
@@ -207,7 +208,7 @@ function RootLayoutContent() {
   // picked it in Settings > Appearance, with the built-in as the fallback.
   const brandName = brandingStore((s) => s.brandName);
   useEffect(() => {
-    document.title = brandName?.trim() || "hibiki";
+    document.title = brandName?.trim() || BRAND_NAME;
   }, [brandName]);
   const browseSection = useRef<BrowseSection | null>(null);
   const clickedBrowseSection = useRef<BrowseSection | null>(null);

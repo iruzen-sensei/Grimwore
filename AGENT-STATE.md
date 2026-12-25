@@ -185,7 +185,28 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
-## Session 2026-12-25 (part 23): user reports + the take (1e0271d)
+## Session 2026-12-25 (part 24): six user reports (see REFINEMENT-PROGRESS for the what)
+
+- brand.json + scripts/apply-brand.mjs: build-time identity. CI runs it before both builds.
+  CRITICAL live-verified detail: the PACKAGED app's userData stays `hibiki-desktop` on Linux
+  (Electron uses the executable/package name, NOT electron-builder's productName) - the RAM
+  harness (scripts/ram-optimization/run_session.cjs) hardcodes that; the executable inside
+  linux-unpacked also stays `hibiki-desktop`. Only installer/Start-menu/APK labels brand.
+- The reader exit-cleanup bug (pages.length snapshot at mount) is the kind only a live take
+  catches - "page 5 of 1" in the new history card exposed it.
+- RAM numbers worth keeping: JVM idle 552 -> capped 154 (install+serve verified under -Xmx192m
+  SerialGC); packaged boot/idle 372 PSS; 200-page chapter open 434 / scrolled 447; renderer
+  ~6 pages in memory via the window loader (200 pages proved it scales with length NOT).
+- run_session.cjs needs DISPLAY in its env or the app dies before migrating the db (the seed
+  then fails with "table missing" - sqlite3.connect even CREATES an empty db while polling,
+  which misleads). SEED_PAGES=200 sizes the chapter.
+- Hash-route navigation desyncs TanStack router after several writes; navigate through the app's
+  own links (sidebar etc.) or relaunch. cdp-eval executes on every page target - side-effectful
+  calls can run twice.
+- Disk: the packaged build + a 200-page seed + old artifacts fill the 10G sandbox; download/
+  had 4.1GB of old exes/apks (all on GitHub anyway) - cleared. Keep ~2G free before packaging.
+
+: user reports + the take (1e0271d)
 
 USER REPORTS -> all addressed:
 1. "Downloads the update from the original devs repo without my consent" - TRUE: checkForUpdate

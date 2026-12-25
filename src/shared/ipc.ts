@@ -93,6 +93,7 @@ export const IPC = {
   mangaSaveProgress: "manga:saveProgress",
   mangaSetChapterRead: "manga:setChapterRead",
   mangaContinueReading: "manga:continueReading",
+  mangaRemoveMangaProgress: "manga:removeMangaProgress",
   mangaDownloadChapter: "manga:downloadChapter",
   mangaPauseChapter: "manga:pauseChapter",
   mangaResumeChapter: "manga:resumeChapter",

@@ -72,6 +72,12 @@ export async function saveReadProgress(sourceId: string, mangaId: string, chapte
     .run();
 }
 
+/** Drops every reading record of a title: the history page's "remove this manga". The
+ * downloaded chapters, if any, are not touched - only where reading stood. */
+export async function removeMangaProgress(sourceId: string, mangaId: string): Promise<void> {
+  await getDb().delete(readProgress).where(and(eq(readProgress.sourceId, sourceId), eq(readProgress.mangaId, mangaId))).run();
+}
+
 /** Marks a whole chapter read or unread in one act, from the title page's chapter list. */
 export async function setChapterRead(sourceId: string, mangaId: string, chapterId: string, read: boolean, pages = 0): Promise<void> {
   const existing = await getDb()
@@ -553,6 +559,7 @@ export function createMangaApi(runtime: ExtensionRuntime): HibikiApi["manga"] {
         chapterNumber: request.chapterNumber, chapterTitle: request.chapterTitle, mangaTitle: request.mangaTitle,
       }),
     cancelChapter: async (sourceId, mangaId, chapterId) => cancelChapterDownload(sourceId, mangaId, chapterId),
+    removeMangaProgress,
     downloadedChapters: (sourceId, mangaId) => (sourceId && mangaId ? downloadedChaptersOf(sourceId, mangaId) : listDownloadedChapters()),
     activeChapterDownloads: async () => activeChapterDownloads(),
     removeChapter: removeDownloadedChapter,

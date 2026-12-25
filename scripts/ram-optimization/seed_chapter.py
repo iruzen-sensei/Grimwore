@@ -31,6 +31,9 @@ def png(path, w, h, seed):
 
 def main():
     user = sys.argv[1]
+    # 200 pages: the reader stress size (the window-loading path is what it exercises; 50 was
+    # the RAM-measurement size).
+    PAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 50
     # pagesOf resolves the folder through toDownloadedChapter, whose mangaTitle comes from the
     # cachedAnime titles map - without an entry there it falls back to mangaId. Seed under "m1"
     # (the id the reader will ask for), so the on-disk path matches what the code computes.
@@ -39,7 +42,7 @@ def main():
     chapter_dir = os.path.join(user, "downloads", manga, chapter)
     os.makedirs(chapter_dir, exist_ok=True)
     W, H = 1600, 2400   # a real webtoon page; decoded bitmap ~11.5 MB
-    for i in range(1, 51):
+    for i in range(1, PAGES + 1):
         png(os.path.join(chapter_dir, f"{i:04d}.png"), W, H, i * 7919)
     db = os.path.join(user, "hibiki.db")
     con = sqlite3.connect(db)
@@ -47,7 +50,7 @@ def main():
     assert "source_id" in cols, f"table missing? {cols}"
     con.execute("""INSERT OR REPLACE INTO downloaded_chapters
         (source_id, manga_id, chapter_id, chapter_number, chapter_title, page_count, file_size_bytes, downloaded_at)
-        VALUES ('apkm:testsrc', 'm1', 'c1', '1', ?, 50, ?, ?)""", (chapter, 50 * os.path.getsize(os.path.join(chapter_dir, "0001.png")), 1))
+        VALUES ('apkm:testsrc', 'm1', 'c1', '1', ?, ?, ?, ?)""", (chapter, PAGES, PAGES * os.path.getsize(os.path.join(chapter_dir, "0001.png")), 1))
     # cached_chapters so the chapters query has something (reader falls back to [] anyway)
     try:
         con.execute("""INSERT OR REPLACE INTO cached_chapters (source_id, manga_id, cached_at)

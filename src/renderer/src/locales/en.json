@@ -432,7 +432,7 @@
     "emptyFiltered": "Nothing matches these filters"
   },
   "history": {
-    "title": "Watch history",
+    "title": "History",
     "empty": "History is empty",
     "deleteEntry": "Remove from history"
   },
@@ -522,7 +522,8 @@
     "repositoriesTrustMessage": "Its sources run inside the app with the same rights as the app: they can see your data and your sign-ins to other sources. Only add repositories you trust.",
     "repositoriesTrustConfirm": "I trust it, add",
     "kindAnime": "Anime",
-    "kindManga": "Manga"
+    "kindManga": "Manga",
+    "kindAll": "All"
   },
   "achievements": {
     "unlockedToast": "Achievement unlocked"
@@ -1191,7 +1192,15 @@
       "currentChapter": "Reading now",
       "showAllChapters": "Show all {{count}} chapters",
       "hiddenChapters": "… {{count}} earlier chapters hidden",
-      "loadingPages": "Loading pages…"
+      "loadingPages": "Loading pages…",
+      "doublePage": "Double page",
+      "doubleOn": "Spread",
+      "doubleOff": "Single",
+      "brightness": "Brightness",
+      "background": "Background",
+      "bgBlack": "Black",
+      "bgGray": "Gray",
+      "bgWhite": "White"
     },
     "downloadsSection": "Manga chapters",
     "deleteChapterFiles": "Delete {{count}} page file",

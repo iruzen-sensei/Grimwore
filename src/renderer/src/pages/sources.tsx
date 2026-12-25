@@ -144,6 +144,9 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("extensions");
   const [query, setQuery] = useState("");
+  // Anime and manga extensions live in the same indexes; the section tabs below split them so a
+  // person looking for a manga source never browses a hundred anime ones first.
+  const [kindFilter, setKindFilter] = useState<"all" | "anime" | "manga">("all");
   const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
   const [languageFilterOpen, setLanguageFilterOpen] = useState(false);
   const [addRepositoryOpen, setAddRepositoryOpen] = useState(false);
@@ -284,7 +287,8 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
       extension.name.toLowerCase().includes(trimmedQuery) ||
       extension.id.toLowerCase().includes(trimmedQuery);
     const matchesLanguage = selectedLanguages.size === 0 || selectedLanguages.has(extension.lang);
-    return matchesQuery && matchesLanguage;
+    const matchesKind = kindFilter === "all" || kindBadgeOf(extension) === kindFilter;
+    return matchesQuery && matchesLanguage && matchesKind;
   });
   const installedExtensions = visibleExtensions.filter((e) => installedVersions.has(e.id));
   const updateAvailableExtensions = installedExtensions.filter((e) =>
@@ -446,6 +450,21 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                     placeholder={t("sources.searchPlaceholder")}
                     className="select-text h-9 w-full rounded-lg bg-text/[.06] pl-9 pr-3 text-sm text-text placeholder:text-muted outline-none ring-1 ring-transparent focus:ring-accent/50"
                   />
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-text/[.06] p-0.5" role="group" aria-label={t("sources.kindAll")}>
+                  {(["all", "anime", "manga"] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      onClick={() => setKindFilter(kind)}
+                      className={cn(
+                        "rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors mobile:px-2",
+                        kindFilter === kind ? "bg-accent text-accent-fg" : "text-muted hover:text-text",
+                      )}
+                      aria-pressed={kindFilter === kind}
+                    >
+                      {kind === "all" ? t("sources.kindAll") : kind === "anime" ? t("sources.kindAnime") : t("sources.kindManga")}
+                    </button>
+                  ))}
                 </div>
                 <div className="relative">
                   <ToolbarButton onClick={() => setLanguageFilterOpen((v) => !v)} label={t("sources.filterLanguages")}>

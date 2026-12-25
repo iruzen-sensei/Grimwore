@@ -16,6 +16,7 @@ export function registerMangaHandlers(runtime: ExtensionRuntime): void {
   ipcMain.handle(IPC.mangaSetChapterRead, (_e, sourceId: string, mangaId: string, chapterId: string, read: boolean, pages?: number) =>
     manga.setChapterRead(sourceId, mangaId, chapterId, read, pages));
   ipcMain.handle(IPC.mangaContinueReading, (_e, limit?: number) => manga.continueReading(limit));
+  ipcMain.handle(IPC.mangaRemoveMangaProgress, (_e, sourceId: string, mangaId: string) => manga.removeMangaProgress(sourceId, mangaId));
   ipcMain.handle(IPC.mangaDownloadChapter, (_e, request: ChapterDownloadRequest) => manga.downloadChapter(request));
   ipcMain.handle(IPC.mangaPauseChapter, (_e, sourceId: string, mangaId: string, chapterId: string) => manga.pauseChapter(sourceId, mangaId, chapterId));
   ipcMain.handle(IPC.mangaResumeChapter, (_e, request: ChapterDownloadRequest) => manga.resumeChapter(request));

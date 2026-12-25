@@ -7,6 +7,7 @@ import appIcon from "@/assets/app-icon.png";
 import { brandingStore } from "@/stores/brandingStore";
 import { cn } from "@/lib/cn";
 import { hibiki } from "@/lib/hibiki";
+import { BRAND_NAME } from "@shared/brand";
 import { isMobile, useBackHandler } from "@/lib/mobile";
 
 const SourcesPage = lazy(() => import("@/pages/sources").then((module) => ({ default: module.SourcesPage })));
@@ -204,7 +205,7 @@ function MobileWelcomeStep({ intro, onNext }: { intro: boolean; onNext: () => vo
         transition={{ duration: 0.4, delay: 0.08, ease: MOBILE_STEP_EASE }}
       >
         <div className="mb-2 text-[10.5px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
-        <h1 className="text-[44px] font-bold leading-none tracking-[-.04em] text-text">{brandName?.trim() || "hibiki"}</h1>
+        <h1 className="text-[44px] font-bold leading-none tracking-[-.04em] text-text">{brandName?.trim() || BRAND_NAME}</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-text/75">{t("onboarding.welcome.lead")}</p>
         <p className="mt-4 flex gap-2.5 text-[12.5px] leading-snug text-muted">
           <Info className="mt-px h-4 w-4 shrink-0" strokeWidth={2} />

@@ -83,6 +83,17 @@ export class ApkHostProcess {
     private readonly dataDir: string,
   ) {}
 
+  /** True when at least one APK extension is installed on disk (<dataDir>/exts, the same place
+   *  the host's ExtensionStore keeps them) - the one question about APK sources that can be
+   *  answered without starting the JVM. */
+  hasInstalledExtensions(): boolean {
+    try {
+      return fs.readdirSync(path.join(this.dataDir, "exts")).some((name) => name.endsWith(".ext"));
+    } catch {
+      return false;
+    }
+  }
+
   private start(): Promise<{ port: number; token: string }> {
     this.starting ??= new Promise((resolve, reject) => {
       const token = randomBytes(24).toString("hex");
@@ -90,7 +101,15 @@ export class ApkHostProcess {
       const child = spawn(
         this.location.java,
         [
-          "-Xmx768m", "-Dfile.encoding=UTF-8", "-cp", path.join(this.location.libDir, "*"), "app.hibiki.apkhost.MainKt",
+          // A small, deliberately capped heap: the host streams images and answers source calls -
+          // it never holds a chapter - and the JVM's own defaults (a 768m cap it happily grows
+          // into) measured 552 MB PSS for the app at idle, the single biggest line of the
+          // "500+ MB" report. SerialGC + tight metaspace/code-cache/stack caps fit the same work
+          // in a fraction of that; an install's dex conversion is the one spike, and 192m covers
+          // the largest fixture (MangaDex, 62 sources) with room to spare.
+          "-Xms16m", "-Xmx192m", "-XX:+UseSerialGC",
+          "-XX:MaxMetaspaceSize=96m", "-XX:ReservedCodeCacheSize=24m", "-Xss512k",
+          "-Dfile.encoding=UTF-8", "-cp", path.join(this.location.libDir, "*"), "app.hibiki.apkhost.MainKt",
           "--data", this.dataDir, "--token", token, "--image-base", IMAGE_BASE,
           // Settings > Network's proxy: the extension sources' own requests ride it like
           // everything else (set at the spawn; a mid-session change reaches the next host).
@@ -235,6 +254,10 @@ export function apkSourcesPort(host: ApkHostProcess): ApkSourcesPort {
   const items = async <T>(sourceId: string, route: string, body: Record<string, unknown>) => (await call<{ items: T[] }>(sourceId, route, body)).items;
   return {
     list: async () => {
+      // Nothing installed -> no JVM: answering "none" from a directory read (see
+      // hasInstalledExtensions) keeps the host unstarted for the whole session, which is where
+      // the idle-RAM report's single biggest line came from. The first install starts it.
+      if (!host.hasInstalledExtensions()) return [];
       const { sources, extensions } = await host.request<ExtensionsListing>("GET", "/extensions");
       const hasIcon = new Set(extensions.filter((extension) => extension.iconPath).map((extension) => extension.packageName));
       return sources.map((source) => ({ ...source, iconUrl: hasIcon.has(source.packageName) ? apkIconUrl(source.packageName) : null }));

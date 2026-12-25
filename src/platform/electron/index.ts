@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { app, shell, type BrowserWindow } from "electron";
 import { ApkHostProcess, apkSourcesPort, locateApkHost, setApkHost, systemLocateOptions } from "./apkHost";
@@ -17,6 +18,17 @@ import { electronPaths } from "./paths";
 import { electronPlayer } from "./player";
 import { electronSecureStore } from "./secureStore";
 
+/** True when the APK host's data directory carries at least one installed APK source - the
+ * cheap, JVM-free way to know the host is worth starting at boot (its installed extensions live
+ * under <userData>/apk-host/exts, see apk-host's ExtensionStore). */
+function hasInstalledApkSource(dataDir: string): boolean {
+  try {
+    return fs.readdirSync(path.join(dataDir, "exts")).some((name) => name.endsWith(".ext"));
+  } catch {
+    return false;
+  }
+}
+
 /** `getWindow` is read at emit time: the window can be recreated (macOS `activate`) while the
  * backend keeps running. */
 export function createElectronPlatform(getWindow: () => BrowserWindow | null): Platform {
@@ -26,8 +38,13 @@ export function createElectronPlatform(getWindow: () => BrowserWindow | null): P
   const apkHost = apkLocation ? new ApkHostProcess(apkLocation, path.join(app.getPath("userData"), "apk-host")) : null;
   setApkHost(apkHost);
   // Boot is when the JVM should come up, not the first install click: an antivirus's first-scan
-  // delay of the runtime then happens while the user is still browsing (apkHost.warmUp).
-  apkHost?.warmUp();
+  // delay of the runtime then happens while the user is still browsing (apkHost.warmUp). But the
+  // JVM only ever serves APK (manga) sources - with none installed it would sit idle for the
+  // whole session holding hundreds of megabytes, which is exactly the "500+ MB at idle" report.
+  // So it warms at boot only for someone who actually has a manga source; anyone else gets it
+  // on the first click that could ever need it (installing an APK source), paying the AV delay
+  // they were warned about only in the one session it first appears in.
+  if (hasInstalledApkSource(path.join(app.getPath("userData"), "apk-host"))) apkHost?.warmUp();
   // The pages APK sources load (a player embed whose requests give away the video) run as hidden windows here.
   if (apkHost) new PageBridge(apkHost, createElectronPageDriver);
   return {

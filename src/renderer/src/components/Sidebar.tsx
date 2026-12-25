@@ -4,6 +4,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { Bookmark, Check, Download, Home, LayoutGrid, Radio, Search, Settings, User } from "lucide-react";
+import { History } from "lucide-react";
 
 import { usePopoverTheme } from "@/lib/usePopoverTheme";
 import { useUiStore } from "@/stores/uiStore";
@@ -28,6 +29,10 @@ const navigation = [
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid },
   { to: "/search", labelKey: "nav.search", icon: Search },
   { to: "/library", labelKey: "library.title", icon: Bookmark },
+  // History was reachable only from the home page's continue-watching action - which hides
+  // itself entirely when nothing is in progress, leaving a page that exists nowhere visible
+  // while holding both watch and reading history.
+  { to: "/history", labelKey: "history.title", icon: History as typeof Bookmark },
   { to: "/downloads", labelKey: "downloads.title", icon: Download },
   { to: "/sources", labelKey: "nav.sources", icon: Radio },
 ] as const;
@@ -116,7 +121,7 @@ function NavLink({
   compact,
   badgeCount = 0,
 }: {
-  to: "/" | "/catalog" | "/search" | "/library" | "/downloads" | "/sources" | "/settings" | "/profile";
+  to: "/" | "/catalog" | "/search" | "/library" | "/history" | "/downloads" | "/sources" | "/settings" | "/profile";
   label: string;
   icon: typeof Home;
   compact: boolean;

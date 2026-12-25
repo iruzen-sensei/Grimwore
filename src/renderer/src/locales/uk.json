@@ -442,7 +442,7 @@
     "emptyFiltered": "За цими фільтрами нічого не знайдено"
   },
   "history": {
-    "title": "Історія перегляду",
+    "title": "Історія",
     "empty": "Історія порожня",
     "deleteEntry": "Видалити з історії"
   },
@@ -532,7 +532,8 @@
     "repositoriesTrustMessage": "Джерела з нього працюють усередині застосунку з тими самими правами, що й він: бачать ваші дані та входи в інші джерела. Додавайте лише репозиторії, яким довіряєте.",
     "repositoriesTrustConfirm": "Довіряю, додати",
     "kindAnime": "Аніме",
-    "kindManga": "Манґа"
+    "kindManga": "Манґа",
+    "kindAll": "Усі"
   },
   "achievements": {
     "unlockedToast": "Досягнення відкрито"
@@ -1227,7 +1228,15 @@
       "currentChapter": "Читається зараз",
       "showAllChapters": "Показати всі розділи ({{count}})",
       "hiddenChapters": "… приховано раніших розділів: {{count}}",
-      "loadingPages": "Завантаження сторінок…"
+      "loadingPages": "Завантаження сторінок…",
+      "doublePage": "Подвійна сторінка",
+      "doubleOn": "Розворот",
+      "doubleOff": "Одна",
+      "brightness": "Яскравість",
+      "background": "Фон",
+      "bgBlack": "Чорний",
+      "bgGray": "Сірий",
+      "bgWhite": "Білий"
     },
     "downloadsSection": "Розділи манґи",
     "deleteChapterFiles": "Видалити {{count}} файл",

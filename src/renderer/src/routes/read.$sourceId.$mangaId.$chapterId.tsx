@@ -22,10 +22,17 @@ interface ReaderSettings {
   mode: "webtoon" | "paged";
   direction: "ltr" | "rtl";
   fit: "screen" | "width" | "height" | "original";
+  /** Paged only: two adjacent pages as one spread (the manga tankobon layout). */
+  doublePage: boolean;
+  /** 0.25-1: the reading light - a black overlay, so a night chapter is not a lamp. */
+  brightness: number;
+  /** What shows around the page when it does not fill the screen. */
+  background: "black" | "gray" | "white";
 }
 
 const SETTINGS_KEY = "hibiki-reader-settings";
 const FIT_VALUES = ["screen", "width", "height", "original"] as const;
+const BACKGROUNDS = { black: "#000000", gray: "#26262b", white: "#ffffff" } as const;
 
 function loadSettings(): ReaderSettings {
   try {
@@ -33,17 +40,21 @@ function loadSettings(): ReaderSettings {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ReaderSettings>;
       if (parsed.mode === "webtoon" || parsed.mode === "paged") {
+        // Fields a settings file from before these existed simply keeps their defaults.
         return {
           mode: parsed.mode,
           direction: parsed.direction === "rtl" ? "rtl" : "ltr",
           fit: (FIT_VALUES as readonly string[]).includes(parsed.fit ?? "") ? (parsed.fit as ReaderSettings["fit"]) : "screen",
+          doublePage: parsed.doublePage === true,
+          brightness: typeof parsed.brightness === "number" && Number.isFinite(parsed.brightness) ? Math.min(1, Math.max(0.25, parsed.brightness)) : 1,
+          background: parsed.background === "gray" || parsed.background === "white" ? parsed.background : "black",
         };
       }
     }
   } catch {
     /* first read ever, or a stale entry */
   }
-  return { mode: "webtoon", direction: "ltr", fit: "screen" };
+  return { mode: "webtoon", direction: "ltr", fit: "screen", doublePage: false, brightness: 1, background: "black" };
 }
 
 function chapterLabel(chapter: MangaChapter | null): string {
@@ -149,13 +160,18 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
   );
 
   // Leaving the reader mid-chapter keeps the page; reaching the end marks it read (the reader's
-  // own act of finishing it, as the player does at 90% of an episode).
+  // own act of finishing it, as the player does at 90% of an episode). The length is read from a
+  // ref, not this render's props: the effect deliberately runs once (mount), and at mount the
+  // pages have not loaded yet - snapshotting 0 meant every reader exit wrote a pages=0 row and
+  // marked the whole chapter read (seen live: a history card saying "page 5 of 1").
+  const pagesLengthRef = useRef(0);
+  pagesLengthRef.current = pages.length;
   useEffect(() => {
     return () => {
       const page = currentPageRef.current + 1;
-      saveProgress(page, page >= pages.length);
+      const length = pagesLengthRef.current;
+      saveProgress(page, length > 0 ? page >= length : false);
     };
-    // Deliberately snapshotting the ref + this render's length; deps would save on every turn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -188,8 +204,9 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     (delta: number) => {
       setPageIndex((current) => {
         // In RTL, "forward" is left: the tap zones flip with the direction, the destination does
-        // not - and the pages themselves are never mirrored.
-        const forward = settings.direction === "rtl" ? -delta : delta;
+        // not - and the pages themselves are never mirrored. A spread turns two pages at once.
+        const step = settings.mode === "paged" && settings.doublePage ? 2 : 1;
+        const forward = (settings.direction === "rtl" ? -delta : delta) * step;
         const next = current + forward;
         if (next < 0) {
           goChapter(prevChapter);
@@ -205,9 +222,11 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         return next;
       });
     },
-    // Closures snapshot the chapters of this render; stable enough for taps.
+    // Closures snapshot the chapters of this render; stable enough for taps. The step's two
+    // inputs (mode, doublePage) must rebuild the callback - a spread toggled in the settings
+    // sheet has to turn two pages from the very next tap, not after some other re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.direction, pages.length, nextChapter?.id, prevChapter?.id, goChapter, saveProgress, onNowReading, flashEndNotice],
+    [settings.direction, settings.mode, settings.doublePage, pages.length, nextChapter?.id, prevChapter?.id, goChapter, saveProgress, onNowReading, flashEndNotice],
   );
 
   const chromeFlash = useCallback((visible: boolean) => {
@@ -256,6 +275,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         move(-1);
       } else if (event.key === "Escape") navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } });
       else if (event.key.toLowerCase() === "m") setSettings((s) => ({ ...s, mode: s.mode === "webtoon" ? "paged" : "webtoon" }));
+      else if (event.key.toLowerCase() === "d") setSettings((s) => ({ ...s, doublePage: !s.doublePage }));
       else if (event.key.toLowerCase() === "f") toggleFullscreen();
     };
     window.addEventListener("keydown", onKey);
@@ -277,7 +297,9 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-black" data-reader-root>
+    <div className="relative fixed inset-0 z-40 flex flex-col" style={{ backgroundColor: BACKGROUNDS[settings.background] }} data-reader-root>
+      {/* The reading light: pure black at (1 - brightness), over everything except the chrome. */}
+      {settings.brightness < 1 && <div className="pointer-events-none absolute inset-0 z-30 bg-black" style={{ opacity: 1 - settings.brightness }} />}
       {/* The pages themselves. Webtoon is one continuous scroll; paged fills the screen and turns. */}
       {pagesQuery.isLoading ? (
         <div className="flex flex-1 items-center justify-center text-white/70">
@@ -344,6 +366,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
           pageIndex={pageIndex}
           direction={settings.direction}
           fit={settings.fit}
+          doublePage={settings.doublePage}
           initialPage={initialPage}
           onTurn={turnPage}
           onFlashChrome={() => chromeFlash(!showChrome)}
@@ -483,6 +506,61 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                 )}
               >
                 {mode === "webtoon" ? t("manga.reader.modeWebtoon") : t("manga.reader.modePaged")}
+              </button>
+            ))}
+          </div>
+          {settings.mode === "paged" && (
+            <>
+              <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.doublePage")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setSettings((s) => ({ ...s, doublePage: true }))}
+                  className={cn(
+                    "rounded-xl border px-4 py-3 text-sm font-semibold transition-colors",
+                    settings.doublePage ? "border-accent bg-accent/10 text-accent-text" : "border-border bg-text/[.04] text-text/80 hover:bg-text/[.07]",
+                  )}
+                >
+                  {t("manga.reader.doubleOn")}
+                </button>
+                <button
+                  onClick={() => setSettings((s) => ({ ...s, doublePage: false }))}
+                  className={cn(
+                    "rounded-xl border px-4 py-3 text-sm font-semibold transition-colors",
+                    !settings.doublePage ? "border-accent bg-accent/10 text-accent-text" : "border-border bg-text/[.04] text-text/80 hover:bg-text/[.07]",
+                  )}
+                >
+                  {t("manga.reader.doubleOff")}
+                </button>
+              </div>
+            </>
+          )}
+          <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.brightness")}</p>
+          <div className="px-3">
+            <input
+              type="range"
+              min={25}
+              max={100}
+              step={5}
+              value={Math.round(settings.brightness * 100)}
+              onChange={(event) => setSettings((s) => ({ ...s, brightness: Number(event.target.value) / 100 }))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
+              aria-label={t("manga.reader.brightness")}
+            />
+            <div className="mt-1 flex justify-between text-[11px] text-muted"><span>25%</span><span>100%</span></div>
+          </div>
+          <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.background")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(Object.keys(BACKGROUNDS) as Array<keyof typeof BACKGROUNDS>).map((background) => (
+              <button
+                key={background}
+                onClick={() => setSettings((s) => ({ ...s, background }))}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors",
+                  settings.background === background ? "border-accent bg-accent/10 text-accent-text" : "border-border bg-text/[.04] text-text/80 hover:bg-text/[.07]",
+                )}
+              >
+                <span className="h-4 w-4 rounded-full ring-1 ring-white/20" style={{ backgroundColor: BACKGROUNDS[background] }} />
+                {t(`manga.reader.bg${background[0].toUpperCase()}${background.slice(1)}`)}
               </button>
             ))}
           </div>
@@ -731,11 +809,12 @@ const FIT_CLASS: Record<ReaderSettings["fit"], string> = {
 };
 
 /** Paged: one page on screen, tap zones at either side (direction-aware), neighbors preloaded. */
-function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFlashChrome }: {
+function PagedView({ pages, pageIndex, direction, fit, doublePage, initialPage, onTurn, onFlashChrome }: {
   pages: MangaPage[];
   pageIndex: number;
   direction: "ltr" | "rtl";
   fit: ReaderSettings["fit"];
+  doublePage: boolean;
   initialPage: number;
   onTurn: (delta: number) => void;
   onFlashChrome: () => void;
@@ -743,11 +822,14 @@ function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFl
   const scrollerRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const page = pages[pageIndex];
+  // The spread's other half; undefined at a chapter's odd tail, where one page is all that's left.
+  const secondPage = doublePage ? pages[pageIndex + 1] : undefined;
 
   // Preload the pages around the current one, so a turn never waits on the network: a plain
-  // Image() fetch runs the download; decode() (where offered) commits it to a bitmap.
+  // Image() fetch runs the download; decode() (where offered) commits it to a bitmap. A spread
+  // reaches two pages each way, so the window grows with it.
   useEffect(() => {
-    for (const offset of [-2, -1, 1, 2, 3]) {
+    for (const offset of doublePage ? [-4, -3, -2, -1, 1, 2, 3, 4, 5, 6] : [-2, -1, 1, 2, 3]) {
       const index = pageIndex + offset;
       if (index >= 0 && index < pages.length) {
         const image = new Image();
@@ -756,15 +838,17 @@ function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFl
         if (decoded) void decoded.catch(() => undefined);
       }
     }
-  }, [pageIndex, pages]);
+  }, [pageIndex, pages, doublePage]);
 
-  // Opened mid-chapter: start at the saved page, not the cover.
+  // Opened mid-chapter: start at the saved page, not the cover. In a spread that is the pair the
+  // saved page is IN (rounded down), so resuming never skips past where reading stopped.
   useEffect(() => {
     if (started.current || initialPage <= 0 || initialPage >= pages.length) return;
     started.current = true;
-    onTurn(initialPage - pageIndex);
+    const landed = doublePage ? initialPage - (initialPage % 2) : initialPage;
+    onTurn(landed - pageIndex);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialPage, pages.length]);
+  }, [initialPage, pages.length, doublePage]);
 
   // A taller-than-screen page (fit width / original) scrolls within itself; each turn resets.
   useEffect(() => {
@@ -790,12 +874,21 @@ function PagedView({ pages, pageIndex, direction, fit, initialPage, onTurn, onFl
       }}
     >
       {/* m-auto, not justify-center: a page taller than the screen (fit width / original) has
-          to scroll from its top, and a centered flex child clips its top half instead. */}
-      <div ref={scrollerRef} className="flex min-h-0 flex-1 overflow-auto">
+          to scroll from its top, and a centered flex child clips its top half instead.
+          A spread reads like the tankobon it came from: the pair's first page on the side its
+          direction calls the beginning (left in LTR, right in RTL). */}
+      <div ref={scrollerRef} className="flex min-h-0 flex-1 gap-0 overflow-auto" style={{ flexDirection: direction === "rtl" && secondPage ? "row-reverse" : "row" }}>
         {page && (
           <PageImage
             src={readerPageSrc(page.url)}
             alt={`Page ${pageIndex + 1}`}
+            fit={fit}
+          />
+        )}
+        {secondPage && (
+          <PageImage
+            src={readerPageSrc(secondPage.url)}
+            alt={`Page ${pageIndex + 2}`}
             fit={fit}
           />
         )}

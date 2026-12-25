@@ -58,6 +58,11 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
+      # The repo's brand.json names the launcher label (and, when brand/icon.png exists, its
+      # icon). See scripts/apply-brand.mjs; without brand.json it stays "hibiki".
+      - name: Apply the brand
+        run: node scripts/apply-brand.mjs
+
       # Same decode step the official release workflow uses, pointed at the personal key.
       # The keystore itself never lives in git - only base64 in this secret.
       - name: Decode the signing keystore

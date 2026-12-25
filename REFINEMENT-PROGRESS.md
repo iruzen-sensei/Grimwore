@@ -107,7 +107,49 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
-### 2026-12-25 (part 23) — the user's three reports + the take that finally ran
+### 2026-12-25 (part 24) — the user's six reports
+
+1. **Branding "does nothing"** — the in-app name/logo DID work (verified live: title-bar logo,
+   document.title/window title change the moment they are set), but it can only ever change what
+   the app draws about itself. The OS-level identity (exe name, Start-menu entry, taskbar icon,
+   Android launcher label) is build-time, which is what "the app still appears as hibiki" was
+   about. NEW: `brand.json` at the repo root + `scripts/apply-brand.mjs` (run by both CI
+   workflows) rewrites electron-builder's productName, the Android label, and a generated
+   `src/shared/brand.ts` (BRAND_NAME) that main's window title and the renderer's fallbacks read.
+   This repo's brand: "Grimwore". An icon is optional: put `brand/icon.ico` (+ `"icon"` in
+   brand.json) for the Windows icon, `brand/icon.png` (+ `androidIcon`) for the APK launcher.
+2. **Manga history** — the History page was anime-only. Now: a "Continue reading" section (per-
+   manga rows from the same continueReading core the home row uses, resolved through the offline
+   title cache), one-click removal (`hibiki.manga.removeMangaProgress` — clears the title's
+   reading records, keeps downloaded chapters), and each card deep-links into the reader at the
+   saved chapter. Plus: **History now has a sidebar entry** — on desktop it was reachable only
+   through the home page's continue-watching action, which hides itself when nothing is in
+   progress.
+3. **Sources separated** — All/Anime/Manga segmented tabs filter all three sections (updates,
+   installed, available); `kindBadgeOf` already existed for the badges.
+4. **Reader enhanced** — double-page spread (paged mode; turns step 2, RTL rows reverse, resume
+   snaps to the pair), brightness dimmer (25-100%, a black overlay), background color
+   (black/gray/white). All persisted, i18n x3, 'd' flips double-page. Two live-caught bugs fixed:
+   turnPage's closure missed doublePage/mode in its deps (toggles didn't apply until an unrelated
+   re-render), and the exit cleanup snapshotted pages.length=0 from mount - every reader exit
+   wrote pages=0 and marked the chapter read ("page 5 of 1" in history).
+5. **The tests** — suites 514 + 377 green (a new apkSourcesPort fast-path test); the 200-page
+   reader stress ran on the PACKAGED app: boot 372MB PSS, chapter open 434MB, full scroll 447MB,
+   ~6 pages in memory whatever the chapter length, served through hibiki-download:// (the offline
+   path). Queue indicator verified live: "Downloading 2 · 3 in queue" chip, clocks on queued
+   rows, pause on running ones - with one fix: rows seeded from the one-shot active list on
+   mount (pre-page-queue chapters never emitted an event this page heard).
+6. **RAM 500+ → 200-300MB** — the honest numbers: the eager APK-host JVM with -Xmx768m measured
+   552MB PSS at idle with NO manga source installed (the user's report, exactly). Fixes: the JVM
+   heap is capped (-Xmx192m, SerialGC, metaspace/code-cache/stack caps -> 154MB serving a real
+   source, install verified under the cap) and it never starts at all without an installed APK
+   source (the port's list() answers from a directory read; warmUp is conditional). Packaged
+   idle: 372MB (Chromium's floor for this app shape: main 179 + renderer 98 + gpu 42 + utility
+   55). Reading a 200-page chapter: 447MB. A hard 200-300MB total is NOT reachable for an
+   Electron app of this shape without removing features - the JVM waste (the actual 500+ report)
+   is gone.
+
+ — the user's three reports + the take that finally ran
 - **Updates without consent (user report)**: the check hit akkirrai1337/hibiki at EVERY launch
   (shared RELEASES_URL), and with the auto-update toggle on it silently downloaded ~150MB and
   ran the installer - replacing this custom build with stock upstream. Fixed: the check is now

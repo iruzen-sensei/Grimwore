@@ -21,10 +21,15 @@ const OUT = process.argv[3];
 // Unpackaged Electron puts userData at ~/.config/Electron; a dedicated HOME per label
 // keeps sessions separate and findable (the db seed needs the real schema the app made).
 const HOME = path.join("/tmp", `hibiki-home-${LABEL}`);
+// Verified against a branded build: the packaged app's userData directory stays "hibiki-desktop"
+// (Electron uses the executable/package name, not electron-builder's productName), so a branded
+// build measures here unchanged.
 const USERDATA = path.join(HOME, ".config", "hibiki-desktop");
 // The packaged app (release/linux-unpacked) - the form actually delivered: bundled
 // Electron, resources/migrations for the db, productName userData (hibiki-desktop).
 const PKG = path.join(__dirname, "../../release/linux-unpacked");
+// The executable keeps electron-builder's file-safe name ("hibiki-desktop") even when the
+// productName is branded - only the userData directory follows the product name.
 const ELECTRON = path.join(PKG, "hibiki-desktop");
 const MAIN = undefined;
 
@@ -143,7 +148,8 @@ async function main() {
   } catch (e) { console.log("  onboarding flag failed:", e.message); }
   child.kill(); child.kill("SIGKILL");
   await new Promise((r) => { child.once("exit", r); setTimeout(r, 3000); });
-  require("node:child_process").execSync(`python3 ${path.join(__dirname, "seed_chapter.py")} ${USERDATA}`, { stdio: "inherit" });
+  // SEED_PAGES sizes the seeded chapter (50 = the RAM-measurement size; 200 = the reader stress size).
+require("node:child_process").execSync(`python3 ${path.join(__dirname, "seed_chapter.py")} ${USERDATA} ${process.env.SEED_PAGES ?? "50"}`, { stdio: "inherit" });
 
   child = spawn(ELECTRON, ["--no-sandbox", "--remote-debugging-port=9333"], {
     env: { ...process.env, HOME, ELECTRON_ENABLE_LOGGING: "0" },

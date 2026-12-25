@@ -75,8 +75,17 @@ describe("apkSourcesPort", () => {
       }
       return { items: [{ id: "x" }] };
     },
+    // The list() fast path reads this without starting the JVM (see apkSourcesPort).
+    hasInstalledExtensions: () => true,
   } as unknown as ApkHostProcess;
   const port = apkSourcesPort(host);
+
+  it("answers an empty list without starting the host when nothing is installed", async () => {
+    // The whole point of the fast path (see apkSourcesPort): the JVM never comes up for a
+    // session that has no manga source - the idle-RAM report's biggest single line.
+    const idleHost = { hasInstalledExtensions: () => false, request: async () => { throw new Error("must not be called"); } } as unknown as ApkHostProcess;
+    await expect(apkSourcesPort(idleHost).list()).resolves.toEqual([]);
+  });
 
   it("lists sources with an icon only where the extension has one", async () => {
     const list = await port.list();

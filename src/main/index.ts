@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell } from "electron";
 import { IPC } from "@shared/ipc";
+import { BRAND_NAME } from "@shared/brand";
 import { downloadReplyCap } from "./downloadRangeCap";
 import { ExtensionRuntime } from "../core/extensions/runtime";
 import { destroyAllPooledWindows } from "./extensions/browserFetchHost";
@@ -163,7 +164,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 600,
     backgroundColor: "#0c0c0f",
-    title: "hibiki",
+    title: BRAND_NAME,
     icon: path.join(__dirname, "../../electron-builder-resources/hibiki.ico"),
     // The title bar is the app's own on every platform (see TitleBar.tsx). Windows and Linux draw their
     // window buttons in it too; macOS keeps the system's own traffic lights - real ones, so the green

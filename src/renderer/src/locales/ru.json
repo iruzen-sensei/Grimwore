@@ -442,7 +442,7 @@
     "allResults": "Все результаты"
   },
   "history": {
-    "title": "История просмотра",
+    "title": "История",
     "empty": "История пуста",
     "deleteEntry": "Удалить из истории"
   },
@@ -532,7 +532,8 @@
     "repositoriesTrustMessage": "Источники из него работают внутри приложения с теми же правами, что и оно: видят ваши данные и входы в другие источники. Добавляйте только репозитории, которым доверяете.",
     "repositoriesTrustConfirm": "Доверяю, добавить",
     "kindAnime": "Аниме",
-    "kindManga": "Манга"
+    "kindManga": "Манга",
+    "kindAll": "Все"
   },
   "achievements": {
     "unlockedToast": "Достижение открыто"
@@ -1227,7 +1228,15 @@
       "currentChapter": "Читается сейчас",
       "showAllChapters": "Показать все главы ({{count}})",
       "hiddenChapters": "… скрыто более ранних глав: {{count}}",
-      "loadingPages": "Загрузка страниц…"
+      "loadingPages": "Загрузка страниц…",
+      "doublePage": "Двойная страница",
+      "doubleOn": "Разворот",
+      "doubleOff": "Одна",
+      "brightness": "Яркость",
+      "background": "Фон",
+      "bgBlack": "Чёрный",
+      "bgGray": "Серый",
+      "bgWhite": "Белый"
     },
     "downloadsSection": "Главы манги",
     "deleteChapterFiles": "Удалить {{count}} файл",

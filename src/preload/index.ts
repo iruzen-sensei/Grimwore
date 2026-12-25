@@ -367,6 +367,7 @@ const api: HibikiApi = {
     setChapterRead: (sourceId: string, mangaId: string, chapterId: string, read: boolean, pages?: number): Promise<void> =>
       ipcRenderer.invoke(IPC.mangaSetChapterRead, sourceId, mangaId, chapterId, read, pages),
     continueReading: (limit?: number): Promise<ReadProgress[]> => ipcRenderer.invoke(IPC.mangaContinueReading, limit),
+    removeMangaProgress: (sourceId: string, mangaId: string): Promise<void> => ipcRenderer.invoke(IPC.mangaRemoveMangaProgress, sourceId, mangaId),
     downloadChapter: (request: ChapterDownloadRequest): Promise<void> => ipcRenderer.invoke(IPC.mangaDownloadChapter, request),
     pauseChapter: (sourceId: string, mangaId: string, chapterId: string): Promise<void> =>
       ipcRenderer.invoke(IPC.mangaPauseChapter, sourceId, mangaId, chapterId),

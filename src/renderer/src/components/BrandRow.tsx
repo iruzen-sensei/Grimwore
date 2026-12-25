@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ImagePlus, RotateCcw } from "lucide-react";
 import { brandingStore } from "@/stores/brandingStore";
 import { ImageCropper } from "@/components/ImageCropper";
+import { BRAND_NAME } from "@shared/brand";
 import appIcon from "@/assets/app-icon.png";
 
 /** The longest a name can be before it stops fitting anywhere sensible. */
@@ -39,7 +40,7 @@ export function BrandRow() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
             value={brandName ?? ""}
-            placeholder="hibiki"
+            placeholder={BRAND_NAME}
             maxLength={MAX_NAME_LENGTH}
             onChange={(event) => setBrand({ name: event.target.value.trim() ? event.target.value : null })}
             className="h-9 w-44 rounded-lg bg-text/[.06] px-3 text-sm text-text outline-none ring-1 ring-transparent transition-shadow focus:ring-accent/50"
