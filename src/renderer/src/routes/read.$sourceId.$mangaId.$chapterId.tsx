@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, Check, ChevronLeft, ChevronRight, Loader2, List, Maximize, Minimize, RotateCw, Settings2, TriangleAlert } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
+import { JellySlider } from "@/components/JellySlider";
 import { readerPageSrc } from "@/lib/readerPage";
 import { cn } from "@/lib/cn";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -452,14 +453,16 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               >
                 <ChevronLeft className="h-5 w-5" strokeWidth={2} />
               </button>
-              <input
-                type="range"
-                min={1}
-                max={total}
+              <JellySlider
                 value={displayPage}
-                onChange={(event) => goToPage(Number(event.target.value) - 1)}
-                className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
-                aria-label={t("manga.reader.pageScrub")}
+                min={1}
+                max={Math.max(1, total)}
+                onChange={(page) => goToPage(page - 1)}
+                label={t("manga.reader.pageScrub")}
+                bubble={`${displayPage}/${total}`}
+                ariaValueText={t("manga.reader.ofPages", { page: displayPage, pages: total })}
+                color="#ffffff"
+                className="flex-1"
               />
               <span className="shrink-0 text-xs font-semibold tabular-nums text-white/70">
                 {t("manga.reader.ofPages", { page: displayPage, pages: total })}
@@ -536,15 +539,15 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
           )}
           <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.brightness")}</p>
           <div className="px-3">
-            <input
-              type="range"
+            <JellySlider
+              value={Math.round(settings.brightness * 100)}
               min={25}
               max={100}
               step={5}
-              value={Math.round(settings.brightness * 100)}
-              onChange={(event) => setSettings((s) => ({ ...s, brightness: Number(event.target.value) / 100 }))}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
-              aria-label={t("manga.reader.brightness")}
+              onChange={(percent) => setSettings((s) => ({ ...s, brightness: percent / 100 }))}
+              label={t("manga.reader.brightness")}
+              bubble={`${Math.round(settings.brightness * 100)}%`}
+              className="w-full"
             />
             <div className="mt-1 flex justify-between text-[11px] text-muted"><span>25%</span><span>100%</span></div>
           </div>

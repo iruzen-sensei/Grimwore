@@ -68,6 +68,19 @@ export function systemLocateOptions(appPath: string, resourcesPath: string | nul
 /** What the host answers a failed call with. */
 export class ApkHostError extends Error {}
 
+/** How long the JVM may sit with no call and no open connection before it is stopped. Picked so
+ *  that a real read (a page every few seconds) or an install (minutes) never hits it, while the
+ *  150-odd MB it holds stops weighing on a session that booted with a manga source installed but
+ *  never opened one. The next call simply starts it again (~1s). */
+export const APK_HOST_IDLE_MS = Number(process.env.HIBIKI_APK_IDLE_MS ?? 15 * 60_000);
+
+/** The idle-stop decision, pure so it can be tested: idle means no open request and nothing
+ *  since `lastUsedAt`. An in-flight call (a page window's long-poll, a download's fetch) is
+ *  activity by itself - stopping under it would cut a stream the app is watching. */
+export function shouldIdleStop(lastUsedAt: number, now: number, idleMs = APK_HOST_IDLE_MS, inFlight = 0): boolean {
+  return inFlight === 0 && now - lastUsedAt >= idleMs;
+}
+
 /**
  * The host process: started on first use, restarted if it dies, stopped with the app. All calls
  * go through [request]; [fetchRaw] is for pictures, which are streamed on to the page.
@@ -78,10 +91,43 @@ export class ApkHostProcess {
   private readonly startedListeners: Array<() => void> = [];
   private readonly stoppedListeners: Array<() => void> = [];
 
+  /** The last moment any call reached the host (see fetchRaw, which funnels them all). */
+  private lastUsedAt = 0;
+  /** Calls in flight - including the page bridge's long-poll, which is "in flight" for the
+   *  lifetime of its window. Idle means zero of these AND an old lastUsedAt. */
+  private inFlight = 0;
+  private idleTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private readonly location: ApkHostLocation,
     private readonly dataDir: string,
   ) {}
+
+  /** A named hold on the host, for callers whose stream outlives the call that opened it: the
+   *  page bridge's long-poll resolves the moment headers arrive (so fetchRaw's own in-flight
+   * count drops) but its body stays open for the window's lifetime. Hold the host and the idle
+   * stop waits, because that stream IS activity. */
+  retain(): void {
+    this.inFlight++;
+  }
+
+  release(): void {
+    this.inFlight = Math.max(0, this.inFlight - 1);
+  }
+
+  /** Stops the JVM after long idleness: nobody called, nothing is streaming, so the ~150 MB it
+   *  holds is pure ballast. The next call starts it again (see request/fetchRaw -> start). */
+  private watchIdle() {
+    if (this.idleTimer) return;
+    this.idleTimer = setInterval(() => {
+      if (!this.child) return;
+      if (shouldIdleStop(this.lastUsedAt, Date.now())) {
+        logger.info("apk-host", "idle for " + Math.round(APK_HOST_IDLE_MS / 60_000) + " min - stopping the host (the next call restarts it)");
+        void this.stop();
+      }
+    }, 30_000);
+    this.idleTimer.unref?.();
+  }
 
   /** True when at least one APK extension is installed on disk (<dataDir>/exts, the same place
    *  the host's ExtensionStore keeps them) - the one question about APK sources that can be
@@ -118,6 +164,7 @@ export class ApkHostProcess {
         { stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
       );
       this.child = child;
+      this.watchIdle();
       let output = "";
       // The host's own words while failing to start, carried into the timeout/exit errors: a stack
       // trace from the trimmed runtime, a class it could not load - so one screenshot says why, not
@@ -193,6 +240,10 @@ export class ApkHostProcess {
     this.child = null;
     this.starting = null;
     this.stoppedListeners.forEach((listener) => listener());
+    if (this.idleTimer) {
+      clearInterval(this.idleTimer);
+      this.idleTimer = null;
+    }
     return new Promise((resolve) => {
       if (child.exitCode !== null) return resolve();
       child.once("exit", () => resolve());
@@ -213,10 +264,16 @@ export class ApkHostProcess {
   }
 
   async fetchRaw(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
-    const { port, token } = await this.start();
-    const headers = new Headers(init.headers);
-    headers.set(TOKEN_HEADER, token);
-    return fetch(`http://127.0.0.1:${port}${pathAndQuery}`, { ...init, headers });
+    this.lastUsedAt = Date.now();
+    this.inFlight++;
+    try {
+      const { port, token } = await this.start();
+      const headers = new Headers(init.headers);
+      headers.set(TOKEN_HEADER, token);
+      return await fetch(`http://127.0.0.1:${port}${pathAndQuery}`, { ...init, headers });
+    } finally {
+      this.inFlight--;
+    }
   }
 
   async request<T>(method: "GET" | "POST", route: string, body?: unknown): Promise<T> {

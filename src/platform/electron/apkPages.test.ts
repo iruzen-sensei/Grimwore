@@ -11,6 +11,10 @@ class FakeHost {
 
   onStarted(listener: () => void) { this.started.push(listener); }
   onStopped(listener: () => void) { this.stopped.push(listener); }
+  // The idle-stop holds (see ApkHostProcess.retain): counted so a test can assert them too.
+  retained = 0;
+  retain() { this.retained++; }
+  release() { this.retained--; }
   async request(_method: string, route: string, body: Record<string, unknown>) {
     this.sent.push({ route, body });
     return {};
@@ -111,6 +115,16 @@ describe("PageBridge", () => {
     bridge.dispatch(line({ cmd: "stop", page: 99 }));
     bridge.dispatch("not json at all");
     expect(drivers).toHaveLength(1);
+  });
+
+  it("holds the host once per open page and lets go when it closes", () => {
+    // The idle stop's safety net (see ApkHostProcess): a live page window is activity, so the
+    // JVM must not be stopped under it - and a closed page must release its hold exactly once.
+    expect(host.retained).toBe(0);
+    bridge.dispatch(JSON.stringify({ page: 31, cmd: "load", url: "https://x.example" }));
+    expect(host.retained).toBe(1);
+    bridge.dispatch(JSON.stringify({ page: 31, cmd: "close" }));
+    expect(host.retained).toBe(0);
   });
 
   it("does not let a failing page take the bridge down", () => {

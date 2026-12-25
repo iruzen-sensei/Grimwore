@@ -73,6 +73,7 @@ import { countVideoBytes, countVideoCacheHit } from "@/lib/trafficStats";
 import { videoCache } from "@/lib/videoCache";
 import { hasOwnSkipSegments } from "@/lib/skipTimes";
 import { bufferedEnd, setLoadHold, skipHoldPoint, skipMarginSeconds } from "./loadGate";
+import { JellySlider, JellyThumb } from "@/components/JellySlider";
 import { minutesLeft, SLEEP_TIMER_CHOICES, sleepTimerTakesEpisodeEnd, useSleepTimerStore, type SleepTimerChoice } from "./sleepTimer";
 import { attachStableVolume } from "./stableVolume";
 import { codecFamily, preferredEfficientCodecs, redundantAvcLevels } from "@/lib/efficientCodecs";
@@ -454,15 +455,15 @@ function SpeedPage({ speed, onSelect, onBack, t }: {
       {t("watch.settings.speed")}
     </button>
     <p className="py-2 text-center text-2xl font-semibold tabular-nums text-white">{Math.round(speed * 100) / 100}×</p>
-    <input
-      type="range"
+    <JellySlider
+      value={speed}
       min={PLAYBACK_SPEED_MIN}
       max={PLAYBACK_SPEED_MAX}
       step={PLAYBACK_SPEED_STEP}
-      value={speed}
-      onChange={(event) => onSelect(Number(event.target.value))}
-      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
-      aria-label={t("watch.settings.speed")}
+      onChange={onSelect}
+      label={t("watch.settings.speed")}
+      bubble={`${Math.round(speed * 100) / 100}×`}
+      className="mt-3 w-full"
     />
     <div className="mt-1.5 flex justify-between px-2.5 text-[11px] text-zinc-500">
       <span>{PLAYBACK_SPEED_MIN}×</span>
@@ -3023,15 +3024,6 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     toggleMute();
   };
 
-  const onVolumeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.stopPropagation();
-    const video = videoRef.current;
-    if (!video) return;
-    const next = Number(e.target.value);
-    video.volume = next;
-    video.muted = next === 0;
-  };
-
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   // The phone's bars span the full width with a gradient behind them, so a tap on the empty part of
   // one is a tap on the picture: it must reach the container (to hide the controls), while a tap on a
@@ -3215,12 +3207,20 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
               {t("watch.jumpBack", { time: formatTime(jumpBack) })}
             </button>
           )}
+          {/* The jelly seek bar: pointer logic (scrub accumulation, the jump-back pill, mobile
+              double-tap seek) is the player's own; what it draws is the Jelly Slider's goo thumb
+              with the time rising out of it while scrubbing. */}
           <div ref={seekBarRef} onPointerDown={onSeekPointerDown} className="relative flex h-9 touch-none items-center">
-            <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25 shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
-              <div className="absolute inset-y-0 left-0 bg-white/45" style={{ width: `${bufferedPercent}%` }} />
-              <div className="absolute inset-y-0 left-0 bg-red-600" style={{ width: `${playedPercent}%` }} />
-            </div>
-            <div className={cn("absolute -translate-x-1/2 rounded-full bg-red-600 shadow-[0_1px_4px_rgba(0,0,0,0.8)] transition-[width,height]", seeking ? "h-4 w-4" : "h-3 w-3")} style={{ left: `${playedPercent}%` }} />
+            <JellyThumb
+              percent={playedPercent}
+              bufferedPercent={bufferedPercent}
+              active={seeking}
+              label={formatTime(displayCurrentTime)}
+              color="#dc2626"
+              className="w-full"
+              trackClassName="h-[3px] bg-white/25 shadow-[0_1px_3px_rgba(0,0,0,0.7)]"
+              fillClassName="bg-red-600"
+            />
           </div>
         </div>
         <button onClick={(e) => { stop(e); toggleRemainingTime(); }} className="shrink-0 py-2 text-right text-[13px] font-medium tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars + 1}ch` }}>
@@ -3716,15 +3716,21 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
                   collapses it mid-drag. The taller box is transparent, so nothing looks different
                   - there is just somewhere to be. */}
               <div className={cn("absolute right-full top-1/2 -mr-2 flex h-8 -translate-y-1/2 items-center overflow-hidden transition-[width] duration-200 ease-out", volumeHover ? "w-20" : "w-0")}>
-                <input
-                  type="range"
+                <JellySlider
+                  value={muted ? 0 : volume}
                   min={0}
                   max={1}
                   step={0.01}
-                  value={muted ? 0 : volume}
-                  onChange={onVolumeInput}
-                  onClick={stop}
-                  className="h-6 w-20 shrink-0 cursor-pointer accent-red-600"
+                  onChange={(next) => {
+                    const video = videoRef.current;
+                    if (!video) return;
+                    video.volume = next;
+                    video.muted = next === 0;
+                  }}
+                  label={t("watch.settings.volume")}
+                  bubble={`${Math.round((muted ? 0 : volume) * 100)}%`}
+                  color="#dc2626"
+                  className="h-6 w-20 shrink-0"
                 />
               </div>
               <button onClick={onMuteButtonClick} className="relative z-10 flex h-8 w-8 items-center justify-center text-white/80 transition-colors hover:text-white">

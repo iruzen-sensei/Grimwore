@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { ApkHostError, ApkHostProcess, apkIconUrl, apkSourcesPort, locateApkHost, type LocateOptions } from "./apkHost";
+import { ApkHostError, ApkHostProcess, apkIconUrl, apkSourcesPort, locateApkHost, shouldIdleStop, type LocateOptions } from "./apkHost";
 
 const options = (existing: string[], overrides: Partial<LocateOptions> = {}): LocateOptions => ({
   resourcesPath: null,
@@ -160,4 +160,20 @@ describe.skipIf(!runnable)("ApkHostProcess with the real host", () => {
     const listing = await host.request<{ extensions: unknown[] }>("GET", "/extensions");
     expect(listing.extensions).toEqual([]);
   }, 60_000);
+});
+
+describe("the idle stop", () => {
+  const now = 1_000_000;
+  it("stops after the idle window with nothing in flight", () => {
+    expect(shouldIdleStop(now - 15 * 60_000, now)).toBe(true);
+    expect(shouldIdleStop(now - 14 * 60_000, now)).toBe(false);
+  });
+
+  it("never stops under an in-flight call - a page window's long-poll is activity", () => {
+    expect(shouldIdleStop(now - 15 * 60_000, now, 15 * 60_000, 1)).toBe(false);
+  });
+
+  it("a fresh call resets the clock", () => {
+    expect(shouldIdleStop(now - 100, now)).toBe(false);
+  });
 });

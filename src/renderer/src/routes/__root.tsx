@@ -20,6 +20,7 @@ import { AchievementToast } from "@/components/AchievementToast";
 import { useAchievementUnlocks } from "@/lib/achievementUnlocks";
 import { hibiki } from "@/lib/hibiki";
 import { BRAND_NAME } from "@shared/brand";
+import { JellyGooDefs } from "@/components/JellySlider";
 import { installGlobalErrorLogging } from "@/lib/log";
 import { useAppZoom } from "@/lib/useAppZoom";
 import { cn } from "@/lib/cn";
@@ -94,6 +95,9 @@ function RootLayout() {
   }), [queryClient]);
   return (
     <SignInPromptProvider>
+      {/* The Jelly Slider's goo filter, defined once for every slider in the app (see
+          JellySlider.tsx - each instance references it by id). */}
+      <JellyGooDefs />
       <DeepLinkHandler />
       <RootLayoutContent />
     </SignInPromptProvider>

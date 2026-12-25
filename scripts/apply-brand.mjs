@@ -73,13 +73,59 @@ const nextXml = stringsXml
 if (nextXml !== stringsXml) write("android/app/src/main/res/values/strings.xml", nextXml);
 console.log("strings.xml: app_name set");
 
-// --- Android's launcher icon, resized into every mipmap density ---
+// --- Android's launcher icon, replaced in every layer it is drawn from ---
+// An Android launcher icon is three different resources at once: the legacy square
+// (ic_launcher, 48dp-based densities) that older launchers and some overlays still show, its
+// round twin (ic_launcher_round), and the adaptive icon's foreground layer (108dp-based
+// densities) whose outer edge the launcher masks into a squircle. The stock icons ship as
+// .webp - writing .png files beside them would be two resources with one name, which fails the
+// build - so every variant of each name goes first, then the PNGs take their place.
 if (brand.androidIcon && fs.existsSync(path.join(root, brand.androidIcon))) {
   const { default: sharp } = await import("sharp");
-  const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
-  for (const [density, px] of Object.entries(sizes)) {
-    await sharp(path.join(root, brand.androidIcon)).resize(px, px).png()
-      .toFile(path.join(root, `android/app/src/main/res/mipmap-${density}/ic_launcher.png`));
+  const icon = path.join(root, brand.androidIcon);
+
+  // The adaptive icon's background, as a color taken from the icon's own edge: what shows in
+  // the masked corners under a foreground that was cropped edge-to-edge, and in the parallax
+  // gap some launchers leave. The stock background is a green vector (see
+  // drawable/ic_launcher_background.xml); the adaptive icon points at this color instead.
+  const edge = await sharp(icon).stats();
+  const bg = edge.dominant;
+  const bgColor = `#${[bg.r, bg.g, bg.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+
+  const legacy = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+  const adaptive = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 };
+  const res = path.join(root, "android/app/src/main/res");
+  for (const [density, legacyPx] of Object.entries(legacy)) {
+    const dir = path.join(res, `mipmap-${density}`);
+    for (const name of ["ic_launcher", "ic_launcher_round", "ic_launcher_foreground"]) {
+      for (const file of fs.readdirSync(dir)) {
+        if (file.startsWith(`${name}.`)) fs.rmSync(path.join(dir, file));
+      }
+    }
+    // The legacy square: the icon as-is, edge to edge (a launcher that does not mask it shows
+    // the whole thing; one that does, crops it like the adaptive layer would).
+    await sharp(icon).resize(legacyPx, legacyPx).png().toFile(path.join(dir, "ic_launcher.png"));
+    await sharp(icon).resize(legacyPx, legacyPx).png().toFile(path.join(dir, "ic_launcher_round.png"));
+    // The adaptive foreground: same art on the 108dp canvas the mask lives in.
+    await sharp(icon).resize(adaptive[density], adaptive[density]).png().toFile(path.join(dir, "ic_launcher_foreground.png"));
   }
-  console.log("mipmaps: launcher icon set");
+  const values = path.join(res, "values", "ic_launcher_background.xml");
+  if (fs.existsSync(values)) write("android/app/src/main/res/values/ic_launcher_background.xml", fs.readFileSync(values, "utf8").replace(/#[0-9A-Fa-f]{6}/, bgColor));
+  const adaptiveXml = path.join(res, "mipmap-anydpi-v26", "ic_launcher.xml");
+  if (fs.existsSync(adaptiveXml)) {
+    write("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", fs.readFileSync(adaptiveXml, "utf8").replace('android:drawable="@drawable/ic_launcher_background"', 'android:drawable="@color/ic_launcher_background"'));
+  }
+  // The launch splash (the "cover" the phone shows while the WebView warms up) wears the icon
+  // too: the stock one is a pulsing pink dot (see drawable/splash_dot.xml); a brand replaces it
+  // with its own mark on Android 12+'s 288dp splash canvas, inside the ~2/3 circle the system
+  // masks it to. The XML goes first - one resource per name, as with the mipmaps above.
+  const splashDir = path.join(res, "drawable");
+  for (const file of fs.existsSync(splashDir) ? fs.readdirSync(splashDir) : []) {
+    if (file.startsWith("splash_dot.")) fs.rmSync(path.join(splashDir, file));
+  }
+  await sharp({
+    create: { width: 288, height: 288, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  }).composite([{ input: await sharp(icon).resize(180, 180).toBuffer(), left: 54, top: 54 }])
+    .png().toFile(path.join(splashDir, "splash_dot.png"));
+  console.log("mipmaps: launcher icon set in every layer");
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
+import { JellySlider } from "@/components/JellySlider";
 import { Check, RotateCw, X } from "lucide-react";
 import { useBackHandler } from "@/lib/mobile";
 
@@ -204,15 +205,15 @@ export function ImageCropper({ src, size = 512, onCancel, onDone }: { src: strin
       <div className="mx-auto flex w-full max-w-md shrink-0 flex-col items-center gap-3 px-6 pb-5 pt-4">
         <span className="text-sm font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
         <div className="flex w-full items-center gap-4">
-          <input
-            type="range"
+          <JellySlider
+            value={zoom}
             min={1}
             max={MAX_ZOOM}
             step={0.01}
-            value={zoom}
-            onChange={(event) => zoomTo(Number(event.target.value))}
-            aria-label={t("profile.cropZoom")}
-            className="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-accent"
+            onChange={zoomTo}
+            label={t("profile.cropZoom")}
+            bubble={`${Math.round(zoom * 100)}%`}
+            className="min-w-0 flex-1"
           />
           <button type="button" onClick={rotate} aria-label={t("profile.cropRotate")} title={t("profile.cropRotate")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/10">
             <RotateCw className="h-5 w-5" strokeWidth={2} />

@@ -108,6 +108,9 @@ export class PageBridge {
     this.disconnect();
     const connection = new AbortController();
     this.connection = connection;
+    // The long-poll itself does NOT hold the host: idle with no live page window should stop
+    // the JVM, which closes this stream on its way out (the bridge waits for the next start).
+    // Each open page window holds one release below - THAT is activity.
     try {
       const response = await this.host.fetchRaw("/pages/commands", { signal: connection.signal });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
@@ -142,6 +145,7 @@ export class PageBridge {
     if (!page) return;
     this.pages.delete(id);
     clearTimeout(page.timer);
+    this.host.release();
     try {
       page.driver.close();
     } catch (error) {
@@ -163,6 +167,9 @@ export class PageBridge {
       jsCall: (name, method, args) => this.send({ page: id, type: "jsCall", name, method, args }),
     });
     this.pages.set(id, { driver, timer: setTimeout(() => this.closePage(id), PAGE_LIFETIME_MS) });
+    // A live page window is activity: the host's idle stop must not take the JVM out from
+    // under a page a source is still watching (see ApkHostProcess.retain).
+    this.host.retain();
     return driver;
   }
 

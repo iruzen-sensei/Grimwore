@@ -107,7 +107,33 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
-### 2026-12-25 (part 24) — the user's six reports
+### 2026-12-25 (part 25) — Android icons, the jelly take, and the idle JVM
+
+1. **Android icon/cover**: the APK still shipped the stock Android template icon (a green
+   vector + webp layers). brand/icon.png (a generated Grimwore mark until the user drops
+   their own 1024px PNG) now reaches EVERY layer: legacy ic_launcher + round (48dp densities),
+   the adaptive foreground (108dp densities, edge-to-edge for the mask), the adaptive
+   background (a color taken from the icon's own dominant tone, via @color), and the launch
+   splash's animated dot (replaced by the icon on Android 12+'s 288dp canvas). The old .webp
+   twins are deleted first - one resource per name or the build fails. brand/icon.ico (PIL,
+   16-256px) does the same for the Windows exe/installer. apply-brand runs in both CIs; the
+   default icons regenerate via scripts/make-brand-icon.py.
+2. **Jelly Slider** (DesignBookmark's study, adapted): src/lib/jelly.ts (springs + keyboard
+   math, 8 tests) + JellySlider/JellyThumb. Ten surfaces: the player's seek bar (visuals only -
+   its scrub/jump-back/double-tap logic is untouched), volume, speed, the reader's page
+   scrubber + brightness, search's rating + year sliders (commit-on-release via onActiveEnd),
+   the dual year/episode range (jelly thumbs over the native dual inputs, kept for the
+   nearest-thumb logic), the cropper zoom, and the settings rows. role=slider, arrows/Home/End,
+   reduced motion collapses to critically damped. Live-verified: brightness drag 70->50 with the
+   dim overlay following, page scrubber, player seek thumb + volume; the goo filter mounts once
+   from __root.
+3. **RAM round 2** (RAM-OPTIMIZATION-RESULTS.md): the JVM now stops after 15 idle minutes and
+   respawns in 105ms - a manga user's idle returns to the 376MB floor. Guards: in-flight calls
+   and live page windows count as activity (unit-tested). Packaged re-measured: no regression.
+   GPU note: this sandbox's GPU began dying under video playback (CDP wedges); use
+   --disable-gpu for live video checks, and restart Xvfb when it wedges.
+
+
 
 1. **Branding "does nothing"** — the in-app name/logo DID work (verified live: title-bar logo,
    document.title/window title change the moment they are set), but it can only ever change what

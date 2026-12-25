@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { JellySlider } from "@/components/JellySlider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, EyeOff, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi } from "lucide-react";
@@ -1781,21 +1782,18 @@ function SliderControl({ label, hint, value, min, max, display, onChange }: {
   display: string;
   onChange: (value: number) => void;
 }) {
-  const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return <div>
     <div className="flex items-baseline justify-between gap-3">
       <p className="text-sm font-semibold text-text">{label}</p>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-text">{display}</span>
     </div>
-    <input
-      type="range"
+    <JellySlider
+      value={value}
       min={min}
       max={max}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      aria-label={label}
-      className="range-slider mt-3 w-full"
-      style={{ "--fill": `${fill}%` } as React.CSSProperties}
+      onChange={onChange}
+      label={label}
+      className="mt-3 w-full"
     />
     <p className="mt-2 text-xs leading-relaxed text-muted">{hint}</p>
   </div>;

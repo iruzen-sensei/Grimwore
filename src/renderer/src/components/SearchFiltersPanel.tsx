@@ -1,6 +1,7 @@
 import { isMobile } from "@/lib/mobile";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { JellySlider, JellyThumb } from "@/components/JellySlider";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -328,18 +329,17 @@ function AgeRatingSlider({ options, included, onChange }: { options: SearchFilte
       <span className="text-sm font-semibold text-text">
         {shown === 0 ? t("search.filters.ratingAny") : t("search.filters.ratingUpTo", { rating: ordered[shown - 1].title })}
       </span>
-      <input
-        type="range"
+      <JellySlider
+        value={shown}
         min={0}
         max={ordered.length}
         step={1}
-        value={shown}
-        onChange={(e) => setDrag(Number(e.target.value))}
-        onPointerUp={() => drag !== null && commit(drag)}
-        onKeyUp={() => drag !== null && commit(drag)}
-        // The app's own slider look (see .range-slider in globals.css), filled up to the level.
-        className="range-slider w-full"
-        style={{ "--fill": `${ordered.length ? (shown / ordered.length) * 100 : 0}%` } as React.CSSProperties}
+        onChange={setDrag}
+        onActiveEnd={() => drag !== null && commit(drag)}
+        label={t("search.filters.ratingAny")}
+        bubble={shown === 0 ? t("search.filters.ratingAny") : ordered[shown - 1].title}
+        ariaValueText={shown === 0 ? t("search.filters.ratingAny") : ordered[shown - 1].title}
+        className="w-full"
       />
     </div>
   );
@@ -358,18 +358,17 @@ function YearPickSlider({ years, value, onChange }: { years: Array<{ year: numbe
   return (
     <div className="flex flex-col items-center gap-2">
       <span className="text-sm font-semibold text-text">{shown === 0 ? t("search.filters.yearAny") : years[shown - 1].year}</span>
-      <input
-        type="range"
+      <JellySlider
+        value={shown}
         min={0}
         max={years.length}
         step={1}
-        value={shown}
-        onChange={(e) => setDrag(Number(e.target.value))}
-        onPointerUp={() => drag !== null && commit(drag)}
-        onKeyUp={() => drag !== null && commit(drag)}
-        // The app's own slider look (see .range-slider in globals.css), filled up to the year.
-        className="range-slider w-full"
-        style={{ "--fill": `${years.length ? (shown / years.length) * 100 : 0}%` } as React.CSSProperties}
+        onChange={setDrag}
+        onActiveEnd={() => drag !== null && commit(drag)}
+        label={t("search.filters.yearAny")}
+        bubble={shown === 0 ? t("search.filters.yearAny") : String(years[shown - 1].year)}
+        ariaValueText={shown === 0 ? t("search.filters.yearAny") : String(years[shown - 1].year)}
+        className="w-full"
       />
     </div>
   );
@@ -382,7 +381,13 @@ function RangeSlider({ min, max, from, to, onChange }: { min: number; max: numbe
   return (
     <div className="flex items-center gap-2">
       <RangeNumberInput min={min} max={max} value={from} base={min} onChange={(v) => onChange(v === null ? null : Math.min(v, toValue), to)} />
-      <div className="relative h-4 flex-1">
+      <div className="relative h-8 flex-1">
+        {/* The jelly thumbs are drawn, the native inputs drive them: two stacked range inputs
+            know how to hand a drag to whichever thumb is nearer, which is the part worth keeping
+            native. They are invisible; JellyThumb draws each end (its goo bubble rises on drag
+            through the input's own :active, mirrored below by the aria mirror's focus state). */}
+        <JellyThumb percent={((fromValue - min) / (max - min)) * 100} active={false} label={String(fromValue)} color="#8b8bf7" bare className="pointer-events-none absolute inset-0" />
+        <JellyThumb percent={((toValue - min) / (max - min)) * 100} active={false} label={String(toValue)} color="#8b8bf7" bare className="pointer-events-none absolute inset-0" />
         <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-text/10" />
         <div
           className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent"
@@ -390,19 +395,21 @@ function RangeSlider({ min, max, from, to, onChange }: { min: number; max: numbe
         />
         <input
           type="range"
-          className="range-thumb-only absolute inset-0 w-full"
+          className="absolute inset-0 h-full w-full opacity-0"
           min={min}
           max={max}
           value={fromValue}
           onChange={(e) => onChange(Math.min(Number(e.target.value), toValue), to)}
+          aria-label="from"
         />
         <input
           type="range"
-          className="range-thumb-only absolute inset-0 w-full"
+          className="absolute inset-0 h-full w-full opacity-0"
           min={min}
           max={max}
           value={toValue}
           onChange={(e) => onChange(from, Math.max(Number(e.target.value), fromValue))}
+          aria-label="to"
         />
       </div>
       <RangeNumberInput min={min} max={max} value={to} base={max} onChange={(v) => onChange(from, v === null ? null : Math.max(v, fromValue))} />

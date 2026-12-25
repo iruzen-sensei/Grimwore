@@ -23,7 +23,7 @@ protocols:
     - hibiki
 win:
   target: nsis
-  icon: electron-builder-resources/hibiki.ico
+  icon: brand/icon.ico
 nsis:
   # Overrides the default "${productName} Setup ${version}.exe". Two reasons: a space-separated
   # filename reads badly as a download and has to be quoted in every script that touches it, and

@@ -185,7 +185,22 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
-## Session 2026-12-25 (part 24): six user reports (see REFINEMENT-PROGRESS for the what)
+## Session 2026-12-25 (part 25): icons, jelly, idle JVM
+
+- Android icon replacement MUST delete the old webp twins before writing PNGs (duplicate
+  resource name = broken gradle build); the adaptive background points at @color, not the
+  stock @drawable vector.
+- The packaged app's userData stayed hibiki-desktop (verified again) even branded; the
+  executable inside linux-unpacked is still hibiki-desktop too. Only installer/labels brand.
+- JellySlider: the seek bar keeps the player's own pointer logic (JellyThumb = visuals only);
+  synthetic PointerEvents cannot drive JellySlider (setPointerCapture needs a real pointerId)
+  - drive it with cdp-input, and expect ONE eval per app launch when video plays under
+  --disable-gpu (software decode saturates the renderer, CDP stops answering).
+- The page bridge's long-poll must NOT hold the idle-stop: retain() belongs to open page
+  WINDOWS. The stream closing on host stop is fine - the bridge reconnects onStarted.
+- The idle-stop's guards are unit-tested via a FakeHost with retained counters.
+
+: six user reports (see REFINEMENT-PROGRESS for the what)
 
 - brand.json + scripts/apply-brand.mjs: build-time identity. CI runs it before both builds.
   CRITICAL live-verified detail: the PACKAGED app's userData stays `hibiki-desktop` on Linux
