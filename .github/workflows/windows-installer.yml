@@ -156,7 +156,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          INSTALLERS=(release/hibiki-v*-setup.exe)
+          # The product's name comes from brand.json (scripts/apply-brand.mjs) - a branded build's
+          # installer is not called hibiki, so match whatever it is.
+          INSTALLERS=(release/*-v*-setup.exe)
           if [ ${#INSTALLERS[@]} -ne 1 ] || [ ! -s "${INSTALLERS[0]}" ]; then
             echo "Expected exactly one installer in release/, found ${#INSTALLERS[@]}:"
             ls -la release || true
