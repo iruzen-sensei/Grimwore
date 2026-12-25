@@ -82,14 +82,30 @@ jobs:
           # AchyManga the older fixture, Cin.blue the keiyoushi-template manga source whose
           # Filter$Select classes carry the shapes that broke the converter's forwarding
           # constructors - its filterCatalog call is that repair's regression test.
+          # The index fetch retries: raw.githubusercontent occasionally answers 503
+          # "Backend.max_conn reached" for a perfectly healthy file (it killed a run once),
+          # and the curl fetches below already retry - this was the only call that did not.
           python3 - <<'EOF' > "$PWD/apk-fixtures/keiyoushi-urls.sh"
-          import json, urllib.request
-          idx = json.load(urllib.request.urlopen("https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json"))
+          import json, sys, time, urllib.request
+          url = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json"
+          for attempt in range(5):
+              try:
+                  idx = json.load(urllib.request.urlopen(url))
+                  break
+              except Exception as error:
+                  if attempt == 4:
+                      sys.exit(f"could not read the keiyoushi index: {error}")
+                  time.sleep(10)
           wanted = {"AchyManga": "achymanga.apk", "Cin.blue": "cinblue.apk"}
+          resolved = set()
           for e in idx["extensionList"]["extensions"]:
               name, apk = e.get("name"), e["resources"].get("apkUrl")
               if name in wanted and apk:
                   print(f'fetch {wanted[name]} "{apk}"')
+                  resolved.add(name)
+          missing = set(wanted) - resolved
+          if missing:
+              sys.exit(f"fixtures no longer in the index: {sorted(missing)}")
           EOF
           . "$PWD/apk-fixtures/keiyoushi-urls.sh"
           rm -f "$PWD/apk-fixtures/keiyoushi-urls.sh"
