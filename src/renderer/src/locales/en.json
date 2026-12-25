@@ -300,7 +300,8 @@
       "reset": "Reset offset",
       "notice": "Subtitles: {{value}}"
     },
-    "jumpBack": "Back to {{time}}"
+    "jumpBack": "Back to {{time}}",
+    "seekBar": "Seek"
   },
   "search": {
     "prompt": "Start typing an anime title",
@@ -762,7 +763,13 @@
       "appIconHint": "The launcher icon, as the app ships it: your logo, the same framed on a dark plate, or the plain glyph.",
       "appIconLogo": "Logo",
       "appIconTile": "Framed",
-      "appIconMono": "Glyph"
+      "appIconMono": "Glyph",
+      "backgroundImage": "Background picture",
+      "backgroundImageHint": "Any image you like, behind the whole app - your wallpaper, a poster, a screenshot. It shows through the interface, and its blur is yours to set.",
+      "backgroundImagePick": "Choose image",
+      "backgroundImageClear": "Remove",
+      "backgroundImageBlur": "Background blur",
+      "backgroundImageBlurHint": "How frosted the picture is behind the interface - 0 is sharp, 40 is deep frost."
     },
     "general": "General",
     "language": "Language",

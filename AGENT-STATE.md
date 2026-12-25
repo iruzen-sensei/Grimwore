@@ -185,7 +185,28 @@ snappiness), R8 off (documented APK-source reflection reason), posters (already
 density-capped + near-viewport). Android inherits the renderer fixes (same web code);
 on-device profiling needs hardware this sandbox lacks (no KVM).
 
-## Session 2026-12-25 (part 26): user logo, liquid glass, icon variants, env notes
+## Session 2026-12-25 (part 27): wallpaper + blur, jelly seek bar, harness notes
+
+- The background picture lives in uiStore (backgroundImage data URL + backgroundImageBlur
+  0..40); __root.tsx renders the blur as a first-child backdrop-filter overlay - that is the
+  one safe way to blur a background without z-index games (it only blurs what is painted below
+  it). Settings > Appearance > Background picture row (BackgroundImageRow).
+- The player seek bar (desktop AND mobile) is JellySlider itself now. JellyThumb remains for
+  the search filters' dual-thumb ranges. JellySlider: onDragStart/onDragEnd + bufferedPercent/
+  trackClassName/fillClassName + key stopPropagation.
+- HARNESS: scripts/cdp-eval.mjs RUNS THE EXPRESSION UP TO TWICE (probe loop + answer loop) -
+  never put irreversible clicks/drags in it without guards; its `(async () => ...)` answers
+  sometimes print {} when an exception leaves the loop - retry or re-shape. Synthetic
+  dispatchEvent pointer events CANNOT drive pointer-capture components (setPointerCapture
+  throws on a nonexistent pointer id); use scripts/cdp-drag.mjs (trusted CDP Input events,
+  wakes player controls first). Before dragging over the player: controls timeout makes the
+  bar pointer-events-none; cdp-drag's wake move handles it. The ImageCropper overlay
+  (z-[95]) covers the app while open - an accidental pick into the BrandRow input (the FIRST
+  file input on the settings page) opens it; reload to clear.
+- MissAV's 4-hour test stream dies (readyState 0) on a far seek from this sandbox - seek
+  mechanics verified via the pill + currentTime jump; not a player bug.
+
+
 
 - RECYCLE WIPED EVERYTHING AGAIN: re-clone custom, npm install, electron-rebuild
   better-sqlite3 (or every DB IPC fails with "module better_sqlite3.node"), JDK21 (Adoptium),

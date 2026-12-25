@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { JellySlider } from "@/components/JellySlider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, EyeOff, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi } from "lucide-react";
+import { ArrowDownToLine, ArrowUpDown, Ban, BarChart3, Bell, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, Download, EyeOff, FastForward, FileText, FolderOpen, Gauge, Globe, HardDrive, Home, ImagePlus, Info, Languages, Loader2, LogIn, LogOut, MemoryStick, MessageCircle, MonitorPlay, Moon, Palette, Radio, RefreshCw, RotateCcw, ScrollText, ShieldCheck, ShieldOff, SlidersHorizontal, Smartphone, Sparkles, Sun, Timer, TriangleAlert, Wifi, Wallpaper, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { fileToBackground } from "@/lib/backgroundImage";
 import { buildId } from "@/lib/buildId";
 import { isMobile, useBackHandler } from "@/lib/mobile";
 import { motion } from "motion/react";
@@ -799,6 +800,75 @@ function ChoiceGroup({ children }: { children: React.ReactNode }) {
  * are a dropdown beside the name, the explanation under it. Instead of a run of buttons under every
  * setting, which stacked up into a wall on the phone.
  */
+/** Any picture the user likes, as the app's background (Settings > Appearance), with its own
+ *  blur: the picture is downscaled to a storable JPEG data URL (see lib/backgroundImage.ts),
+ *  painted by __root.tsx behind everything, and frosted by a backdrop-blur overlay whose radius
+ *  this row's slider controls. Takes precedence over the gradient themes when set. */
+function BackgroundImageRow() {
+  const { t } = useTranslation();
+  const backgroundImage = useUiStore((s) => s.backgroundImage);
+  const backgroundImageBlur = useUiStore((s) => s.backgroundImageBlur);
+  const setBackgroundImage = useUiStore((s) => s.setBackgroundImage);
+  const setBackgroundImageBlur = useUiStore((s) => s.setBackgroundImageBlur);
+  const [reading, setReading] = useState(false);
+  const onPick = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setReading(true);
+      setBackgroundImage(await fileToBackground(file));
+    } finally {
+      setReading(false);
+    }
+  };
+  return (
+    <>
+      <p className="text-sm font-semibold text-text">{t("settings.appearance.backgroundImage")}</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.appearance.backgroundImageHint")}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label
+          className="flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-text/[.06] px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text"
+          title={t("settings.appearance.backgroundImagePick")}
+        >
+          {reading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} /> : <ImagePlus className="h-4 w-4" strokeWidth={2} />}
+          {t("settings.appearance.backgroundImagePick")}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => { void onPick(event.target.files?.[0]); event.target.value = ""; }}
+          />
+        </label>
+        {backgroundImage && (
+          <>
+            <img src={backgroundImage} alt="" className="h-9 w-16 rounded-lg object-cover ring-1 ring-border" />
+            <button
+              type="button"
+              onClick={() => setBackgroundImage(null)}
+              className="flex h-9 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+              {t("settings.appearance.backgroundImageClear")}
+            </button>
+          </>
+        )}
+      </div>
+      {backgroundImage && (
+        <div className="mt-4">
+          <SliderControl
+            label={t("settings.appearance.backgroundImageBlur")}
+            hint={t("settings.appearance.backgroundImageBlurHint")}
+            value={backgroundImageBlur}
+            min={0}
+            max={40}
+            display={`${backgroundImageBlur}px`}
+            onChange={setBackgroundImageBlur}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The launcher icon, as a choice. Android only (hibiki.appearance exists there and nowhere
  *  else - see its comment): an Android launcher reads compiled resources, so the app offers the
  *  variants it ships instead of "any image", switched by enabling the matching activity-alias
@@ -1622,6 +1692,10 @@ export function SettingsPage() {
               </div>
             )}
           </div>
+        </SettingsRow>
+
+        <SettingsRow icon={<Wallpaper className="h-[18px] w-[18px]" strokeWidth={2} />}>
+          <BackgroundImageRow />
         </SettingsRow>
 
       </SettingsSection>

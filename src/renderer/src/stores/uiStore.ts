@@ -52,6 +52,14 @@ interface UiState {
   // custom swatch is ever actually opened, same reasoning as accentColor's own null default: no
   // literal color pair is baked in as secretly meaning "hasn't been set yet".
   customBackgroundGradient: { from: string; to: string } | null;
+  // A picture as the app's background, in full: any image the user picks (Settings > Appearance),
+  // stored as a downscaled JPEG data URL so it survives restarts without a file having to stay
+  // where it was picked from. Takes precedence over the gradient when set; null clears it.
+  backgroundImage: string | null;
+  // How much the background image is blurred, in px (Settings > Appearance > Background image) -
+  // a blurred wallpaper keeps foreground text readable while still being *your* picture. 0 is
+  // sharp, 40 is deep frost; the default sits where a busy photo stops fighting the interface.
+  backgroundImageBlur: number;
   // Whether the catalog page fetches its next page itself once the "load more" sentinel scrolls
   // into view (see catalog.tsx), instead of waiting for an explicit button click. Defaults to on -
   // Settings just gives a way back to the manual button for anyone who'd rather not have pages
@@ -86,6 +94,8 @@ interface UiState {
   setAccentColor: (color: string | null) => void;
   setBackgroundTheme: (id: string | null) => void;
   setCustomBackgroundGradient: (gradient: { from: string; to: string }) => void;
+  setBackgroundImage: (image: string | null) => void;
+  setBackgroundImageBlur: (blur: number) => void;
   setCatalogAutoLoad: (enabled: boolean) => void;
   setZoomFactor: (factor: number) => void;
   setCheckUpdates: (enabled: boolean) => void;
@@ -113,6 +123,8 @@ export const useUiStore = create<UiState>()(
       accentColor: null,
       backgroundTheme: null,
       customBackgroundGradient: null,
+      backgroundImage: null,
+      backgroundImageBlur: 18,
       catalogAutoLoad: true,
       zoomFactor: 1,
       checkUpdates: false,
@@ -145,6 +157,8 @@ export const useUiStore = create<UiState>()(
       setAccentColor: (accentColor) => set({ accentColor }),
       setBackgroundTheme: (backgroundTheme) => set({ backgroundTheme }),
       setCustomBackgroundGradient: (customBackgroundGradient) => set({ customBackgroundGradient }),
+      setBackgroundImage: (backgroundImage) => set({ backgroundImage }),
+      setBackgroundImageBlur: (backgroundImageBlur) => set({ backgroundImageBlur: Math.max(0, Math.min(40, Math.round(backgroundImageBlur))) }),
       setCatalogAutoLoad: (catalogAutoLoad) => set({ catalogAutoLoad }),
       setZoomFactor: (zoomFactor) => set({ zoomFactor: normalizeZoom(zoomFactor) }),
       setCheckUpdates: (checkUpdates) => set({ checkUpdates }),

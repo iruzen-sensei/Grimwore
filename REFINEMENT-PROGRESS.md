@@ -107,7 +107,28 @@ Rules for whoever picks this up (human or agent):
   403 parks immediately), main 507, web 377. Live checks as above. Next up: browserFetchHost
   session UA, the IPC audit, the protocol handler re-read, the continuous kill->resume->100% take.
 
-### 2026-12-25 (part 26) — the user's logo, liquid glass, why-manga-failed, and icon variants
+### 2026-12-25 (part 27) — your own wallpaper (with its own blur), and the seek bar as the real Jelly Slider
+
+1. **Pre-baked launcher icons**: confirmed shipped in f60069b (Settings > Appearance > App icon,
+   Android only: Logo / Framed / Glyph via activity-aliases).
+2. **Background picture**: any image the user picks (Settings > Appearance > Background picture)
+   becomes the app's background. lib/backgroundImage.ts downscales the pick to <=1920px JPEG
+   (a data URL that survives restarts in the uiStore); __root.tsx paints it cover-fit as its own
+   background-image, and the blur is a FIRST-CHILD overlay with backdrop-filter - it blurs only
+   what is painted below it (the picture), never the pages. The blur slider is the Jelly Slider
+   (0-40px, default 18), plus a readability scrim (dark in dark theme, milk in light). A picture
+   also switches bg-theme-active (translucent chrome) like the gradients. Live-verified: pick ->
+   blur(18px)+scrim layer, drag to 75% -> blur(30), remove -> clean.
+3. **The video progress bar is the Jelly Slider component itself** (both desktop and mobile
+   bars): JellySlider gained onDragStart/onDragEnd hooks, bufferedPercent + trackClassName +
+   fillClassName pass-throughs, and its keyboard handler now stops propagation (a focused rail
+   owns its arrows; the window shortcuts do not double-fire). The player's scrub logic became
+   three callbacks (onScrubStart/Scrub/ScrubEnd) - the jump-back pill, live seek, hover all
+   intact. Live-verified against a real MissAV stream: real-input drag seeks and fires the
+   pill, arrows step exactly 1%, the goo bubble rises, aria-valuenow tracks. scripts/cdp-drag.mjs
+   (new) drives trusted CDP mouse input - synthetic dispatchEvent dies at setPointerCapture.
+
+ — the user's logo, liquid glass, why-manga-failed, and icon variants
 
 1. **The logo the user sent** (upload/✧.jpg_9b877a11.png, 1024x1024) is now brand/icon.png and
    icon.ico: every Android layer (legacy, round, adaptive foreground, the splash dot) plus the

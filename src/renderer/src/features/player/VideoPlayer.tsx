@@ -73,7 +73,7 @@ import { countVideoBytes, countVideoCacheHit } from "@/lib/trafficStats";
 import { videoCache } from "@/lib/videoCache";
 import { hasOwnSkipSegments } from "@/lib/skipTimes";
 import { bufferedEnd, setLoadHold, skipHoldPoint, skipMarginSeconds } from "./loadGate";
-import { JellySlider, JellyThumb } from "@/components/JellySlider";
+import { JellySlider } from "@/components/JellySlider";
 import { minutesLeft, SLEEP_TIMER_CHOICES, sleepTimerTakesEpisodeEnd, useSleepTimerStore, type SleepTimerChoice } from "./sleepTimer";
 import { attachStableVolume } from "./stableVolume";
 import { codecFamily, preferredEfficientCodecs, redundantAvcLevels } from "@/lib/efficientCodecs";
@@ -1357,7 +1357,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
   const [seeking, setSeeking] = useState(false);
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
   // Where a scrub began, and the pill that a long jump from it earns: an accidental fling to the
-  // far end of the bar is undoable for a few seconds (see onSeekPointerDown's onUp).
+  // far end of the bar is undoable for a few seconds (see onScrubEnd).
   const scrubStartRef = useRef<number | null>(null);
   const jumpBackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [jumpBack, setJumpBack] = useState<number | null>(null);
@@ -2969,46 +2969,35 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
   }, []);
 
-  const seekToClientX = useCallback((clientX: number) => {
-    const video = videoRef.current;
-    if (!video || !duration) return;
-    const ratio = ratioFromClientX(clientX);
-    video.currentTime = ratio * duration;
-    setCurrentTime(ratio * duration);
-    setHoverRatio(ratio);
-  }, [duration, ratioFromClientX]);
-
-  const onSeekPointerDown = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    // Where this scrub started, for the jump-back pill a long jump earns (see onUp below).
+  // The seek bar is the Jelly Slider component itself now (its rail owns the pointer drags and
+  // the keyboard); these three moments are what the player keeps for itself: where a scrub
+  // began (the jump-back pill), seeking as the finger moves (live - the video follows), and
+  // what a finished scrub earned.
+  const onScrubStart = useCallback(() => {
     scrubStartRef.current = videoRef.current?.currentTime ?? currentTime;
     setSeeking(true);
-    seekToClientX(e.clientX);
-  };
-  useEffect(() => {
-    if (!seeking) return;
-    const onMove = (e: PointerEvent) => seekToClientX(e.clientX);
-    const onUp = () => {
-      setSeeking(false);
-      // A long jump along the bar earns a way back: the pill offers where the scrub began,
-      // for a few seconds - an accidental fling somewhere near the credits is undoable.
-      const video = videoRef.current;
-      const from = scrubStartRef.current;
-      if (video && from !== null && Math.abs(video.currentTime - from) >= JUMP_BACK_MIN_SECONDS) {
-        setJumpBack(from);
-        if (jumpBackTimer.current) clearTimeout(jumpBackTimer.current);
-        jumpBackTimer.current = setTimeout(() => setJumpBack(null), JUMP_BACK_VISIBLE_MS);
-      } else {
-        setJumpBack(null);
-      }
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-  }, [seeking, seekToClientX]);
+  }, [currentTime]);
+  const onScrub = useCallback((time: number) => {
+    const video = videoRef.current;
+    if (!video || !duration) return;
+    video.currentTime = time;
+    setCurrentTime(time);
+    setHoverRatio(Math.min(1, Math.max(0, time / duration)));
+  }, [duration]);
+  const onScrubEnd = useCallback(() => {
+    setSeeking(false);
+    // A long jump along the bar earns a way back: the pill offers where the scrub began,
+    // for a few seconds - an accidental fling somewhere near the credits is undoable.
+    const video = videoRef.current;
+    const from = scrubStartRef.current;
+    if (video && from !== null && Math.abs(video.currentTime - from) >= JUMP_BACK_MIN_SECONDS) {
+      setJumpBack(from);
+      if (jumpBackTimer.current) clearTimeout(jumpBackTimer.current);
+      jumpBackTimer.current = setTimeout(() => setJumpBack(null), JUMP_BACK_VISIBLE_MS);
+    } else {
+      setJumpBack(null);
+    }
+  }, []);
   useEffect(() => () => { if (jumpBackTimer.current) clearTimeout(jumpBackTimer.current); }, []);
 
   const onSeekAreaMouseMove = (e: React.MouseEvent) => setHoverRatio(ratioFromClientX(e.clientX));
@@ -3054,7 +3043,6 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
   const isSwitching = sourceSwitching || switchingSource;
   const displayCurrentTime = isSwitching && frozenDisplayRef.current ? frozenDisplayRef.current.time : currentTime;
   const displayDuration = isSwitching && frozenDisplayRef.current ? frozenDisplayRef.current.duration : duration;
-  const playedPercent = displayDuration ? (displayCurrentTime / displayDuration) * 100 : 0;
   const bufferedPercent = displayDuration ? (buffered / displayDuration) * 100 : 0;
   // The phone's time labels keep one width for the whole episode: room for the longest value it can
   // show (at least m:ss up to 99:59, plus the remaining-time minus on the right), so the seek bar
@@ -3207,17 +3195,23 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
               {t("watch.jumpBack", { time: formatTime(jumpBack) })}
             </button>
           )}
-          {/* The jelly seek bar: pointer logic (scrub accumulation, the jump-back pill, mobile
-              double-tap seek) is the player's own; what it draws is the Jelly Slider's goo thumb
-              with the time rising out of it while scrubbing. */}
-          <div ref={seekBarRef} onPointerDown={onSeekPointerDown} className="relative flex h-9 touch-none items-center">
-            <JellyThumb
-              percent={playedPercent}
-              bufferedPercent={bufferedPercent}
-              active={seeking}
-              label={formatTime(displayCurrentTime)}
+          {/* The jelly seek bar - the Jelly Slider component itself: the rail owns the drags,
+              the thumb chases through its spring, the time rises out of it in goo while
+              scrubbing. The pointerdown stop is the player's: a scrub is not a tap on the
+              picture, whatever the phone thinks. */}
+          <div ref={seekBarRef} onPointerDown={(e) => e.stopPropagation()} className="relative flex h-9 touch-none items-center">
+            <JellySlider
+              value={displayCurrentTime}
+              min={0}
+              max={Math.max(displayDuration, 1)}
+              onChange={onScrub}
+              onDragStart={onScrubStart}
+              onDragEnd={onScrubEnd}
+              label={t("watch.seekBar")}
+              bubble={formatTime(displayCurrentTime)}
               color="#dc2626"
               className="w-full"
+              bufferedPercent={bufferedPercent}
               trackClassName="h-[3px] bg-white/25 shadow-[0_1px_3px_rgba(0,0,0,0.7)]"
               fillClassName="bg-red-600"
             />
@@ -3633,26 +3627,31 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
               {t("watch.jumpBack", { time: formatTime(jumpBack) })}
             </button>
           )}
-          <div
-            ref={seekBarRef}
-            onPointerDown={onSeekPointerDown}
-            className="group/seek relative flex h-4 cursor-pointer items-center"
-          >
-            {/* The bar sits on top of the video itself, so its own contrast cannot be assumed:
-                over a bright scene a thin red line on a translucent track disappears. The track
-                gets a dark edge beneath it and the played part a faint glow of its own colour,
-                which reads on light and dark frames alike without making the bar heavier. */}
-            <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/20 shadow-[0_1px_3px_rgba(0,0,0,0.7)] transition-[height] group-hover/seek:h-[5px]">
-              <div className="absolute inset-y-0 left-0 bg-white/45" style={{ width: `${bufferedPercent}%` }} />
-              <div
-                className="absolute inset-y-0 left-0 bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.75)]"
-                style={{ width: `${playedPercent}%` }}
+          <div ref={seekBarRef} className="group/seek relative flex h-4 cursor-pointer items-center">
+            {/* The Jelly Slider itself: spring-chased thumb, goo-fused time bubble while
+                scrubbing, keyboard-steppable (it owns its arrows - the window shortcuts do not
+                double-fire on it). The track's dark edge and the fill's glow are what kept this
+                bar readable over bright scenes; they ride along as classes. The wrapper stops
+                pointerdown so a scrub is not also the container's hold-to-seek or a tap on the
+                picture (the click case never reaches it - the bottom cluster stops clicks). */}
+            <div className="w-full" onPointerDown={(e) => e.stopPropagation()}>
+              <JellySlider
+                value={displayCurrentTime}
+                min={0}
+                max={Math.max(displayDuration, 1)}
+                onChange={onScrub}
+                onDragStart={onScrubStart}
+                onDragEnd={onScrubEnd}
+                label={t("watch.seekBar")}
+                bubble={formatTime(displayCurrentTime)}
+                color="#dc2626"
+                className="w-full"
+                ariaValueText={`${formatTime(displayCurrentTime)} / ${formatTime(displayDuration)}`}
+                bufferedPercent={bufferedPercent}
+                trackClassName="h-[3px] bg-white/20 shadow-[0_1px_3px_rgba(0,0,0,0.7)] transition-[height] group-hover/seek:h-[5px]"
+                fillClassName="bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.75)]"
               />
             </div>
-            <div
-              className="absolute h-3 w-3 -translate-x-1/2 rounded-full bg-red-600 opacity-0 shadow-[0_1px_4px_rgba(0,0,0,0.8)] ring-2 ring-black/25 transition-opacity group-hover/seek:opacity-100"
-              style={{ left: `${playedPercent}%` }}
-            />
           </div>
         </div>
 

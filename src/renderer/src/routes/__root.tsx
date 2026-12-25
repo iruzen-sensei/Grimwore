@@ -170,7 +170,11 @@ function RootLayoutContent() {
     applyAccentColor(accentColor ?? (isMobile ? mobileDefault : null), theme);
   }, [accentColor, theme]);
   const backgroundTheme = useUiStore((s) => s.backgroundTheme);
-  useEffect(() => { applyBackgroundTheme(backgroundTheme); }, [backgroundTheme, applyBackgroundTheme]);
+  const backgroundImage = useUiStore((s) => s.backgroundImage);
+  const backgroundImageBlur = useUiStore((s) => s.backgroundImageBlur);
+  // A background picture counts as "a background is on" too: the chrome goes translucent for it
+  // exactly as it does for a gradient ("image" is not a preset id - it only switches the class).
+  useEffect(() => { applyBackgroundTheme(backgroundImage ? (backgroundTheme ?? "image") : backgroundTheme); }, [backgroundTheme, backgroundImage, applyBackgroundTheme]);
   // Painted as this element's own `background-image`, sitting on top of its `bg-app-bg` background
   // -color (see globals.css) - not a separate fixed layer, since the Sidebar/TitleBar/page
   // backgrounds are just later DOM siblings within this same box: as long as their own backgrounds
@@ -346,7 +350,32 @@ function RootLayoutContent() {
   </div>;
 
   // The gradient also as a variable: the phone's status-bar scrim repaints this exact backdrop (see globals.css).
-  return <div className="flex h-screen w-screen flex-col overflow-hidden bg-app-bg text-text" style={{ backgroundImage: backgroundGradient, ...(backgroundGradient ? { "--app-backdrop": backgroundGradient } as CSSProperties : {}) }}>
+  // A background picture takes precedence over the gradient: it is the root's own background-image
+  // too (cover-fit), and the blur is a first-child overlay with backdrop-filter - it blurs only
+  // what is painted below it (the picture), never the pages and chrome painted after it, which is
+  // the whole trick of a user-adjustable wallpaper blur.
+  // A background picture takes precedence over the gradient: it is the root's own background-image
+  // too (cover-fit), and the blur is a first-child overlay with backdrop-filter - it blurs only
+  // what is painted below it (the picture), never the pages and chrome painted after it, which is
+  // the whole trick of a user-adjustable wallpaper blur.
+  const rootBackground = backgroundImage
+    ? { backgroundImage: `url("${backgroundImage}")`, backgroundSize: "cover", backgroundPosition: "center" }
+    : backgroundGradient
+      ? { backgroundImage: backgroundGradient, "--app-backdrop": backgroundGradient } as CSSProperties
+      : {};
+  return <div className="flex h-screen w-screen flex-col overflow-hidden bg-app-bg text-text" style={rootBackground}>
+    {backgroundImage && (
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backdropFilter: `blur(${backgroundImageBlur}px) saturate(1.05)`,
+          WebkitBackdropFilter: `blur(${backgroundImageBlur}px) saturate(1.05)`,
+          // A scrim on top of the blurred picture, so text stays readable over even the busiest
+          // photo; dark under the dark theme, milk under the light one.
+          backgroundColor: theme === "dark" ? "rgba(10, 10, 14, 0.32)" : "rgba(245, 245, 248, 0.38)",
+        }}
+      />
+    )}
     {!isMobile && <TitleBar />}
     <AchievementToast />
     <SearchSpotlight />

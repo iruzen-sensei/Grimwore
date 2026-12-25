@@ -160,6 +160,11 @@ export function JellySlider({
   ariaValueText,
   direction = "ltr",
   onActiveEnd,
+  onDragStart,
+  onDragEnd,
+  bufferedPercent,
+  trackClassName,
+  fillClassName,
 }: {
   value: number;
   min: number;
@@ -178,6 +183,15 @@ export function JellySlider({
   /** Called once when a drag or a keyboard step settles - the "commit on release" the search
    *  filters use, so the list does not re-search on every pixel of the way there. */
   onActiveEnd?: () => void;
+  /** A drag began (a pointer came down on the rail). The player's seek bar uses it to remember
+   *  where the scrub started, for its jump-back pill. */
+  onDragStart?: () => void;
+  /** The drag ended (pointer up or cancelled). Paired with onDragStart. */
+  onDragEnd?: () => void;
+  /** A buffered range as a lighter band inside the track (the player's seek bar). */
+  bufferedPercent?: number;
+  trackClassName?: string;
+  fillClassName?: string;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
@@ -210,6 +224,7 @@ export function JellySlider({
       onPointerDown={(event) => {
         (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
         setActive(true);
+        onDragStart?.();
         move(event.clientX);
       }}
       onPointerMove={(event) => {
@@ -218,16 +233,21 @@ export function JellySlider({
       onPointerUp={(event) => {
         (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
         setActive(false);
+        onDragEnd?.();
         onActiveEnd?.();
       }}
       onPointerCancel={() => {
         setActive(false);
+        onDragEnd?.();
         onActiveEnd?.();
       }}
       onKeyDown={(event) => {
         const next = keyboardValue(value, event.key, min, max, step > 0 ? step : (max - min) / 100, direction);
         if (next !== value) {
+          // Handled keys stop here: a focused slider owns its arrows, so a window-level player
+          // shortcut does not also fire for the same press.
           event.preventDefault();
+          event.stopPropagation();
           setActive(true);
           onChange(next);
           if (keyTimer.current) clearTimeout(keyTimer.current);
@@ -238,7 +258,7 @@ export function JellySlider({
         }
       }}
     >
-      <JellyThumb percent={percent} active={active} label={bubble ?? String(Math.round(value))} color={color} />
+      <JellyThumb percent={percent} active={active} label={bubble ?? String(Math.round(value))} color={color} bufferedPercent={bufferedPercent} trackClassName={trackClassName} fillClassName={fillClassName} />
     </div>
   );
 }
