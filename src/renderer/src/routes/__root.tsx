@@ -21,6 +21,7 @@ import { useAchievementUnlocks } from "@/lib/achievementUnlocks";
 import { hibiki } from "@/lib/hibiki";
 import { BRAND_NAME } from "@shared/brand";
 import { JellyGooDefs } from "@/components/JellySlider";
+import { GlassDefs } from "@/components/GlassDefs";
 import { installGlobalErrorLogging } from "@/lib/log";
 import { useAppZoom } from "@/lib/useAppZoom";
 import { cn } from "@/lib/cn";
@@ -98,6 +99,8 @@ function RootLayout() {
       {/* The Jelly Slider's goo filter, defined once for every slider in the app (see
           JellySlider.tsx - each instance references it by id). */}
       <JellyGooDefs />
+      {/* The liquid glass's refraction lens, once for every glass surface (GlassDefs.tsx). */}
+      <GlassDefs />
       <DeepLinkHandler />
       <RootLayoutContent />
     </SignInPromptProvider>

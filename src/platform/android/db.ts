@@ -60,11 +60,17 @@ export function createAndroidDb(databasePath: string): DbPort & { migrate(): Pro
       };
       const applied = await applyMigrations(journal as MigrationJournal, sqlByTag(), connection, sha256Hex);
       // The journal's timestamp rule can skip a migration on an updated install (see heal.ts);
-      // this PRAGMA check cannot be skipped, and only runs what is really missing.
-      await healSchema({
-        columns: async (table) => (await connection.values(`PRAGMA table_info('${table}')`)).map((row) => String(row[1])),
-        exec: connection.exec,
-      });
+      // this PRAGMA check cannot be skipped, and only runs what is really missing. It must never
+      // be able to take the database down with it: a heal that cannot run is logged and skipped,
+      // not thrown - a failed migrate() would break every DB-backed call on the device.
+      try {
+        await healSchema({
+          columns: async (table) => (await connection.values(`PRAGMA table_info('${table}')`)).map((row) => String(row[1])),
+          exec: connection.exec,
+        });
+      } catch (error) {
+        console.warn(`[db] heal skipped: ${error instanceof Error ? error.message : String(error)}`);
+      }
       return applied;
     },
   };

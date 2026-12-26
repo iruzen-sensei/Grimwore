@@ -28,6 +28,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
 import { hibiki } from "@/lib/hibiki";
 import { useUiStore } from "@/stores/uiStore";
 import { Switch } from "@/components/Switch";
@@ -150,7 +151,6 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
   const [languageFilterOpen, setLanguageFilterOpen] = useState(false);
   const [addRepositoryOpen, setAddRepositoryOpen] = useState(false);
-  const [repositoryPendingRemoval, setRepositoryPendingRemoval] = useState<string | null>(null);
   // The repository whose sources are listed on the Repositories tab; null shows the repositories.
   const [openRepository, setOpenRepository] = useState<string | null>(null);
   const [installingIds, setInstallingIds] = useState<Set<string>>(new Set());
@@ -579,7 +579,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                 urls={repositoryUrls}
                 resultByUrl={resultByUrl}
                 onOpen={showRepository}
-                onRemove={setRepositoryPendingRemoval}
+                onRemove={removeRepository}
               />
             </motion.div>
           )}
@@ -589,13 +589,6 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
       <AnimatePresence>
         {addRepositoryOpen && (
           <AddRepositoryDialog onAdd={addRepository} onClose={() => setAddRepositoryOpen(false)} />
-        )}
-        {repositoryPendingRemoval && (
-          <RemoveRepositoryDialog
-            url={repositoryPendingRemoval}
-            onConfirm={() => { removeRepository(repositoryPendingRemoval); setRepositoryPendingRemoval(null); }}
-            onDismiss={() => setRepositoryPendingRemoval(null)}
-          />
         )}
         {settingsSource && (
           <SourceSettingsDialog source={settingsSource} onClose={() => setSettingsSourceId(null)} />
@@ -1073,9 +1066,9 @@ function RepositoryCard({ url, result, onOpen, onRemove }: { url: string; result
         >
           {copied ? <Check className="h-4 w-4 text-accent-text" strokeWidth={2} /> : <Copy className="h-4 w-4" strokeWidth={2} />}
         </button>
-        <button onClick={onRemove} title={t("sources.repositoriesRemove")} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-rose-400/10 hover:text-rose-400">
-          <Trash2 className="h-4 w-4" strokeWidth={2} />
-        </button>
+        {/* The inline two-step confirm replaces the modal: one press arms it, the second
+            removes - a modal for a one-line confirmation is a stop sign on a side street. */}
+        <InlineConfirm label={t("sources.repositoriesRemove")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" icon={false} onConfirm={onRemove} />
       </div>
     </motion.div>
   );
@@ -1142,19 +1135,6 @@ function AddRepositoryDialog({ onAdd, onClose }: { onAdd: (url: string) => Promi
   );
 }
 
-function RemoveRepositoryDialog({ url, onConfirm, onDismiss }: { url: string; onConfirm: () => void; onDismiss: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Modal onDismiss={onDismiss}>
-      <h2 className="text-base font-bold text-text">{t("sources.repositoriesRemoveConfirmTitle")}</h2>
-      <p className="mt-2 select-text text-sm leading-relaxed text-muted">{t("sources.repositoriesRemoveConfirmMessage", { name: repositoryDisplayName(url) })}</p>
-      <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onDismiss} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-bold text-text transition-opacity hover:opacity-90">{t("sources.repositoriesRemove")}</button>
-      </div>
-    </Modal>
-  );
-}
 
 function CenteredMessage({ text, detail, onRetry }: { text: string; detail?: string; onRetry?: () => void }) {
   const { t } = useTranslation();

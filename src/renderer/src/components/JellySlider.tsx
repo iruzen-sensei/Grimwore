@@ -81,9 +81,11 @@ export function JellyThumb({
     bubble.current.t = active ? 1 : 0;
   }
 
-  useEffect(() => {
-    if (reduced) return;
-    let raf = 0;
+  // The loop runs only while a spring is still travelling: kicked by any render that moved a
+  // target, asleep once both have settled. A page of sliders must not spin 60fps forever.
+  const rafRef = useRef(0);
+  const runLoop = useCallback(() => {
+    if (rafRef.current) return;
     let last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
@@ -93,12 +95,26 @@ export function JellyThumb({
         stepSpring(thumb.current, dt / 4);
         stepSpring(bubble.current, dt / 4);
       }
+      const atRest = (s: Spring) => Math.abs(s.x - s.t) < 0.01 && Math.abs(s.v) < 0.01;
       setFrame((n) => (n + 1) % 1_000_000);
-      raf = requestAnimationFrame(loop);
+      if (atRest(thumb.current) && atRest(bubble.current)) {
+        rafRef.current = 0;
+        return;
+      }
+      rafRef.current = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [reduced]);
+    rafRef.current = requestAnimationFrame(loop);
+  }, []);
+  useEffect(() => {
+    if (reduced) return;
+    runLoop();
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+    };
+  });
 
   const thumbPct = thumb.current.x;
   const rise = bubble.current.x;
@@ -118,8 +134,11 @@ export function JellyThumb({
       </div>
       )}
       {/* The goo layer: blurred copies of the thumb and bubble re-composited atop their
-          union, so the two read as one liquid mass while they overlap. */}
-      <div className="pointer-events-none absolute -inset-x-10 -top-20 h-36" style={{ filter: `url(#${JELLY_GOO_FILTER_ID})` }}>
+          union, so the two read as one liquid mass while they overlap. It spans exactly the
+          track (the filter's own region gives the blur its room) - a wider layer would move
+          every `left: %` off the value's true position, and the thumb would only meet the fill
+          at mid-track. */}
+      <div className="pointer-events-none absolute inset-x-0 -top-20 h-36" style={{ filter: `url(#${JELLY_GOO_FILTER_ID})` }}>
         <div
           className="absolute h-7 w-7 rounded-full"
           style={{ left: `${thumbPct}%`, top: 16, background: color, transform: `translate(-50%, 0) scale(${1 + stretch}, ${1 - stretch * 0.7})` }}

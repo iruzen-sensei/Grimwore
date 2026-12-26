@@ -395,6 +395,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
           "liquid-glass absolute left-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full text-white/90 transition-opacity",
           showChrome ? "pointer-events-none opacity-0" : "opacity-70 hover:opacity-100",
         )}
+        style={{ left: "max(0.75rem, var(--safe-left))", top: "max(0.75rem, var(--safe-top))" }}
       >
         <ChevronLeft className="h-6 w-6" strokeWidth={2} />
       </button>
@@ -409,6 +410,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               exit={{ opacity: 0, y: -12 }}
               transition={{ type: "spring", stiffness: 500, damping: 40 }}
               className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 bg-gradient-to-b from-black/85 to-transparent px-3 pb-8 pt-3"
+              style={{ paddingLeft: "max(0.75rem, var(--safe-left))", paddingRight: "max(0.75rem, var(--safe-right))", paddingTop: "max(0.75rem, var(--safe-top))" }}
             >
               <button
                 onClick={() => navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } })}
@@ -452,6 +454,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               exit={{ opacity: 0, y: 12 }}
               transition={{ type: "spring", stiffness: 500, damping: 40 }}
               className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-8"
+              style={{ paddingLeft: "max(1rem, var(--safe-left))", paddingRight: "max(1rem, var(--safe-right))", paddingBottom: "max(1rem, var(--safe-bottom))" }}
             >
               <button
                 onClick={() => goChapter(prevChapter)}
@@ -724,10 +727,12 @@ function WebtoonView({ pages, initialPage, onNowReading, onTap, registerScrollTo
   // Which page the window is centred on (see PageImage): the scroll handler below moves it,
   // throttled with the progress write it already shares a settle-timer with.
   const [windowIndex, setWindowIndex] = useState(0);
-  // The chapter's page shape, learned from the first page that decodes (pages of one chapter
-  // are near enough the same aspect) - reserved-height placeholders for the not-yet-loaded
-  // ones, so the scroll geometry stops moving around as the window slides.
+  // The chapter's page shape, learned from the first page that decodes - the reserved-height
+  // fallback for pages that have not loaded yet. Each page's OWN ratio is remembered separately
+  // (pages differ: a wide splash among tall strips), so a wrong guess never moves the strip
+  // under the reader once the real page has shown itself.
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
+  const [pageRatios, setPageRatios] = useState<Map<number, number>>(new Map());
   const scrolledToInitial = useRef(false);
 
   const scrollToPage = useCallback((index: number) => {
@@ -793,8 +798,15 @@ function WebtoonView({ pages, initialPage, onNowReading, onTap, registerScrollTo
               src={readerPageSrc(page.url)}
               alt={`Page ${index + 1}`}
               load={pageInLoadingWindow(index, windowIndex)}
-              aspectRatio={aspectRatio}
-              onFirstDecode={setAspectRatio}
+              aspectRatio={pageRatios.get(index) ?? aspectRatio}
+              onFirstDecode={(ratio) => {
+                setAspectRatio((current) => current ?? ratio);
+                setPageRatios((current) => {
+                  const next = new Map(current);
+                  next.set(index, ratio);
+                  return next;
+                });
+              }}
             />
           </div>
         ))}

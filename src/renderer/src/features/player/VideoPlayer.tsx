@@ -40,9 +40,6 @@ import {
   TriangleAlert,
   Type,
   Undo2,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import type { Episode, PlayerLink, VideoSegment } from "@shared/types";
 import { audioTrackOptions, pickLinkForAudioTrack, pickLinkForDimension, pickLinkForQuality, playerOptions, qualityOptions, translationOptions } from "@/lib/playerLinks";
@@ -78,6 +75,7 @@ import { minutesLeft, SLEEP_TIMER_CHOICES, sleepTimerTakesEpisodeEnd, useSleepTi
 import { attachStableVolume } from "./stableVolume";
 import { codecFamily, preferredEfficientCodecs, redundantAvcLevels } from "@/lib/efficientCodecs";
 import { isWebGpuAvailable, startUpscaler, type UpscaleMode, type UpscalerState } from "./upscaler";
+import { MuteToggle } from "@/components/uibrik/MuteToggle";
 
 // One entry in the subtitle picker, and what actually backs a rendered <track> - `url` is always
 // already a playable WebVTT source (a source's own .vtt passed through as-is, or an SRT/ASS
@@ -3008,11 +3006,6 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     toggleFullscreenNow();
   };
 
-  const onMuteButtonClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    toggleMute();
-  };
-
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   // The phone's bars span the full width with a gradient behind them, so a tap on the empty part of
   // one is a tap on the picture: it must reach the container (to hide the controls), while a tap on a
@@ -3035,7 +3028,6 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     if (video && resume) video.play().catch((error: unknown) => logPlayRequestFailure("abandoned switch", error)).finally(() => setPlaying(!video.paused));
   }, [unplayable, switchingSource, link]);
 
-  const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   // What the clock and seek bar actually render - the frozen snapshot while a switch is still
   // settling (see frozenDisplayRef above), the element's real state otherwise. Every other use of
   // currentTime/duration in this file (segment detection, onProgress, the seek ratio math) keeps
@@ -3732,9 +3724,11 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
                   className="h-6 w-20 shrink-0"
                 />
               </div>
-              <button onClick={onMuteButtonClick} className="relative z-10 flex h-8 w-8 items-center justify-center text-white/80 transition-colors hover:text-white">
-                <VolumeIcon className="h-[18px] w-[18px]" strokeWidth={2} />
-              </button>
+              {/* The stop on the wrapper keeps the press from hiding the controls bar (the old
+                  button stopped its own click); MuteToggle's own press carries no event. */}
+              <span onClick={stop} className="relative z-10">
+                <MuteToggle muted={muted || volume === 0} onMutedChange={() => toggleMute()} variant="ghost" size="sm" className="text-white/80" />
+              </span>
             </div>
             {/* YouTube's CC button: one click on/off, and "on" is simply the first track in the list -
                 picking a specific one (or adding a file) lives in the settings menu. Always there,

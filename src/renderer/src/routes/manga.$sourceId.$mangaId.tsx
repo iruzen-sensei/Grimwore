@@ -631,7 +631,7 @@ function MobileChrome({ title, posterUrl, siteUrl, onBack }: { title: string; po
         </div>
         {siteUrl && (
           <a href={siteUrl} target="_blank" rel="noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full active:bg-text/10" aria-label={t("detail.openOnSite")}>
-            <ExternalLink className="h-4.5 w-4.5" strokeWidth={2} />
+            <ExternalLink className="h-[18px] w-[18px]" strokeWidth={2} />
           </a>
         )}
       </div>
