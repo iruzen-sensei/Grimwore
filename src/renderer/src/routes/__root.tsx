@@ -373,9 +373,9 @@ function RootLayoutContent() {
         style={{
           backdropFilter: `blur(${backgroundImageBlur}px) saturate(1.05)`,
           WebkitBackdropFilter: `blur(${backgroundImageBlur}px) saturate(1.05)`,
-          // A scrim on top of the blurred picture, so text stays readable over even the busiest
-          // photo; dark under the dark theme, milk under the light one.
-          backgroundColor: theme === "dark" ? "rgba(10, 10, 14, 0.32)" : "rgba(245, 245, 248, 0.38)",
+          // No scrim: the user's picture is shown as they picked it, not under a tint. Readability
+          // over a busy image is what the blur control is for (Settings > Appearance) - 0 shows the
+          // picture untouched, and the chrome's own glass keeps its own contrast.
         }}
       />
     )}

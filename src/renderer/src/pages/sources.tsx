@@ -29,6 +29,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
+import { Pagination } from "@/components/uibrik/Pagination";
 import { hibiki } from "@/lib/hibiki";
 import { useUiStore } from "@/stores/uiStore";
 import { Switch } from "@/components/Switch";
@@ -737,7 +738,14 @@ function ExtensionsTab({
   activeMangaSourceId: string | null;
 }) {
   const { t } = useTranslation();
-  const { shown: availableShown, sentinel } = useProgressiveList(available.length);
+  // The available list is paged, not spilled out whole: a repository can carry hundreds of cards,
+  // and pages under the count-bearing section header show its size honestly. Back to page 1
+  // whenever the list itself changes (a search, a filter, a different repository).
+  const [availablePage, setAvailablePage] = useState(1);
+  const availablePages = Math.max(1, Math.ceil(available.length / AVAILABLE_PAGE_SIZE));
+  const page = Math.min(availablePage, availablePages);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { setAvailablePage(1); }, [available.length]);
   if (state === "loading") return <CenteredMessage text={t("sources.repositoryLoading")} />;
   if (state === "error") return <CenteredMessage text={t("sources.repositoryError")} detail={errorMessage} onRetry={onRetry} />;
   if (isEmpty) return <CenteredMessage text={emptyText ?? t("sources.noResults")} />;
@@ -773,46 +781,37 @@ function ExtensionsTab({
       )}
       {available.length > 0 && (
         <>
+          <div ref={listTopRef} />
           <SectionHeader title={t("sources.availableSection", { count: available.length })} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
             <AnimatePresence initial={false}>
-              {available.slice(0, availableShown).map((extension) => (
+              {available.slice((page - 1) * AVAILABLE_PAGE_SIZE, page * AVAILABLE_PAGE_SIZE).map((extension) => (
                 <ExtensionCard key={extension.id} extension={extension} installedVersion={null} installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={false} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
               ))}
             </AnimatePresence>
           </div>
-          {/* Keyed by the count: a fresh node is observed afresh, so a sentinel still in view asks again. */}
-          {availableShown < available.length && <div key={availableShown} ref={sentinel} className="h-24" />}
+          {availablePages > 1 && (
+            <Pagination
+              label={t("common.pagination")}
+              page={page}
+              total={availablePages}
+              onPageChange={(to) => {
+                setAvailablePage(to);
+                // The controls sit under a page's worth of cards; a page turn should land back
+                // at the top of the list, not leave the reader six rows down in the new page.
+                listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="mt-4"
+            />
+          )}
         </>
       )}
     </div>
   );
 }
 
-const PROGRESSIVE_CHUNK = 24;
-
-/**
- * On the phone, how many of a long list to render: a first screenful, then another chunk each time the
- * sentinel under them comes near the viewport. Rendering every source of every repository at once
- * (hundreds of cards) held up entering the page by a sixth of a second. Desktop renders all.
- */
-function useProgressiveList(total: number): { shown: number; sentinel: (node: HTMLDivElement | null) => void } {
-  const [shown, setShown] = useState(isMobile ? PROGRESSIVE_CHUNK : Infinity);
-  const observer = useRef<IntersectionObserver | null>(null);
-  const sentinel = useCallback((node: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    if (!node) return;
-    observer.current = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setShown((count) => count + PROGRESSIVE_CHUNK);
-      },
-      { rootMargin: "800px 0px" },
-    );
-    observer.current.observe(node);
-  }, []);
-  useEffect(() => () => observer.current?.disconnect(), []);
-  return { shown: Math.min(shown, total), sentinel };
-}
+/** One page of the repositories' available list - 24 cards is a screenful everywhere. */
+const AVAILABLE_PAGE_SIZE = 24;
 
 const MOBILE_CARD_STYLE: React.CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 104px" };
 

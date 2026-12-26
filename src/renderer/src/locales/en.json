@@ -53,7 +53,8 @@
     "cloudflareSolve": "Pass the check",
     "cloudflareSolving": "Waiting for the check…",
     "back": "Back",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "pagination": "Pagination"
   },
   "catalog": {
     "searchPlaceholder": "Search anime",
@@ -344,7 +345,9 @@
         "hiatus": "Hiatus"
       },
       "findOption": "Find…",
-      "done": "Done"
+      "done": "Done",
+      "picked": "picked",
+      "of": "of"
     },
     "recent": "Recent searches",
     "clearRecent": "Clear",

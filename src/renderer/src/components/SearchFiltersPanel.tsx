@@ -16,6 +16,7 @@ import {
   type ChipState,
 } from "@/lib/searchFilters";
 import { ageRatingRank, chipIconFor, inDisplayOrder, isSortFilter, isAgeRatingFilter, isConnectedToggle, optionIcon, singleYearOptions, yearOptions } from "@/lib/filterVisuals";
+import { InterestPicker } from "@/components/uibrik/InterestPicker";
 import type { LucideIcon } from "lucide-react";
 import type { FilterValue, SearchFilterDef, SearchFilterOption } from "@shared/types";
 
@@ -455,6 +456,44 @@ export function LongList({ def, value, onChange }: { def: SearchFilterDef; value
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
+  // A multi-kind long list (genres) becomes the Interest Picker: picks fly into a tray at the top
+  // while the pool keeps the search, and the count rolls as they come and go. Tristate lists keep
+  // their chips - include/exclude is two states a tray cannot say. The picker carries its own
+  // header (the count lives there), so it does not sit inside a FilterSection.
+  if (def.type === "multi") {
+    const picked = Array.isArray(value) ? value : [];
+    const pickedIds = new Set(picked);
+    // A pick that does not match the needle stays in the tray: the tray is what is chosen, not
+    // what the pool is showing.
+    const options = (needle
+      ? (def.options ?? []).filter((o) => o.title.toLowerCase().includes(needle) || pickedIds.has(o.id))
+      : def.options ?? []
+    ).map((o) => ({ value: o.id, label: optionLabel(def, o, t) }));
+    return (
+      <div className="flex flex-col gap-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" strokeWidth={2} />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("search.filters.findOption")}
+            className="h-8 w-full rounded-lg border border-border bg-text/[.04] pl-8 pr-2.5 text-xs text-text outline-none focus:border-accent/70"
+          />
+        </div>
+        <InterestPicker
+          options={options}
+          value={picked}
+          onValueChange={onChange}
+          min={0}
+          title={t(`search.filters.${def.id}`, { defaultValue: def.title })}
+          placeholder={t("search.filters.findOption")}
+          footer={null}
+          pickedText={t("search.filters.picked")}
+          ofText={t("search.filters.of")}
+        />
+      </div>
+    );
+  }
   const shown = needle ? { ...def, options: (def.options ?? []).filter((o) => o.title.toLowerCase().includes(needle)) } : def;
   return (
     <FilterSection title={t(`search.filters.${def.id}`, { defaultValue: def.title })}>

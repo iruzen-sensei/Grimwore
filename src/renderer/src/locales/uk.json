@@ -53,7 +53,8 @@
     "cloudflareSolve": "Пройти перевірку",
     "cloudflareSolving": "Чекаємо на перевірку…",
     "back": "Назад",
-    "confirm": "Підтвердити"
+    "confirm": "Підтвердити",
+    "pagination": "Сторінки"
   },
   "catalog": {
     "searchPlaceholder": "Пошук аніме",
@@ -348,7 +349,9 @@
         "hiatus": "Призупинено"
       },
       "findOption": "Знайти…",
-      "done": "Готово"
+      "done": "Готово",
+      "picked": "вибрано",
+      "of": "з"
     },
     "recent": "Нещодавні запити",
     "clearRecent": "Очистити",

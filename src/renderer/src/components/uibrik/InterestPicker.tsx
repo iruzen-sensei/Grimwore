@@ -52,6 +52,10 @@ export type InterestPickerProps = {
   title?: string;
   /** Shown in the empty tray. */
   placeholder?: string;
+  /** Text after the count when there is no cap - localized by the host. */
+  pickedText?: string;
+  /** Joins the count and the cap - localized by the host. */
+  ofText?: string;
   continueLabel?: string;
   onContinue?: (picked: string[]) => void;
   /** Seconds a chip takes to fly between the row and the tray. */
@@ -73,6 +77,8 @@ export function InterestPicker({
   max,
   title = "What are you into?",
   placeholder = "Pick a few to start",
+  pickedText = "picked",
+  ofText = "of",
   continueLabel = "Continue",
   onContinue,
   duration = 0.45,
@@ -170,7 +176,7 @@ export function InterestPicker({
           >
             <Count value={tray.length} reduce={reduce} />
           </span>
-          {max !== undefined ? ` of ${max}` : ` picked`}
+          {max !== undefined ? ` ${ofText} ${max}` : ` ${pickedText}`}
         </p>
       </div>
 

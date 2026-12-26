@@ -47,7 +47,7 @@ def post(path, body):
         raise SystemExit(1)
 
 # Serve the APK over localhost HTTP; the host downloads from a URL.
-apk_url = "https://github.com/keiyoushi/extensions/releases/download/820900c-0/tachiyomi-all.achymanga-v1.6.1.apk"
+apk_url = "https://github.com/keiyoushi/extensions/releases/download/9b6656f-0/tachiyomi-all.mangadex-v1.6.8.apk"
 print("\n== install from the real keiyoushi release URL ==")
 print(json.dumps(post("/install", {"url": apk_url}), indent=1)[:400])
 
