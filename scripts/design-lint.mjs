@@ -34,6 +34,9 @@ for (const file of files) {
       if (value === undefined) continue;
       if (value.includes("/") && !/^\d+\/\d+$/.test(value)) continue; // prose, not a class
       if (/^\d+\/\d+$/.test(value)) continue; // fractions (w-4/5) are scale members
+      // Only numeric/variable-shaped values can be off-scale; "gap-filled", "px-based" and
+      // friends are prose from comments that the class matcher cannot tell apart.
+      if (!/^(?:\d|var\(|calc\()/.test(value)) continue;
       if (!SCALE.has(value) && !NAMED.has(value) && !value.startsWith("var(") && !value.startsWith("calc(")) {
         violations.push(`${file.replace(ROOT + "/", "")}: "${token}" is off the spacing scale`);
       }
