@@ -66,7 +66,8 @@ export function MobileHero({ slides, label, sourceName }: { slides: HeroSlide[];
     <div
       className="relative -mt-[var(--safe-top)] overflow-hidden"
       // pan-y: the page still scrolls vertically under a finger; sideways movement comes here.
-      style={{ height: "calc(min(46vh, 420px) + var(--safe-top))", minHeight: 340, touchAction: "pan-y" }}
+      style={{ height: "calc(min(46vh, 420px) + var(--safe-top))", minHeight: "min(340px, 70vh)", touchAction: "pan-y" }}
+      /* 70vh: a 340px floor on a 390px-tall landscape phone covered the tab bar and the row below it. */
       onPointerDown={(event) => {
         drag.current = { x: event.clientX, y: event.clientY, dx: 0, horizontal: null };
         swiped.current = false;

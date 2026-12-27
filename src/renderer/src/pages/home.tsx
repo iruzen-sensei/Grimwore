@@ -360,7 +360,7 @@ function HomeTitles({ layout = "row", children }: { layout?: "row" | "grid"; chi
  */
 function HeroSkeleton() {
   if (isMobile) {
-    return <div aria-hidden className="relative -mt-[var(--safe-top)] overflow-hidden" style={{ height: "calc(min(46vh, 420px) + var(--safe-top))", minHeight: 340 }}>
+    return <div aria-hidden className="relative -mt-[var(--safe-top)] overflow-hidden" style={{ height: "calc(min(46vh, 420px) + var(--safe-top))", minHeight: "min(340px, 70vh)" }}>
       <div className="skeleton absolute inset-0 opacity-60" />
       <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 30%, rgb(var(--color-bg) / 0.85) 80%, rgb(var(--color-bg)))" }} />
       <div className="absolute inset-x-0 bottom-0 px-4 pb-4">
