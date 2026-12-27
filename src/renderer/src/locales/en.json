@@ -17,7 +17,7 @@
     "next": "Next",
     "done": "Done",
     "welcome": {
-      "title": "Welcome to hibiki",
+      "title": "Welcome to {{name}}",
       "description": "Let's set up the app in a couple of steps so you can start watching right away.",
       "kicker": "Welcome",
       "lead": "A catalog, a player and a library that remembers where you stopped. The anime comes from sources you add.",
@@ -70,6 +70,8 @@
     "openCatalog": "Open catalog",
     "emptySourcesTitle": "Your catalog starts with a source",
     "emptySourcesText": "Add an anime source to see what is popular, browse its catalog, and continue watching.",
+    "noAnimeSourceTitle": "No anime source yet",
+    "noAnimeSourceText": "Your manga is in Library. Add an anime source to see what is popular and continue watching here.",
     "openSources": "Open sources",
     "sourceUnavailableTitle": "{{source}} isn't responding",
     "sourceUnavailableText": "Check your connection or try again in a bit.",

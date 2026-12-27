@@ -78,12 +78,15 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
   // Subscribed, not getState(): a name or logo picked in Settings before finishing onboarding
   // (or reset back into it) shows here as it is picked.
   const brandLogo = brandingStore((s) => s.brandLogo);
+  // The same name the phone's first screen and every other surface use - a renamed build must not
+  // greet people with the desktop's old literal.
+  const brandName = brandingStore((s) => s.brandName);
   return (
     <div className="flex max-w-sm flex-col items-center text-center">
       <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-white shadow-2xl">
         <img src={brandLogo ?? appIcon} alt="" className="h-20 w-20 object-contain" />
       </div>
-      <h1 className="mt-8 text-3xl font-bold text-text">{t("onboarding.welcome.title")}</h1>
+      <h1 className="mt-8 text-3xl font-bold text-text">{t("onboarding.welcome.title", { name: brandName?.trim() || BRAND_NAME })}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">{t("onboarding.welcome.description")}</p>
       <button onClick={onNext} className="mt-8 rounded-xl bg-accent px-6 py-3 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90">
         {t("onboarding.getStarted")}

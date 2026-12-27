@@ -235,6 +235,19 @@ function AnimeHomeBody() {
     queryClient.invalidateQueries({ queryKey: ["recent-progress"] }),
     queryClient.invalidateQueries({ queryKey: ["recommendations"] }),
   ]);
+  // The manga continue-reading row is shown whether or not an anime source is installed: it is local.
+  const mangaContinueRow = (continueReading.length > 0 ? <Section title={t("manga.continueReading")}>
+          {/* The card's own hover progress bar (the same one the continue-watching pool uses)
+              shows where the chapter stands; the read chapters' fraction of the title would be a
+              less useful line here, so it is the current chapter's own progress. */}
+          <HomeTitles>{continueReading.map(({ title, progress }) => (
+            <AnimeCard
+              key={`${progress.sourceId}:${progress.mangaId}`}
+              anime={title}
+              progress={progress.read ? 100 : progress.pages > 0 ? (progress.page / progress.pages) * 100 : undefined}
+            />
+          ))}</HomeTitles>
+        </Section> : null);
   return <div className="relative min-h-full bg-app-bg pb-12">
     <PullToRefresh onRefresh={refreshHome} />
     {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork /></div>}
@@ -260,18 +273,7 @@ function AnimeHomeBody() {
         {/* The manga counterpart of the row above: the last chapter read of each manga in progress.
             Titles come from the offline cache (a manga is cachedAnime like any anime), so the row
             renders instantly and survives the source being unreachable. */}
-        {continueReading.length > 0 && <Section title={t("manga.continueReading")}>
-          {/* The card's own hover progress bar (the same one the continue-watching pool uses)
-              shows where the chapter stands; the read chapters' fraction of the title would be a
-              less useful line here, so it is the current chapter's own progress. */}
-          <HomeTitles>{continueReading.map(({ title, progress }) => (
-            <AnimeCard
-              key={`${progress.sourceId}:${progress.mangaId}`}
-              anime={title}
-              progress={progress.read ? 100 : progress.pages > 0 ? (progress.page / progress.pages) * 100 : undefined}
-            />
-          ))}</HomeTitles>
-        </Section>}
+        {mangaContinueRow}
         {continuations.length > 0 && <Section title={t("catalog.continuations")}>
           <HomeTitles>{continuations.map(({ anime }) => <AnimeCard key={anime.id} anime={anime} />)}</HomeTitles>
         </Section>}
@@ -293,6 +295,22 @@ function AnimeHomeBody() {
         </Section>}
       </div>
     </>}
+    {!source && sources.data && sources.data.length > 0 && <div className="space-y-12 px-8 pt-10 mobile:space-y-8 mobile:px-4 mobile:pt-5">
+      {mangaContinueRow}
+      <NoAnimeSource />
+    </div>}
+  </div>;
+}
+/** Installed sources, none of them anime: the anime home has nothing to show, so it says what to add. */
+function NoAnimeSource() {
+  const { t } = useTranslation();
+  return <div className="flex min-h-[320px] items-center justify-center py-12">
+    <div className="max-w-sm text-center">
+      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div>
+      <h1 className="text-xl font-bold text-text">{t("catalog.noAnimeSourceTitle")}</h1>
+      <p className="mt-3 text-sm leading-6 text-muted">{t("catalog.noAnimeSourceText")}</p>
+      <Link to="/sources" className="mt-6 inline-flex rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110 mobile:rounded-full mobile:px-5">{t("nav.sources")}</Link>
+    </div>
   </div>;
 }
 /** A source title as the shared carousel wants it - see HeroSlide for why this mapping exists at
