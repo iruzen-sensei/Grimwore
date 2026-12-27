@@ -433,6 +433,10 @@ function RootLayoutContent() {
               "mobile:overflow-x-hidden mobile:pb-[var(--tabbar-space)] mobile:pt-[var(--safe-top)]",
               isActive ? "flex-1" : "hidden",
             )}
+            // Settings is a long list that opens under the floating tab bar. A short fade over the
+            // bar's band reads as the list passing beneath it rather than a row cut off. The
+            // end-of-scroll padding (--tabbar-space) keeps the last row fully clear of the fade.
+            style={isMobile && path === "/settings" ? { WebkitMaskImage: "linear-gradient(to bottom, black calc(100% - 4rem), transparent 100%)", maskImage: "linear-gradient(to bottom, black calc(100% - 4rem), transparent 100%)" } : undefined}
           >
             <PageActiveContext.Provider value={isActive}><Suspense fallback={<PageShellFallback path={path} />}><Page /></Suspense></PageActiveContext.Provider>
           </div>;
