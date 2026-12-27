@@ -169,8 +169,8 @@ function TitleCard({ group, locale, onRemoveEpisode, onRemoveTitle }: {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
-      <div className="flex items-center gap-3.5 p-3.5 pb-3">
-        <Link to="/anime/$sourceId/$animeId" params={{ sourceId: group.sourceId, animeId: group.animeId }} className="group flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 p-3.5 pb-3">
+        <Link to="/anime/$sourceId/$animeId" params={{ sourceId: group.sourceId, animeId: group.animeId }} className="group flex min-w-0 flex-1 basis-56 items-center gap-3.5">
           <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
             {group.animePosterUrl && <PosterImage lazy src={group.animePosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
@@ -183,7 +183,7 @@ function TitleCard({ group, locale, onRemoveEpisode, onRemoveTitle }: {
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" strokeWidth={2.2} />
         </Link>
-        <InlineConfirm label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
+        <InlineConfirm className="ml-auto shrink-0" label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
       </div>
       <div className="divide-y divide-border/60 border-t border-border/60">
         <AnimatePresence initial={false}>
@@ -223,10 +223,10 @@ function EpisodeRow({ episode, progress, locale, onRemove }: { episode: Download
         </span>
         <span className="relative min-w-0 flex-1">
           <span className={cn("block truncate text-[14px] font-semibold", watched ? "text-text/60" : "text-text/90")}>{episode.episodeLabel}</span>
-          <span className="mt-0.5 flex items-center gap-2.5 text-[12px] tabular-nums text-muted">
-            {minutes !== null && <span className="flex items-center gap-1"><Clock className="h-3 w-3" strokeWidth={2.2} />{t("downloads.minutes", { count: minutes })}</span>}
-            <span>{formatBytes(episode.fileSizeBytes)}</span>
-            <span className="truncate">{new Date(episode.downloadedAt).toLocaleDateString(locale, { day: "numeric", month: "short" })}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] tabular-nums text-muted">
+            {minutes !== null && <span className="flex items-center gap-1 whitespace-nowrap"><Clock className="h-3 w-3 shrink-0" strokeWidth={2.2} />{t("downloads.minutes", { count: minutes })}</span>}
+            <span className="whitespace-nowrap">{formatBytes(episode.fileSizeBytes)}</span>
+            <span className="whitespace-nowrap">{new Date(episode.downloadedAt).toLocaleDateString(locale, { day: "numeric", month: "short" })}</span>
           </span>
           {/* Laid over the row's bottom padding, so a row with progress is as tall as one without. */}
           {percent > 0 && (
@@ -260,8 +260,8 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
-      <div className="flex items-center gap-3.5 p-3.5 pb-3">
-        <Link to="/manga/$sourceId/$mangaId" params={{ sourceId: group.sourceId, mangaId: group.mangaId }} className="group flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 p-3.5 pb-3">
+        <Link to="/manga/$sourceId/$mangaId" params={{ sourceId: group.sourceId, mangaId: group.mangaId }} className="group flex min-w-0 flex-1 basis-56 items-center gap-3.5">
           <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
             {group.mangaPosterUrl && <PosterImage lazy src={group.mangaPosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
@@ -274,7 +274,7 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" strokeWidth={2.2} />
         </Link>
-        <InlineConfirm label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
+        <InlineConfirm className="ml-auto shrink-0" label={t("downloads.removeAll")} confirmLabel={t("common.confirm")} cancelLabel={t("common.cancel")} size="sm" onConfirm={onRemoveTitle} />
       </div>
       <div className="divide-y divide-border/60 border-t border-border/60">
         <AnimatePresence initial={false}>
