@@ -282,11 +282,11 @@ function MangaDetailPage() {
             <Link
               to="/read/$sourceId/$mangaId/$chapterId"
               params={{ sourceId, mangaId, chapterId: continueChapter.id }}
-              className="mt-4 inline-flex items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
+              className="mt-4 inline-flex max-w-full min-w-0 items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
             >
               <BookOpen className="h-4 w-4" strokeWidth={2.25} />
               {progressByChapter.size > 0 ? t("manga.continueReading") : t("manga.startReading")}
-              <span className="max-w-56 truncate opacity-80">· {continueChapter.title || t("manga.chapterShort", { number: continueChapter.number })}</span>
+              <span className="min-w-0 max-w-56 truncate opacity-80">· {continueChapter.title || t("manga.chapterShort", { number: continueChapter.number })}</span>
             </Link>
           )}
           {title?.description && (
@@ -304,9 +304,10 @@ function MangaDetailPage() {
 
       {/* Chapters */}
       <div className="mx-auto w-full max-w-6xl px-8 pt-10 mobile:px-4 mobile:pt-8">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
           <h2 className="text-xl font-bold tracking-[-.02em] text-text mobile:text-lg">{t("manga.chapters")}</h2>
-          <div className="flex items-center gap-2">
+          {/* Wraps onto a line of its own on a phone: download, unread and sort do not fit beside the title. */}
+          <div className="flex flex-wrap items-center gap-2">
             <DownloadButton
               label={t("manga.download")}
               size="sm"
