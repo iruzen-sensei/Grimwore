@@ -9,6 +9,7 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import { ArrowDown01, ArrowDown10, ArrowLeft, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X } from "lucide-react";
 import { CommentsSection } from "@/components/CommentsSection";
+import { ScrollRow } from "@/components/ScrollRow";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
 import { cloudflareCheckOf } from "@shared/cloudflare";
 import { RatingButton, SourceRatings } from "@/components/RatingButton";
@@ -472,7 +473,7 @@ function AnimeDetailPage() {
             {t("detail.episodes")}
             {activeGroup && <span className="text-sm font-semibold tabular-nums text-muted">{activeGroup.episodes.length}</span>}
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {groups.length > 1 && <GroupDropdown groups={groups} activeGroupId={activeGroup?.id} onSelect={setActiveGroupId} align="right" />}
             {/* One dub is not a choice: named, but not something to press. */}
             {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
@@ -499,7 +500,7 @@ function AnimeDetailPage() {
             {activeGroup && activeGroup.episodes.length > 1 && (
               <button
                 onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)}
-                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text"
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text"
               >
                 <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
                 {episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")}
@@ -609,6 +610,9 @@ function AnimeDetailPage() {
       {/* Last on the page, and only for a source that has them: comments are the one section here
           that is about the site rather than about the title. */}
       {source && <CommentsSection source={source} animeId={animeId} />}
+      {/* The pinned bar below is fixed, so it would sit over the last episodes once the page is scrolled to
+          its end; this reserves the room it takes, so the list can always come clear of it. */}
+      {isMobile && <div aria-hidden style={{ height: "calc(5.5rem + var(--safe-bottom))" }} />}
       {/* The phone keeps the page's one main action pinned under the thumb, where the tab bar sits on
           other screens. */}
       {/* Portaled out of the page, as are the round buttons at the top (MobileTitleChrome): a page
@@ -1004,7 +1008,7 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
       </div>
     </div>
     {/* One line the thumb scrolls, instead of genres wrapping into a block of chips. */}
-    {anime.genres && anime.genres.length > 0 && <div className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
+    {anime.genres && anime.genres.length > 0 && <ScrollRow className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</ScrollRow>}
     <RecommendationNote sourceId={sourceId} animeId={animeId} className="mt-3 text-left" />
     {anime.description && <div className="mt-3.5 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
       <p ref={descriptionRef} className="select-text text-[13.5px] leading-[1.55] text-muted">{anime.description}</p>

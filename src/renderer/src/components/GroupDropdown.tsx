@@ -74,16 +74,16 @@ export function GroupDropdown({ groups, activeGroupId, onSelect, align = "left" 
   }
 
   return (
-    <div className="relative inline-block">
+    <div className="relative inline-block max-w-full min-w-0">
       <button
         ref={buttonRef}
         type="button"
         onClick={toggleOpen}
-        className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1]"
+        className="flex min-w-0 max-w-full items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1]"
       >
-        <Mic className="h-4 w-4 text-muted" strokeWidth={2} />
-        {active.title}{active.qualityLabel ? ` · ${active.qualityLabel}` : ""}
-        <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", open && "rotate-180")} strokeWidth={2} />
+        <Mic className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
+        <span className="truncate">{active.title}{active.qualityLabel ? ` · ${active.qualityLabel}` : ""}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} strokeWidth={2} />
       </button>
       <AnimatePresence>
         {open && (
