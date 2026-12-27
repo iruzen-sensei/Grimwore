@@ -971,6 +971,18 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
   };
   const shownFrom = series[firstShown];
   const shownTo = series[Math.min(series.length - 1, firstShown + WEEK - 1)];
+  // One dot per week in the series, the week on screen lit: swiping is otherwise a guess about how
+  // far back the chart goes. The dots count from the latest week, which is the one shown first.
+  // The snap points the strip lands on: whole weeks back from today, then the partial week at the start.
+  const weekStarts: number[] = [];
+  for (let i = series.length - WEEK; i > 0; i -= WEEK) weekStarts.push(i);
+  weekStarts.push(0);
+  weekStarts.reverse();
+  const weekCount = weekStarts.length;
+  let activeWeek = 0;
+  weekStarts.forEach((start, index) => {
+    if (Math.abs(start - firstShown) <= Math.abs(weekStarts[activeWeek] - firstShown)) activeWeek = index;
+  });
 
   const dateOf = (key: string) => {
     const [y, m, d] = key.split("-").map(Number);
@@ -1026,6 +1038,17 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
           );
         })}
       </div>
+      {weekCount > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-1.5" role="img" aria-label={`${activeWeek + 1} / ${weekCount}`}>
+          {Array.from({ length: weekCount }, (_, week) => (
+            <span
+              key={week}
+              aria-hidden="true"
+              className={cn("h-1.5 rounded-full transition-all duration-300", week === activeWeek ? "w-4 bg-accent" : "w-1.5 bg-text/20")}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
