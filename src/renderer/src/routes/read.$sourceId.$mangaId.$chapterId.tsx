@@ -900,21 +900,25 @@ function PagedView({ pages, pageIndex, direction, fit, doublePage, initialPage, 
           to scroll from its top, and a centered flex child clips its top half instead.
           A spread reads like the tankobon it came from: the pair's first page on the side its
           direction calls the beginning (left in LTR, right in RTL). */}
-      <div ref={scrollerRef} className="flex min-h-0 flex-1 gap-0 overflow-auto" style={{ flexDirection: direction === "rtl" && secondPage ? "row-reverse" : "row" }}>
-        {page && (
-          <PageImage
-            src={readerPageSrc(page.url)}
-            alt={`Page ${pageIndex + 1}`}
-            fit={fit}
-          />
-        )}
-        {secondPage && (
-          <PageImage
-            src={readerPageSrc(secondPage.url)}
-            alt={`Page ${pageIndex + 2}`}
-            fit={fit}
-          />
-        )}
+      <div ref={scrollerRef} className="flex min-h-0 flex-1 overflow-auto">
+        {/* One group holds the spread: the pair is centred as a unit and sits flush, with no
+            gap between the two pages (per-page auto margins split the free width four ways). */}
+        <div className="m-auto flex h-full" style={{ flexDirection: direction === "rtl" && secondPage ? "row-reverse" : "row" }}>
+          {page && (
+            <PageImage
+              src={readerPageSrc(page.url)}
+              alt={`Page ${pageIndex + 1}`}
+              fit={fit}
+            />
+          )}
+          {secondPage && (
+            <PageImage
+              src={readerPageSrc(secondPage.url)}
+              alt={`Page ${pageIndex + 2}`}
+              fit={fit}
+            />
+          )}
+        </div>
       </div>
       {/* Edge affordances: arrows pointing the way the story goes. */}
       <button
@@ -971,7 +975,7 @@ function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, cla
 
   if (fit) {
     return (
-      <div className="relative m-auto flex min-h-full select-none items-center justify-center">
+      <div className="relative flex min-h-full select-none items-center justify-center">
         {error ? (
           <div className="flex aspect-[3/4] w-[50vmin] flex-col items-center justify-center gap-3 bg-white/[.03] text-white/60">
             <TriangleAlert className="h-7 w-7 text-amber-300/80" strokeWidth={1.5} />
