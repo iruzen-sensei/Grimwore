@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
@@ -8,6 +8,7 @@ import { hibiki } from "@/lib/hibiki";
 import { AnimeCard, type AnimeCardSource } from "@/components/AnimeCard";
 import { usePopoverTheme } from "@/lib/usePopoverTheme";
 import { cn } from "@/lib/cn";
+import { edgeFadeStyle, useScrollEdges } from "@/lib/scrollEdges";
 import { isMobile } from "@/lib/mobile";
 import { LibrarySegments } from "@/components/MobilePageHeader";
 import { ALL_LIBRARY_CATEGORIES, LIBRARY_CATEGORY_ICONS, LIBRARY_CATEGORY_LABEL_KEYS } from "@/lib/libraryCategories";
@@ -28,6 +29,8 @@ export function LibraryPage() {
     return map;
   }, [entries]);
   const visible = filter === "all" ? entries : entries.filter((e) => e.category === filter);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const chipEdges = useScrollEdges(chipsRef);
 
   return (
     <div className="min-h-full bg-app-bg px-8 py-8 pb-16 mobile:px-4 mobile:pb-6 mobile:pt-4">
@@ -35,7 +38,7 @@ export function LibraryPage() {
           sidebar's own entries on desktop). */}
       {isMobile && <LibrarySegments active="/library" />}
       {libraryQuery.isError && <ErrorBanner message={(libraryQuery.error as Error).message} />}
-      <div className="mb-6 flex flex-wrap gap-2 mobile:[scrollbar-width:none] mobile:-mx-4 mobile:mb-4 mobile:flex-nowrap mobile:overflow-x-auto mobile:px-4">
+      <div ref={chipsRef} style={edgeFadeStyle(chipEdges)} className="mb-6 flex flex-wrap gap-2 mobile:[scrollbar-width:none] mobile:-mx-4 mobile:mb-4 mobile:flex-nowrap mobile:overflow-x-auto mobile:px-4">
         <CategoryChip active={filter === "all"} onClick={() => setFilter("all")} label={t("library.filterAll")} count={entries.length} />
         {ALL_LIBRARY_CATEGORIES.map((category) => (
           <CategoryChip

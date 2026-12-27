@@ -27,6 +27,7 @@ import { WatchStyleCard } from "@/components/WatchStyle";
 import { computeWatchStats, type WatchStats } from "@/lib/watchStats";
 import type { DailyActivity, LibraryEntry, XpEvent } from "@shared/types";
 import { InlineConfirm } from "@/components/uibrik/InlineConfirm";
+import { edgeFadeStyle, useScrollEdges } from "@/lib/scrollEdges";
 
 const RECENT_LIMIT = 5;
 const CONTINUE_LIMIT = 4;
@@ -946,6 +947,8 @@ function dayRange(fromKey: string, toKey: string, locale: string): string {
 function MobileActivityBars({ series, locale }: { series: DailyActivity[]; locale: string }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
+  // Older weeks lie past either end until the strip is scrolled to them: the faded edge says so.
+  const scrollerEdges = useScrollEdges(scroller);
   const [picked, setPicked] = useState<number | null>(null);
   // By time watched: a day of half-watched episodes is activity too, and counted no episodes.
   const max = Math.max(1, ...series.map((d) => d.watchedMs));
@@ -991,7 +994,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
         ref={scroller}
         onScroll={onScroll}
         className="no-scrollbar grid snap-x snap-mandatory grid-flow-col gap-1.5 overflow-x-auto overscroll-x-contain"
-        style={{ gridAutoColumns: `calc((100% - ${WEEK - 1} * 0.375rem) / ${WEEK})` }}
+        style={{ gridAutoColumns: `calc((100% - ${WEEK - 1} * 0.375rem) / ${WEEK})`, ...edgeFadeStyle(scrollerEdges) }}
       >
         {series.map((d, i) => {
           const date = dateOf(d.date);
