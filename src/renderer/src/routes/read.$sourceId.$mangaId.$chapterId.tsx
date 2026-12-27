@@ -298,7 +298,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
   };
 
   return (
-    <div className="relative fixed inset-0 z-40 flex flex-col" style={{ backgroundColor: BACKGROUNDS[settings.background] }} data-reader-root>
+    <div className="fixed inset-0 z-40 flex flex-col" style={{ backgroundColor: BACKGROUNDS[settings.background] }} data-reader-root>
       {/* The reading light: pure black at (1 - brightness), over everything except the chrome. */}
       {settings.brightness < 1 && <div className="pointer-events-none absolute inset-0 z-30 bg-black" style={{ opacity: 1 - settings.brightness }} />}
       {/* The pages themselves. Webtoon is one continuous scroll; paged fills the screen and turns. */}
