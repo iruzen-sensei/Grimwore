@@ -28,7 +28,7 @@ export function subtitleFormatFromUrl(url: string): SubtitleFormat {
  * cue identifier rather than requiring it stripped. */
 export function srtToVtt(srt: string): string {
   const body = srt
-    .replace(/^﻿/, "")
+    .replace(/^\uFEFF/, "")
     .replace(/\r\n?/g, "\n")
     .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")
     .trim();
@@ -49,7 +49,7 @@ function assTimeToVtt(time: string): string {
  * override tags and turns `\N`/`\n` into real line breaks, and drops everything else (styles,
  * script info, fonts) a browser has no use for anyway. */
 export function assToVtt(ass: string): string {
-  const lines = ass.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = ass.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
   const eventsStart = lines.findIndex((line) => /^\[events\]/i.test(line.trim()));
   if (eventsStart === -1) return "WEBVTT\n";
 
@@ -102,7 +102,7 @@ export function toVtt(format: SubtitleFormat, text: string): string {
  * sometimes SRT. Null when it is not a subtitle file (an error page, an empty answer).
  */
 export function subtitleTextToVtt(text: string): string | null {
-  const body = text.replace(/^﻿/, "");
+  const body = text.replace(/^\uFEFF/, "");
   if (/^WEBVTT/.test(body)) return body;
   if (/\[Script Info\]|\[Events\]/i.test(body)) return assToVtt(body);
   // Cues without a header: SRT, or a WebVTT body missing its first line - srtToVtt makes either right.

@@ -131,7 +131,7 @@ function Radar({ axes, label, footer }: { axes: RadarAxis[]; label: string; foot
                 y={nameY}
                 textAnchor={anchor}
                 dominantBaseline="middle"
-                className={cn("select-none text-[10.5px] font-semibold uppercase tracking-[0.14em] transition-colors", hovered === a.id ? "fill-text" : "fill-muted")}
+                className={cn("select-none text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors", hovered === a.id ? "fill-text" : "fill-muted")}
               >
                 {shorten(a.label)}
               </text>
@@ -196,7 +196,7 @@ export function WatchStyleCard({ stats, compact }: { stats: WatchStats; compact?
       {/* Wraps on a narrow phone, so the switch drops under the title instead of squeezing it. */}
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
         <h2 className={cn("font-bold text-text", compact ? "text-[15px]" : "text-sm")}>{t("profile.style.title")}</h2>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted/70">{t("profile.style.allTime")}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{t("profile.style.allTime")}</span>
         {canShowGenres && (
           <div className="ml-1 flex self-center rounded-lg bg-text/[.05] p-0.5" role="tablist">
             {(["style", "genres"] as const).map((m) => (

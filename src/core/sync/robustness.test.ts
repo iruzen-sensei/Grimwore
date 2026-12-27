@@ -217,8 +217,7 @@ describe("a write made while changes are being collected", () => {
   it.each([1, 2, 3, 4, 5, 6, 7])("is delivered by this batch or the next, wherever it lands (query %i)", async (landsAt) => {
     let queries = 0;
     let armed = false;
-    let source!: Db;
-    source = await openDevice(async () => {
+    const source = await openDevice(async () => {
       if (!armed || ++queries !== landsAt) return;
       armed = false;
       await source.insert(library).values(libRow("late", "planned", 5000)).run();

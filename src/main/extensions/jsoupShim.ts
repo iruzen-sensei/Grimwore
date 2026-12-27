@@ -183,11 +183,10 @@ export class ElementsShim {
   /** Non-Jsoup convenience so extensions/host code can iterate with `for...of` too. */
   [Symbol.iterator](): Iterator<ElementShim> {
     let i = 0;
-    const self = this;
     return {
-      next(): IteratorResult<ElementShim> {
-        if (i >= self.els.length) return { value: undefined, done: true };
-        return { value: self.get(i++), done: false };
+      next: (): IteratorResult<ElementShim> => {
+        if (i >= this.els.length) return { value: undefined, done: true };
+        return { value: this.get(i++), done: false };
       },
     };
   }

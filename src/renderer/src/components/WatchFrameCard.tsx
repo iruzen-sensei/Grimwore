@@ -106,7 +106,8 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
           {/* `as any` - `linkProps` picks between two differently-shaped routes at runtime (whether
               `groupId` is known), which TanStack Router's own `to`-driven prop inference can't
               narrow from a plain conditional like that; both branches are well-formed on their own. */}
-          <Link {...(linkProps as any)} className="group block">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- the router cannot infer a conditional union of `to` targets */}
+            <Link {...(linkProps as any)} className="group block">
             <div ref={frameRef} className="relative aspect-video overflow-hidden rounded-xl bg-surface ring-1 ring-border transition-shadow duration-300 group-hover:shadow-[0_16px_40px_rgba(0,0,0,.45)]">
               {progress.thumbnailDataUrl ? (
                 <img src={progress.thumbnailDataUrl} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />

@@ -37,7 +37,7 @@ export function HistoryPage() {
   // Reading is history too: one entry per manga (its newest chapter row, the same shape the home
   // page's continue-reading row reads), removable in one act and a click away from resuming.
   const readingQuery = useQuery({ queryKey: ["mangaHistory", HISTORY_FETCH_LIMIT], queryFn: () => hibiki.manga.continueReading(HISTORY_FETCH_LIMIT), staleTime: 30_000 });
-  const readingRows = readingQuery.data ?? [];
+  const readingRows = useMemo(() => readingQuery.data ?? [], [readingQuery.data]);
   const readingTitles = useQuery({
     queryKey: ["mangaHistoryTitles", readingRows.map((row) => `${row.sourceId}:${row.mangaId}`).join("|")],
     enabled: readingRows.length > 0,

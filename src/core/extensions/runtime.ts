@@ -162,7 +162,7 @@ function parseBrowserResolverPayload(value: string): BrowserResolverPayload {
         : {}),
     };
   } catch (error) {
-    throw new Error(`Invalid browser resolver payload: ${String(error)}`);
+    throw new Error(`Invalid browser resolver payload: ${String(error)}`, { cause: error });
   }
 }
 

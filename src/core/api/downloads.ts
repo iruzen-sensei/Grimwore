@@ -314,7 +314,7 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
           signal: controller.signal,
         });
       } catch (error) {
-        if (error instanceof Error && /^HTTP \d+$/.test(error.message)) throw new Error(`${track.kind} ${what}: ${error.message}`);
+        if (error instanceof Error && /^HTTP \d+$/.test(error.message)) throw new Error(`${track.kind} ${what}: ${error.message}`, { cause: error });
         throw error;
       }
     };
@@ -467,7 +467,7 @@ async function spoolFilesOf(filePath: string): Promise<string[]> {
   const { files } = getPlatform();
   const dir = dirnameOf(files.join, filePath);
   const base = basenameOf(filePath);
-  let entries: string[] = [];
+  let entries: string[];
   try {
     entries = await files.list(dir);
   } catch {
@@ -936,7 +936,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
    * so nothing half-alive lingers. */
   const loadJournals = async (): Promise<void> => {
     const { files, paths } = getPlatform();
-    let titleDirs: string[] = [];
+    let titleDirs: string[];
     try {
       titleDirs = await files.list(paths.downloads);
     } catch {
@@ -944,7 +944,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
     }
     for (const dir of titleDirs) {
       const full = files.join(paths.downloads, dir);
-      let names: string[] = [];
+      let names: string[];
       try {
         names = await files.list(full);
       } catch {
@@ -952,7 +952,7 @@ export function createDownloadsApi(runtime: ExtensionRuntime): Omit<HibikiApi["d
       }
       for (const name of names.filter((n) => n.endsWith(JOURNAL_SUFFIX))) {
         const journalFile = files.join(full, name);
-        let journal: DownloadJournal | null = null;
+        let journal: DownloadJournal | null;
         try {
           journal = JSON.parse(await files.readText(journalFile)) as DownloadJournal;
         } catch {

@@ -130,9 +130,9 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
     queryFn: () => hibiki.manga.progress(sourceId, mangaId).catch(() => [] as ReadProgress[]),
   });
 
-  const pages = pagesQuery.data ?? [];
-  const chapters = chaptersQuery.data ?? [];
-  const progressRows = progressQuery.data ?? [];
+  const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
+  const chapters = useMemo(() => chaptersQuery.data ?? [], [chaptersQuery.data]);
+  const progressRows = useMemo(() => progressQuery.data ?? [], [progressQuery.data]);
   const chapter = useMemo(() => chapters.find((candidate) => candidate.id === chapterId) ?? null, [chapters, chapterId]);
   const progress = useMemo(() => progressRows.find((row) => row.chapterId === chapterId) ?? null, [progressRows, chapterId]);
   const readChapterIds = useMemo(() => new Set(progressRows.filter((row) => row.read).map((row) => row.chapterId)), [progressRows]);

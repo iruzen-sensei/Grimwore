@@ -21,7 +21,7 @@ export function LibraryPage() {
   const sourcesQuery = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const [filter, setFilter] = useState<LibraryCategory | "all">("all");
 
-  const entries = libraryQuery.data ?? [];
+  const entries = useMemo(() => libraryQuery.data ?? [], [libraryQuery.data]);
   const sourceById = useMemo(() => new Map((sourcesQuery.data ?? []).map((s) => [s.id, s])), [sourcesQuery.data]);
   const counts = useMemo(() => {
     const map = new Map<LibraryCategory, number>();
@@ -139,7 +139,7 @@ function CategoryChip({
     >
       {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} />}
       {label}
-      <span className={cn("text-xs", active ? "text-accent-fg/70" : "text-muted")}>{count}</span>
+      <span className={cn("text-xs", active ? "text-accent-fg" : "text-muted")}>{count}</span>
     </button>
   );
 }

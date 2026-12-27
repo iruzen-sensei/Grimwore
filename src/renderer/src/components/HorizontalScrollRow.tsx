@@ -58,7 +58,6 @@ export function HorizontalScrollRow<T>({
     const observer = new ResizeObserver(updateScrollState);
     observer.observe(el);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items.length]);
 
   const scrollByPage = (direction: 1 | -1) => {

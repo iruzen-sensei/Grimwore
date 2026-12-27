@@ -229,6 +229,8 @@ function WatchPage() {
     setStreakToast({ current: streak.current, best: streak.best });
     const timer = setTimeout(() => setStreakToast(null), STREAK_TOAST_HOLD_MS);
     return () => clearTimeout(timer);
+  // `streak` is a live counter object from the streak hook; its .current is the signal.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads a live counter, not React state
   }, [streak.current, streak.best, activityQuery.isSuccess]);
 
   // The detail page's episode chips / continue button read cached progress queries that would
@@ -305,6 +307,8 @@ function WatchPage() {
       audioTrack: selected.audioTrack ?? previous?.audioTrack ?? null,
     });
     selection.pickByHand(selected);
+  // Only the picked field matters; the `selection` object itself churns per render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- listed field beats parent object
   }, [rememberSelection, selection.pickByHand, sourceId, animeId, groupId]);
 
   // An audio track picked inside an HLS stream (several dubs in one playlist): kept for the title's
@@ -455,6 +459,8 @@ function WatchPage() {
   // has this in its dependency list, and a new identity every render would re-trigger that whole
   // effect (rebinding every <video> listener) on every unrelated render, the exact class of bug
   // this file's other memoized callbacks above were already written to avoid.
+  // The deps are the point: a new episode starts with a fresh cache object.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate per-episode identity key
   const thumbnailCache = useMemo(() => ({ dataUrl: null as string | null }), [sourceId, animeId, episodeId]);
   const onCaptureThumbnail = useCallback(
     (dataUrl: string) => {
@@ -508,7 +514,7 @@ function WatchPage() {
       groupId,
       episodeId,
     });
-  }, [title, dubName, anime?.posterUrl, episodeNumber, canShareDiscordPresence, groupId, episodeId]);
+  }, [title, dubName, anime?.posterUrl, episodeNumber, canShareDiscordPresence, groupId, episodeId, animeId, sourceId]);
 
   const watchedThreshold = usePlayerPrefsStore((s) => s.watchedThresholdPercent) / 100;
   // Plain primitives (not `link` itself) in onProgress's dependency list - same reasoning as

@@ -71,8 +71,8 @@ export function DownloadsPage() {
     });
   }, [queryClient]);
 
-  const episodes = episodesQuery.data ?? [];
-  const mangaChapters = chaptersQuery.data ?? [];
+  const episodes = useMemo(() => episodesQuery.data ?? [], [episodesQuery.data]);
+  const mangaChapters = useMemo(() => chaptersQuery.data ?? [], [chaptersQuery.data]);
   const mangaGroups = useMemo(() => {
     const byManga = new Map<string, MangaGroup>();
     for (const chapter of mangaChapters) {

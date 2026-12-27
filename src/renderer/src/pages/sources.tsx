@@ -168,14 +168,14 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   // manga source inherit the anime pick's place, or the other way round).
   const activeMangaSourceId = useUiStore((s) => s.activeMangaSourceId);
   const setActiveMangaSourceId = useUiStore((s) => s.setActiveMangaSourceId);
-  const sourceKindOf_ = (id: string) => (id.startsWith("apkm:") ? "manga" : "anime") as "manga" | "anime";
-  const selectSource = (id: string) => {
+  // A stable callback: install flows keep one identity instead of one per render.
+  const selectSource = useCallback((id: string) => {
     // One browse source of any kind: the catalog follows whatever was picked here, anime or
     // manga alike. The manga slot stays in step too, so the search page's manga pick and this
     // page's own highlight keep their state without a second mode for the catalog to get stuck in.
     setActiveSourceId(id);
-    if (sourceKindOf_(id) === "manga") setActiveMangaSourceId(id);
-  };
+    if (id.startsWith("apkm:")) setActiveMangaSourceId(id);
+  }, [setActiveSourceId, setActiveMangaSourceId]);
 
   const installedSources = useQuery({ queryKey: ["sources"], queryFn: () => hibiki.sources.list() });
   const repositories = useQuery({ queryKey: ["repositories"], queryFn: () => hibiki.sources.repositories.list() });
@@ -200,8 +200,8 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
     queryFn: () => hibiki.sources.marketplace(repositories.data!),
   });
 
-  const repositoryUrls = repositories.data ?? [];
-  const repoResults = marketplace.data ?? [];
+  const repositoryUrls = useMemo(() => repositories.data ?? [], [repositories.data]);
+  const repoResults = useMemo(() => marketplace.data ?? [], [marketplace.data]);
   const resultByUrl = useMemo(() => new Map(repoResults.map((r) => [r.url, r])), [repoResults]);
 
   // First repository (in stored order) to list an id owns it - mirrors the Android client, and
@@ -348,7 +348,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
       setInstallingIds((prev) => { const next = new Set(prev); next.delete(extension.id); return next; });
     }
   // selectSource reads both setters; stable zustand setters, so the callback identity holds.
-  }, [installedSources.data, originByExtensionId, openRepository, openRepositoryResult, queryClient, setActiveSourceId, setActiveMangaSourceId]);
+  }, [installedSources.data, originByExtensionId, openRepository, openRepositoryResult, queryClient, selectSource]);
 
   const updateAll = useCallback(async () => {
     if (updateAllInProgressRef.current) return;
@@ -916,9 +916,9 @@ function ExtensionCard({
                   at a glance, and "no way out of manga mode" was mostly nobody seeing which cards
                   belong to which section. Colored to the section's own accent (play = anime,
                   read = manga), sitting where the eye already is. */}
-              <span className={cn("shrink-0 rounded px-1 py-px text-[9.5px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
+              <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
               {/* An Aniyomi extension (Android): runs natively, installed as one package with its sibling sources. */}
-              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[9.5px] font-bold tracking-wide text-muted">APK</span>}
+              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-muted">APK</span>}
               {extension.capabilities.length > 0 && (
                 <div className="flex shrink-0 items-center gap-1">
                   {shownCapabilities.map((capability) => {

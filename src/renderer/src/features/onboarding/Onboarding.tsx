@@ -131,7 +131,7 @@ function OnboardingFooter({
       </button>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: total }).map((_, i) => (
-          <span key={i} className={cn("h-1.5 rounded-full transition-all duration-300", i === index ? "w-6 bg-accent" : "w-1.5 bg-text/[.15]")} />
+          <span key={i} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-300", i === index ? "w-6 bg-accent" : "w-1.5 bg-text/[.15]")} />
         ))}
       </div>
       <button onClick={onNext} className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90">
@@ -207,7 +207,7 @@ function MobileWelcomeStep({ intro, onNext }: { intro: boolean; onNext: () => vo
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.08, ease: MOBILE_STEP_EASE }}
       >
-        <div className="mb-2 text-[10.5px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
         <h1 className="text-[44px] font-bold leading-none tracking-[-.04em] text-text">{brandName?.trim() || BRAND_NAME}</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-text/75">{t("onboarding.welcome.lead")}</p>
         <p className="mt-4 flex gap-2.5 text-[12.5px] leading-snug text-muted">

@@ -63,6 +63,8 @@ export interface PlayerSelectionOptions {
 export function usePlayerSelection({ sourceId, animeId, groupId, episodeId, autoReady, preference }: PlayerSelectionOptions) {
   const queryClient = useQueryClient();
   // One per episode: whatever the previous episode still had in flight lands in its own, unseen.
+  // The deps are the point, not values the callback uses: a new episode gets a fresh machine.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate per-episode identity key
   const machine = useMemo(() => new SelectionMachine(), [sourceId, animeId, groupId, episodeId]);
   const state = useSyncExternalStore(machine.subscribe, machine.getState);
   const preferenceRef = useRef(preference);

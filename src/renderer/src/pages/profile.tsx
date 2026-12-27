@@ -74,7 +74,7 @@ export function ProfilePage() {
   // cache entry, not a second live request just because this page also wants a piece of it.
   const lifetimeActivityQuery = useQuery({ queryKey: ["dailyActivity", LIFETIME_ACTIVITY_DAYS], queryFn: () => hibiki.progress.listDailyActivity(LIFETIME_ACTIVITY_DAYS) });
 
-  const entries = libraryQuery.data ?? [];
+  const entries = useMemo(() => libraryQuery.data ?? [], [libraryQuery.data]);
   const completedTitlesCount = useMemo(() => entries.filter((e) => e.category === "completed").length, [entries]);
 
   const activitySeries = useMemo(() => buildActivitySeries(activityQuery.data ?? [], ACTIVITY_DAYS), [activityQuery.data]);
@@ -100,7 +100,7 @@ export function ProfilePage() {
     if (activityQuery.isSuccess && currentStreak !== profileCelebratedStreak) setProfileCelebratedStreak(currentStreak);
   }, [activityQuery.isSuccess, currentStreak, profileCelebratedStreak, setProfileCelebratedStreak]);
 
-  const lifetimeRows = lifetimeActivityQuery.data ?? [];
+  const lifetimeRows = useMemo(() => lifetimeActivityQuery.data ?? [], [lifetimeActivityQuery.data]);
   const lifetimeWatchedMs = useMemo(() => lifetimeRows.reduce((sum, d) => sum + d.watchedMs, 0), [lifetimeRows]);
   // Computed and kept fresh by useAchievementUnlocks (mounted once in __root.tsx, not here) - that
   // hook also owns detecting a newly-crossed tier and logging/toasting it, which has to keep
@@ -1044,7 +1044,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
             <span
               key={week}
               aria-hidden="true"
-              className={cn("h-1.5 rounded-full transition-all duration-300", week === activeWeek ? "w-4 bg-accent" : "w-1.5 bg-text/20")}
+              className={cn("h-1.5 rounded-full transition-[width,background-color] duration-300", week === activeWeek ? "w-4 bg-accent" : "w-1.5 bg-text/20")}
             />
           ))}
         </div>
@@ -1093,7 +1093,7 @@ function ActivityBars({ series, locale }: { series: DailyActivity[]; locale: str
       </div>
       <div className="mt-2 flex gap-1.5 mobile:gap-1">
         {series.map((d, i) => (
-          <div key={d.date} className="flex-1 text-center text-[11px] text-muted/70">
+          <div key={d.date} className="flex-1 text-center text-[11px] text-muted">
             {(i % 5 === 0 || i === series.length - 1) ? shortDayLabel(d.date, locale) : ""}
           </div>
         ))}

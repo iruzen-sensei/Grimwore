@@ -88,8 +88,8 @@ export async function aiChat(messages: AiChatMessage[], opts: { maxTokens?: numb
     // A timeout reads as unreachable-with-a-reason; fetch's own TypeError ("fetch failed")
     // carries nothing a person can act on either way.
     const reason = error instanceof Error ? error.message : String(error);
-    if (reason.includes("timed out") || (error as { name?: string })?.name === "TimeoutError") throw new Error("ai.timeout");
-    throw new Error(`ai.unreachable: ${config.baseUrl} (${reason})`);
+    if (reason.includes("timed out") || (error as { name?: string })?.name === "TimeoutError") throw new Error("ai.timeout", { cause: error });
+    throw new Error(`ai.unreachable: ${config.baseUrl} (${reason})`, { cause: error });
   }
   if (!response.ok) {
     const text = await response.text().catch(() => "");

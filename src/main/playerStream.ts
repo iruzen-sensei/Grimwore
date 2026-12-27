@@ -42,8 +42,7 @@ export async function resolveFinalStreamUrl(url: string, headers?: Record<string
   const existing = resolvingUrls.get(key);
   if (existing) return existing;
 
-  let pending!: Promise<string>;
-  pending = resolveFinalStreamUrlUncached(url, headers).then((resolved) => {
+  const pending = resolveFinalStreamUrlUncached(url, headers).then((resolved) => {
     resolvedUrls.set(key, { url: resolved, expiresAt: Date.now() + RESOLVE_CACHE_TTL_MS });
     return resolved;
   }).finally(() => {

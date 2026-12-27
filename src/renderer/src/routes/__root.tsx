@@ -177,7 +177,7 @@ function RootLayoutContent() {
   const backgroundImageBlur = useUiStore((s) => s.backgroundImageBlur);
   // A background picture counts as "a background is on" too: the chrome goes translucent for it
   // exactly as it does for a gradient ("image" is not a preset id - it only switches the class).
-  useEffect(() => { applyBackgroundTheme(backgroundImage ? (backgroundTheme ?? "image") : backgroundTheme); }, [backgroundTheme, backgroundImage, applyBackgroundTheme]);
+  useEffect(() => { applyBackgroundTheme(backgroundImage ? (backgroundTheme ?? "image") : backgroundTheme); }, [backgroundTheme, backgroundImage]);
   // Painted as this element's own `background-image`, sitting on top of its `bg-app-bg` background
   // -color (see globals.css) - not a separate fixed layer, since the Sidebar/TitleBar/page
   // backgrounds are just later DOM siblings within this same box: as long as their own backgrounds

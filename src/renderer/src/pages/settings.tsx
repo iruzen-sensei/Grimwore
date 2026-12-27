@@ -77,7 +77,7 @@ function SettingsToggleRow({ icon, title, hint, checked, onChange, indent }: { i
       {!indent && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">{icon}</span>}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-text">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{hint}</p>
+        <p className="mt-0.5 text-xs leading-relaxed [text-wrap:pretty] text-muted">{hint}</p>
       </div>
       <Switch checked={checked} onChange={onChange} />
     </div>
@@ -936,7 +936,7 @@ function ChoiceRow<T extends string>({ icon, title, hint, status, value, options
         {tile}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-text">{title}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{hint}</p>
+          <p className="mt-0.5 text-xs leading-relaxed [text-wrap:pretty] text-muted">{hint}</p>
           {status && <p className="mt-1 text-xs text-muted">{status}</p>}
         </div>
         <SelectDropdown className="w-44 shrink-0" value={value} placeholder="" options={options} onChange={(id) => onChange(id as T)} />
@@ -1670,7 +1670,7 @@ export function SettingsPage() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <BackgroundThemeSwatch active={backgroundTheme === null} onClick={() => setBackgroundTheme(null)} label={t("settings.appearance.backgroundThemeNone")} />
             {BACKGROUND_THEME_PRESETS.map((preset) => (
-              <BackgroundThemeSwatch key={preset.id} gradient={preset.gradient} active={backgroundTheme === preset.id} onClick={() => setBackgroundTheme(preset.id)} />
+              <BackgroundThemeSwatch key={preset.id} gradient={preset.gradient} active={backgroundTheme === preset.id} onClick={() => setBackgroundTheme(preset.id)} label={t(`settings.appearance.backgroundThemePreset.${preset.id}`)} />
             ))}
             <BackgroundThemeSwatch
               icon={Palette}

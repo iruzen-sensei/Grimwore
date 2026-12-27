@@ -142,6 +142,8 @@ function AnimeHomeBody() {
   const poolOffset = useMemo(
     () => (savedPool && Date.now() - savedPool.savedAt < homeFreshFor("popular", homeRefresh) ? savedPool.data.offset : poolOffsetFor(source?.id)),
     // Picked once per source, as before - not again when the sort arrives.
+    // Picked once per source, as before - not again when the sort arrives (comment above).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate: offset is per-source
     [source?.id],
   );
   const poolSeed = savedPool?.data.offset === poolOffset ? savedPool : undefined;
@@ -177,7 +179,7 @@ function AnimeHomeBody() {
   // offline cache the continue-watching row reads (a manga is a cachedAnime row like any anime),
   // so no live source is needed to draw the row.
   const continueReadingQuery = useQuery({ queryKey: ["mangaContinueReading"], queryFn: () => hibiki.manga.continueReading(12), staleTime: 30_000 });
-  const readingRows = continueReadingQuery.data ?? [];
+  const readingRows = useMemo(() => continueReadingQuery.data ?? [], [continueReadingQuery.data]);
   const readingTitles = useQuery({
     queryKey: ["mangaContinueReadingTitles", readingRows.map((row) => `${row.sourceId}:${row.mangaId}`).join("|")],
     enabled: readingRows.length > 0,
@@ -249,6 +251,9 @@ function AnimeHomeBody() {
           ))}</HomeTitles>
         </Section> : null);
   return <div className="relative min-h-full bg-app-bg pb-12">
+    {/* The shelves all carry h2s; the page itself needs the one h1 whether or not a
+        source has filled them yet (an empty home has no hero to provide it). */}
+    <h1 className="sr-only">{t("nav.home")}</h1>
     <PullToRefresh onRefresh={refreshHome} />
     {isMobile && <div className="absolute right-3 z-10 flex items-center gap-2" style={{ top: "calc(0.5rem + var(--safe-top))" }}><DownloadsButton variant="artwork" /><MobileSearchButton overArtwork /></div>}
     {sources.isLoading && <HeroSkeleton />}{sources.data?.length === 0 && <EmptySources />}{sources.isError && <ErrorBanner message={(sources.error as Error).message} className="m-8" />}

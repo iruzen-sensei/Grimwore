@@ -28,8 +28,8 @@ export function useAchievementUnlocks(): void {
   const setAchievements = useAchievementsStore((s) => s.setAchievements);
   const enqueueToast = useAchievementToastStore((s) => s.enqueue);
 
-  const entries = libraryQuery.data ?? [];
-  const lifetimeRows = lifetimeActivityQuery.data ?? [];
+  const entries = useMemo(() => libraryQuery.data ?? [], [libraryQuery.data]);
+  const lifetimeRows = useMemo(() => lifetimeActivityQuery.data ?? [], [lifetimeActivityQuery.data]);
   const lifetimeWatchedMs = useMemo(() => lifetimeRows.reduce((sum, d) => sum + d.watchedMs, 0), [lifetimeRows]);
   // computeStreaks needs a gap-filled series (a missing day must break the run) - the raw rows
   // from the query only include days with actual activity, which would let a real gap of inactive

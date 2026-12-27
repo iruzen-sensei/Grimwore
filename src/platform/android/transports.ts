@@ -41,7 +41,7 @@ export const androidHttp: HttpPort = {
       if (request.signal?.aborted || nativeCode(error) === "CANCELED") throw namedError("AbortError", "This operation was aborted");
       if (nativeCode(error) === "TIMEOUT") throw namedError("TimeoutError", nativeMessage(error));
       // Worded so shared retry logic (core/extensions/netFetch.ts) treats it like Node's "fetch failed".
-      throw new Error(`network error: ${nativeMessage(error)}`);
+      throw new Error(`network error: ${nativeMessage(error)}`, { cause: error });
     } finally {
       request.signal?.removeEventListener("abort", onAbort);
     }

@@ -56,13 +56,11 @@ export function MobileStatusScrim() {
     };
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", onScroll, { capture: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the current screen through artworkRef
   }, []);
   // A page switch shows another scroll box, possibly scrolled elsewhere: start from its position.
   useEffect(() => {
     const box = document.querySelector<HTMLElement>(`[data-page-scroll="${pathname}"], [data-scroll-restoration-id="app-main"]`);
     if (scrim.current) scrim.current.style.opacity = String(opacityFor(box?.scrollTop ?? 0));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- opacityFor only reads refs
   }, [pathname]);
   return <div ref={scrim} aria-hidden className="mobile-status-scrim pointer-events-none fixed inset-x-0 top-0 z-30 h-[var(--safe-top)] bg-app-bg opacity-0" />;
 }
@@ -99,7 +97,7 @@ export function MobileTabBar() {
               }
               void navigate({ to: tab.to });
             }}
-            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
+            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
           >
             <span className="relative">
               {tab.to === "/profile" ? (

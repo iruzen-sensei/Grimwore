@@ -1346,7 +1346,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     return () => observer.disconnect();
-  }, [isMobile]);
+  }, []);
   const [volumeHover, setVolumeHover] = useState(false);
   // Initialised from the document: moving to another episode remounts the whole player (see the
   // keyed WatchPage), and fullscreen outlives that, so a fresh instance can start out inside it.
@@ -1974,6 +1974,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       if (headerSessionId) void hibiki.player.unregisterHeaders(headerSessionId);
       for (const sessionId of subtitleSessionIds) void hibiki.player.unregisterHeaders(sessionId);
     };
+  // Stream-lifecycle effect: callback props are read through the refs above so a fresh
+  // identity can never re-tear hls.js mid-playback (the file's standing architecture).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- see the refs at the top of this file
   }, [link, armPlaybackTimeout, playbackRetryKey]);
 
   // --- media element event wiring ---
@@ -2218,7 +2221,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       video.removeEventListener("error", onError);
       for (const [event, handler] of mediaEventHandlers) video.removeEventListener(event, handler);
     };
-  }, [link, startPositionMs, onProgress, onPlayStateChange, reportPlaybackFailure, autoPlayNextEpisode, playbackSpeed, onNextEpisode, setStoredVolume, armPlaybackTimeout]);
+  }, [link, startPositionMs, onProgress, onPlayStateChange, reportPlaybackFailure, autoPlayNextEpisode, playbackSpeed, onNextEpisode, setStoredVolume, armPlaybackTimeout, skipCountdownSeconds]);
 
   // Push the remembered volume onto the element itself. A fresh <video> (new episode, new stream
   // after a player switch) always comes up at 1.0 unmuted, so this has to re-run per `link`, not
@@ -2280,6 +2283,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       video.removeEventListener("durationchange", ask);
       video.removeEventListener("loadedmetadata", ask);
     };
+  // Per stream: link.segments is read through the fetchedSegments state that this effect
+  // fills in, so a late-arriving list does not re-trigger the ask.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per resolved URL
   }, [link?.url, canFetchSkipTimes]);
 
   // Mirrors Android's PlayerSkipSegmentOverlay/SKIP_SEGMENT_COUNTDOWN_SECONDS: the button (and its
@@ -2357,6 +2363,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       handle.stop();
       setUpscaleState("idle");
     };
+  // Re-running this effect tears the upscale handle down and rebuilds it; `t` only changes
+  // with the locale and setUpscaleMode is the parent's stable setter.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- stream-lifecycle effect, see the refs above
   }, [link?.url, upscaleMode]);
 
   // The link object is rebuilt on unrelated re-renders (see the [link?.url] effect above); its
@@ -2406,6 +2415,8 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         setLoadHold(hls, "pause", false, video.currentTime, note);
       }
     };
+  // linkSegmentsRef is a stable ref alias (same object every render), not a reactive input.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ref alias, stable by construction
   }, [link?.url, autoSkipSegments, autoSkipDelaySeconds, dismissedSegmentKey]);
 
   // Closing on outside click (not just re-toggling the gear) matches every other dropdown in the
