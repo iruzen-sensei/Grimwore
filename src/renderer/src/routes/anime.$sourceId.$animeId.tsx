@@ -161,7 +161,7 @@ function TitleStrip({ items, sourceId, currentAnimeId, heading }: { items: Relat
           {/* The hover frame is its own layer inside the clip, not a ring on the outside of it: drawn
               by the same box on all four sides, so it is even all the way round. */}
           <div className="pointer-events-none absolute inset-0 rounded-xl border-[1.7px] border-transparent transition-colors duration-200 group-hover:border-accent" />
-          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-1 text-[10px] font-semibold text-white/85">
+          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-1 text-[11px] font-semibold text-white/85">
             <Eye className="h-3 w-3" strokeWidth={2.5} />
             {t("detail.relatedHere")}
           </div>}
@@ -586,7 +586,7 @@ function AnimeDetailPage() {
             cardWidthClassName="w-[calc((100%-3*0.625rem)/3.3)] mobile:w-[72vw]"
             arrowAspectClassName="aspect-video"
             renderItem={(url) => (
-              <button onClick={() => setScreenshotPreview(url)} className="group block w-full overflow-hidden rounded-xl bg-surface ring-1 ring-border">
+              <button onClick={() => setScreenshotPreview(url)} aria-label={t("detail.viewScreenshot")} className="group block w-full overflow-hidden rounded-xl bg-surface ring-1 ring-border">
                 <div className="aspect-video w-full">
                   <SmoothImage
                     lazy
@@ -622,7 +622,10 @@ function AnimeDetailPage() {
       {isMobile && createPortal(
         // The page's two actions, pinned under the thumb: keep it (library), and watch. They need the
         // title, so they arrive with it - rising in rather than popping up.
-        <motion.div
+        // A landmark of its own (the phone bar floats outside every other one), named so screen
+        // readers can jump to the continue bar as a region rather than losing it in the page.
+        <motion.section
+          aria-label={t("detail.continueWatching")}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
@@ -642,7 +645,7 @@ function AnimeDetailPage() {
           ) : (
             <span className="flex h-[3.25rem] flex-1 items-center justify-center rounded-full bg-app-popover text-sm font-semibold text-muted shadow-[0_10px_30px_rgba(0,0,0,0.5)]">{t("detail.noEpisodes")}</span>
           )}
-        </motion.div>,
+        </motion.section>,
         document.body,
       )}
       <AnimatePresence>
@@ -748,9 +751,9 @@ function EpisodeChip({
   // The big number already says "episode N", so a title that only repeats it is not worth a line.
   const subtitle = episode.title && !GENERIC_EPISODE_TITLE.test(episode.title.trim()) ? episode.title : null;
 
-  // Both the pause button (below) and the context menu's "cancel" item are nested inside the
-  // whole-card <Link> - without stopping the click here it'd also fire the Link's own navigation
-  // to the watch page underneath whatever was actually clicked.
+  // The pause button sits beside the card's link overlay (it used to be nested inside the
+  // link - an interactive inside an interactive); stopping the click still keeps the context
+  // menu trigger out of it.
   const onTogglePause = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -761,20 +764,26 @@ function EpisodeChip({
   return (
     <ContextMenu.Root onOpenChange={setMenuOpen}>
       <ContextMenu.Trigger asChild>
-        <Link
-          to="/watch/$sourceId/$animeId/$groupId/$episodeId"
-          params={{ sourceId, animeId, groupId, episodeId: episode.id }}
+        {/* The row is a plain container with the link spread over it (the same shape as the
+            manga chapter card): the pause button then sits beside the link, not inside it. */}
+        <div
           className={cn(
             "group relative flex overflow-hidden rounded-xl border transition-colors",
             view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-3.5 px-3.5",
             isNext ? "border-accent/70 bg-accent/[.09]" : watched ? "border-border bg-text/[.02] opacity-60 hover:opacity-100" : "border-border bg-text/[.04] hover:border-accent/40 hover:bg-text/[.07]",
           )}
         >
+          <Link
+            to="/watch/$sourceId/$animeId/$groupId/$episodeId"
+            params={{ sourceId, animeId, groupId, episodeId: episode.id }}
+            aria-label={subtitle ?? t("detail.episodeFallback", { number: episode.number })}
+            className="absolute inset-0 z-0 rounded-xl"
+          />
           {view === "list" ? (
-            <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold tabular-nums transition-colors", isNext || percent > 0 ? "bg-accent/20 text-accent-text" : "bg-text/[.07] text-text/80 group-hover:bg-accent/15 group-hover:text-accent-text")}>{episode.number}</span>
+            <span className={cn("pointer-events-none flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold tabular-nums transition-colors", isNext || percent > 0 ? "bg-accent/20 text-accent-text" : "bg-text/[.07] text-text/80 group-hover:bg-accent/15 group-hover:text-accent-text")}>{episode.number}</span>
           ) : (
             // The number gives way to a play button under the pointer, in the same spot.
-            <span className="relative flex h-9 w-full items-center justify-center">
+            <span className="pointer-events-none relative flex h-9 w-full items-center justify-center">
               <span className={cn("text-xl font-bold leading-none tabular-nums transition-[opacity,transform] duration-200 group-hover:scale-75 group-hover:opacity-0", isNext || percent > 0 ? "text-accent-text" : watched ? "text-muted" : "text-text")}>{episode.number}</span>
               <span className="absolute flex h-9 w-9 scale-75 items-center justify-center rounded-full bg-accent text-accent-fg opacity-0 shadow-lg transition-[opacity,transform] duration-200 group-hover:scale-100 group-hover:opacity-100">
                 <Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />
@@ -782,7 +791,7 @@ function EpisodeChip({
             </span>
           )}
           {view === "list" && (
-            <span className="flex min-w-0 flex-1 flex-col text-left">
+            <span className="pointer-events-none flex min-w-0 flex-1 flex-col text-left">
               <span className="line-clamp-1 select-text text-sm font-semibold text-text/90">{subtitle ?? t("detail.episodeFallback", { number: episode.number })}</span>
               {/* What became of it, in words: the row has room for one short line and this is the one worth having. */}
               {(watched || percent > 0 || isNext || isDownloaded || download?.status === "done") && (
@@ -796,10 +805,10 @@ function EpisodeChip({
               sitting here as its own flex child - this row's gap is meant for its two or three
               real sections (number, title, icon group), not one icon on its own, which is what
               was leaving it looking oddly far from the rest. */}
-          {isFavorite && view === "tiles" && <Heart className="absolute left-1.5 top-1.5 h-3 w-3 shrink-0 fill-rose-400 text-rose-400" strokeWidth={0} />}
+          {isFavorite && view === "tiles" && <Heart className="pointer-events-none absolute left-1.5 top-1.5 h-3 w-3 shrink-0 fill-rose-400 text-rose-400" strokeWidth={0} />}
           <span
             className={cn(
-              "flex items-center gap-1.5 transition-transform duration-200",
+              "relative z-10 flex items-center gap-1.5 transition-transform duration-200",
               view === "tiles" ? "absolute right-1.5 top-1.5 gap-1" : "shrink-0",
               // Pinned to the row's right edge same as always; on hover they just make room for
               // the play button rather than it landing on top of them or them vanishing outright.
@@ -811,13 +820,13 @@ function EpisodeChip({
             {(download?.status === "error" || download?.status === "unsupported") && <TriangleAlert className="h-3 w-3 text-rose-400" strokeWidth={2.5} />}
             {(downloading || paused) && (
               <>
-                <span className="text-[10px] font-semibold tabular-nums text-accent-text">{downloadPercent}%</span>
+                <span className="text-[11px] font-semibold tabular-nums text-accent-text">{downloadPercent}%</span>
                 <button
                   type="button"
                   onClick={onTogglePause}
                   aria-label={downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload")}
                   title={downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload")}
-                  className="flex h-4 w-4 items-center justify-center rounded-full bg-accent/15 text-accent-text transition-colors hover:bg-accent/25"
+                  className="pointer-events-auto flex h-4 w-4 items-center justify-center rounded-full bg-accent/15 text-accent-text transition-colors hover:bg-accent/25"
                 >
                   {downloading ? <Pause className="h-2.5 w-2.5 fill-current" strokeWidth={0} /> : <Play className="h-2.5 w-2.5 fill-current" strokeWidth={0} />}
                 </button>
@@ -829,16 +838,16 @@ function EpisodeChip({
           {/* The list's own affordance: takes the spot the icons above just made room for by
               sliding left, rather than covering them or a spot of its own further out. */}
           {view === "list" && !downloading && !paused && (
-            <span className="absolute right-3.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-accent-fg opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            <span className="pointer-events-none absolute right-3.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-accent-fg opacity-0 transition-opacity duration-200 group-hover:opacity-100">
               <Play className="h-3 w-3 fill-current" strokeWidth={0} />
             </span>
           )}
           {(downloading || paused) ? (
-            <div className="absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><div className={cn("h-full bg-accent transition-[width]", paused && "opacity-50")} style={{ width: `${downloadPercent}%` }} /></div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><div className={cn("h-full bg-accent transition-[width]", paused && "opacity-50")} style={{ width: `${downloadPercent}%` }} /></div>
           ) : percent > 0 ? (
-            <div className="absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></div>
           ) : null}
-        </Link>
+        </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal forceMount>
         {/* `forceMount` on both Portal and Content hands the actual mount/unmount timing to our
@@ -1134,7 +1143,7 @@ function FranchiseStrip({ related, sourceId, animeId, className }: { related: Re
           </div>
           <div className="min-w-0 flex-1 text-left">
             <p className="line-clamp-2 text-xs font-semibold leading-snug text-text">{item.title}</p>
-            {meta && <p className="mt-0.5 line-clamp-1 text-[10px] text-muted">{meta}</p>}
+            {meta && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta}</p>}
           </div>
         </>;
         const base = "flex w-[11.5rem] shrink-0 items-center gap-2.5 rounded-xl p-1.5";

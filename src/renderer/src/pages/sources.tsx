@@ -399,6 +399,9 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className={cn("flex min-h-full flex-col bg-app-bg", embedded && "mobile:min-h-0 mobile:bg-transparent")}>
+      {/* The desktop page has no heading of its own (the phone's is the MobilePageHeader),
+          so this sr-only h1 is it - and hides on the phone to keep the page to one h1. */}
+      <h1 className="sr-only mobile:hidden">{t("nav.sources")}</h1>
       <div className={cn("px-8 pt-8 mobile:px-4 mobile:pt-2", embedded && "mobile:pt-0")}>
         {/* An open repository is one level deeper: the header names it and its arrow goes back to the list. */}
         {headerActions && (
@@ -472,7 +475,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                   <ToolbarButton onClick={() => setLanguageFilterOpen((v) => !v)} label={t("sources.filterLanguages")}>
                     <Filter className="h-4 w-4" strokeWidth={2} />
                     {selectedLanguages.size > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg">
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">
                         {selectedLanguages.size}
                       </span>
                     )}
@@ -931,7 +934,7 @@ function ExtensionCard({
                     // grey glyphs nobody can tell apart at 12px anyway.
                     <span
                       title={hiddenCapabilities.map((capability) => t(CAPABILITY_LABEL_KEYS[capability])).join(", ")}
-                      className="text-[10px] font-bold text-muted"
+                      className="text-[11px] font-bold text-muted"
                     >
                       +{hiddenCapabilities.length}
                     </span>

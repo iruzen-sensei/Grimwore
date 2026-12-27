@@ -117,7 +117,7 @@ export function DownloadsPage() {
 
   return (
     <div className="min-h-full bg-app-bg px-8 py-8 pb-16 mobile:px-4 mobile:pb-6 mobile:pt-4">
-      {isMobile ? <LibrarySegments active="/downloads" /> : <h1 className="mb-6 text-xl font-bold tracking-[-.02em] text-text">{t("downloads.title")}</h1>}
+      {isMobile ? <><h1 className="sr-only">{t("downloads.title")}</h1><LibrarySegments active="/downloads" /></> : <h1 className="mb-6 text-xl font-bold tracking-[-.02em] text-text">{t("downloads.title")}</h1>}
       {episodesQuery.isLoading || chaptersQuery.isLoading ? null : groups.length === 0 && mangaGroups.length === 0 ? (
         <div className="flex min-h-[calc(100vh-220px)] items-center justify-center">
           <div className="max-w-sm text-center">

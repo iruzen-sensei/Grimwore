@@ -136,6 +136,7 @@ function CatalogBody() {
 
   return (
     <div className="min-h-full bg-app-bg px-8 py-8 pb-16 mobile:px-4 mobile:pb-6 mobile:pt-3">
+      <h1 className="sr-only">{t("nav.catalog")}</h1>
       <PullToRefresh onRefresh={() => (source ? refetchFromFirstPage(queryClient, browseKey) : sources.refetch())} />
       {browseQuery && source && (
         <div className="mb-4 flex items-center gap-2">

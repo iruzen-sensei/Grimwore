@@ -515,25 +515,34 @@ function ChapterChip({
   );
 
   const card = (
-    <Link
-      to="/read/$sourceId/$mangaId/$chapterId"
-      params={{ sourceId, mangaId, chapterId: chapter.id }}
+    <div
       className={cn(
         "group relative flex overflow-hidden rounded-xl border transition-colors",
         view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-3.5 px-3.5",
         isNext ? "border-accent/70 bg-accent/[.09]" : read ? "border-border bg-text/[.02] opacity-60 hover:opacity-100" : "border-border bg-text/[.04] hover:border-accent/40 hover:bg-text/[.07]",
       )}
     >
+      {/* The row is a plain container with the link spread over it as an overlay, so the
+          pause button sits beside the link instead of inside it (and the link inside the
+          phone's row button). On the phone the overlay opens the chapter's sheet, exactly
+          as the wrapper button it replaces did. */}
+      <Link
+        to="/read/$sourceId/$mangaId/$chapterId"
+        params={{ sourceId, mangaId, chapterId: chapter.id }}
+        onClick={isMobileView ? (event) => { event.preventDefault(); setSheetOpen(true); } : undefined}
+        aria-label={label}
+        className="absolute inset-0 z-0 rounded-xl"
+      />
       {view === "list" && (
-        <span className={cn("flex h-10 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-base font-bold tabular-nums transition-colors", isNext || inProgress ? "bg-accent/20 text-accent-text" : "bg-text/[.07] text-text/80 group-hover:bg-accent/15 group-hover:text-accent-text")}>
+        <span className={cn("pointer-events-none flex h-10 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-base font-bold tabular-nums transition-colors", isNext || inProgress ? "bg-accent/20 text-accent-text" : "bg-text/[.07] text-text/80 group-hover:bg-accent/15 group-hover:text-accent-text")}>
           {showsNumber ? chapter.number : <BookOpen className="h-4 w-4" strokeWidth={2} />}
         </span>
       )}
-      <span className="flex min-w-0 flex-1 flex-col text-left">
+      <span className="pointer-events-none flex min-w-0 flex-1 flex-col text-left">
         <span className={cn("line-clamp-1 select-text text-sm font-semibold", read ? "text-text/60" : "text-text/90")}>{label}</span>
         <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{statusLine(t, read, !!inProgress, progress, isNext, isDownloaded, dateText, chapter.scanlator)}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-1.5">
+      <span className="relative z-10 flex shrink-0 items-center gap-1.5">
         {isDownloaded && !downloading && !paused && !queued && (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent-text" title={t("manga.downloaded")}>
             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -541,7 +550,7 @@ function ChapterChip({
         )}
         {queued && <Clock className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.25} aria-label={t("manga.queuedChapter")} />}
         {(downloading || paused) && (
-          <button onClick={onTogglePause} className="relative flex h-7 w-7 items-center justify-center" title={downloading ? t("downloads.pause") : t("downloads.resume")}>
+          <button onClick={onTogglePause} className="pointer-events-auto relative flex h-7 w-7 items-center justify-center" title={downloading ? t("downloads.pause") : t("downloads.resume")} aria-label={downloading ? t("downloads.pause") : t("downloads.resume")}>
             {paused ? <Play className="h-4 w-4 fill-current" strokeWidth={0} /> : <Pause className="h-4 w-4" strokeWidth={2} />}
             {(downloading || paused) && (
               <svg className="absolute inset-0 -rotate-90" viewBox="0 0 28 28">
@@ -552,15 +561,13 @@ function ChapterChip({
           </button>
         )}
       </span>
-    </Link>
+    </div>
   );
 
   if (isMobileView) {
     return (
       <>
-        <button type="button" className="w-full text-left" onClick={() => setSheetOpen(true)}>
-          {card}
-        </button>
+        {card}
         <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={label}>
           <Link
             to="/read/$sourceId/$mangaId/$chapterId"

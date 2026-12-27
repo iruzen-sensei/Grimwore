@@ -9,7 +9,8 @@
     "settings": "Налаштування",
     "customize": "Показувати в боковому меню",
     "search": "Пошук",
-    "manga": "Манґа"
+    "manga": "Манґа",
+    "primary": "Головне меню"
   },
   "onboarding": {
     "getStarted": "Почати",
@@ -214,7 +215,9 @@
       "genres": "У ваших жанрах: {{genres}}",
       "taste": "Підібрано під ваш смак"
     },
-    "download": "Завантажити"
+    "download": "Завантажити",
+    "viewScreenshot": "Переглянути знімок",
+    "continueWatching": "Продовжити перегляд"
   },
   "watch": {
     "loadingLink": "Завантаження посилання…",

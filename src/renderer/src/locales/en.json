@@ -9,7 +9,8 @@
     "settings": "Settings",
     "customize": "Show in the sidebar",
     "search": "Search",
-    "manga": "Manga"
+    "manga": "Manga",
+    "primary": "Main menu"
   },
   "onboarding": {
     "getStarted": "Get started",
@@ -210,7 +211,9 @@
       "genres": "In your genres: {{genres}}",
       "taste": "Picked for your taste"
     },
-    "download": "Download"
+    "download": "Download",
+    "viewScreenshot": "View screenshot",
+    "continueWatching": "Continue watching"
   },
   "watch": {
     "loadingLink": "Loading link…",

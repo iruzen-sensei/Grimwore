@@ -32,6 +32,15 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+// The document's own lang (index.html ships "ru", the fallback) must say what the UI actually
+// speaks, or a screen reader announces English text with Russian pronunciation rules (WCAG
+// 3.1.1). Synced here at startup and on every change; detectInitialLocale is what init used.
+const applyDocumentLang = (locale: string): void => {
+  document.documentElement.lang = locale;
+};
+applyDocumentLang(detectInitialLocale());
+i18n.on("languageChanged", applyDocumentLang);
+
 export function setLocale(locale: Locale): void {
   i18n.changeLanguage(locale);
   localStorage.setItem(STORAGE_KEY, locale);

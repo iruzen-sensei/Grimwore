@@ -372,7 +372,7 @@ function MobileProfileLayout({
                     <a.icon className="h-6 w-6" strokeWidth={1.9} />
                   </span>
                 </span>
-                <span className={cn("line-clamp-2 text-center text-[11px] leading-tight", a.unlocked ? "text-text/85" : "text-muted/60")}>{t(a.titleKey)}</span>
+                <span className={cn("line-clamp-2 text-center text-[11px] leading-tight", a.unlocked ? "text-text/85" : "text-muted/80")}>{t(a.titleKey)}</span>
               </button>
             ))}
           </div>
@@ -862,7 +862,7 @@ function NameEditor({ name, onChange, streak, playStreakOnMount }: { name: strin
   return (
     <div className="flex items-center gap-2.5">
       <StreakBadge current={streak.current} best={streak.best} atRisk={streak.atRisk} playOnMount={playStreakOnMount} />
-      <button onClick={() => { setDraft(name); setEditing(true); }} aria-label={t("profile.editName")} className="group flex min-w-0 items-center gap-2">
+      <button onClick={() => { setDraft(name); setEditing(true); }} aria-label={`${name} — ${t("profile.editName")}`} className="group flex min-w-0 items-center gap-2">
         <h1 className="select-text truncate text-2xl font-bold text-text">{name}</h1>
         <Pencil className="h-4 w-4 shrink-0 text-muted/70 opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100" strokeWidth={2} />
       </button>
@@ -880,7 +880,7 @@ function StatCard({ icon: Icon, label, value, sub }: { icon: typeof Film; label:
       <Icon className="h-5 w-5 text-accent-text" strokeWidth={2} />
       <p className={cn("mt-3 truncate font-bold text-text", isLong ? "text-lg" : "text-2xl")}>{value}</p>
       <p className="mt-0.5 text-xs text-muted">{label}</p>
-      {sub && <p className="mt-1 text-[11px] text-muted/70">{sub}</p>}
+      {sub && <p className="mt-1 text-[11px] text-muted/80">{sub}</p>}
     </div>
   );
 }
@@ -901,7 +901,7 @@ function RecentRow({ entry, locale }: { entry: LibraryEntry; locale: string }) {
           <span>{t(LIBRARY_CATEGORY_LABEL_KEYS[entry.category])}</span>
         </div>
       </div>
-      <span className="shrink-0 text-xs text-muted/70">{relativeDate(entry.addedAt, t, locale)}</span>
+      <span className="shrink-0 text-xs text-muted/80">{relativeDate(entry.addedAt, t, locale)}</span>
     </Link>
   );
 }
@@ -917,7 +917,7 @@ function XpHistoryRow({ event, locale }: { event: XpEvent; locale: string }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-text">{tier ? t(`profile.achievements.${tier.id}.title`) : event.kind}</p>
-        <span className="text-xs text-muted/70">{relativeDate(event.createdAt, t, locale)}</span>
+        <span className="text-xs text-muted/80">{relativeDate(event.createdAt, t, locale)}</span>
       </div>
       <span className="shrink-0 text-[11px] font-semibold text-accent-text/80">+{event.xp} {t("profile.xp")}</span>
     </div>
@@ -999,7 +999,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
             {shortDayLabel(pickedDay.date, locale)} · {t("common.episodesShort", { count: pickedDay.completedCount })} · {t("profile.activityMinutesShort", { count: Math.round(pickedDay.watchedMs / 60_000) })}
           </span>
         ) : (
-          shownFrom && shownTo && <span className="truncate text-xs text-muted/70">{dayRange(shownFrom.date, shownTo.date, locale)}</span>
+          shownFrom && shownTo && <span className="truncate text-xs text-muted/80">{dayRange(shownFrom.date, shownTo.date, locale)}</span>
         )}
       </div>
       <div
@@ -1033,7 +1033,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
               <span className={cn("mt-2 text-[11px] leading-tight", i === last ? "font-bold text-text" : "text-muted/80")}>
                 {date.toLocaleDateString(locale, { weekday: "short" })}
               </span>
-              <span className={cn("text-[11px] leading-tight", i === last ? "font-semibold text-text" : "text-muted/60")}>{date.getDate()}</span>
+              <span className={cn("text-[11px] leading-tight", i === last ? "font-semibold text-text" : "text-muted/80")}>{date.getDate()}</span>
             </button>
           );
         })}
@@ -1093,7 +1093,7 @@ function ActivityBars({ series, locale }: { series: DailyActivity[]; locale: str
       </div>
       <div className="mt-2 flex gap-1.5 mobile:gap-1">
         {series.map((d, i) => (
-          <div key={d.date} className="flex-1 text-center text-[10px] text-muted/70">
+          <div key={d.date} className="flex-1 text-center text-[11px] text-muted/70">
             {(i % 5 === 0 || i === series.length - 1) ? shortDayLabel(d.date, locale) : ""}
           </div>
         ))}

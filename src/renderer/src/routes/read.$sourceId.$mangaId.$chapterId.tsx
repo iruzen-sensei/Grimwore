@@ -274,14 +274,20 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
       } else if (event.key === "PageUp") {
         event.preventDefault();
         move(-1);
-      } else if (event.key === "Escape") navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } });
+      } else if (event.key === "Escape") {
+        // Escape dismisses an open sheet before it leaves the chapter: a phone reader has no
+        // Back key to close the sheet with, and leaving from under it mid-gesture is a surprise.
+        if (settingsOpen) setSettingsOpen(false);
+        else if (chaptersOpen) setChaptersOpen(false);
+        else navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } });
+      }
       else if (event.key.toLowerCase() === "m") setSettings((s) => ({ ...s, mode: s.mode === "webtoon" ? "paged" : "webtoon" }));
       else if (event.key.toLowerCase() === "d") setSettings((s) => ({ ...s, doublePage: !s.doublePage }));
       else if (event.key.toLowerCase() === "f") toggleFullscreen();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [turnPage, navigate, sourceId, mangaId, toggleFullscreen, settings.mode, settings.direction, pages.length]);
+  }, [turnPage, navigate, sourceId, mangaId, toggleFullscreen, settings.mode, settings.direction, pages.length, settingsOpen, chaptersOpen]);
 
   const chapterTitle = chapterLabel(chapter);
   const total = pages.length;
@@ -826,9 +832,13 @@ function WebtoonView({ pages, initialPage, onNowReading, onTap, registerScrollTo
  *  pixels. The page itself is never mirrored - direction turns pages, it does not flip art. */
 const FIT_CLASS: Record<ReaderSettings["fit"], string> = {
   screen: "max-h-full max-w-full object-contain",
-  width: "w-auto min-w-full object-contain",
-  height: "h-full object-contain",
-  original: "object-none",
+  // Fit-width is `w-full` of a wrapper that is itself definitely wide (see PagedView's group):
+  // the old `min-w-full` resolved against wrappers sized by their own content, which is no
+  // constraint at all - the mode changed nothing. `original` kills the cap so the file's own
+  // pixels show, larger than the screen and pannable when they are.
+  width: "h-auto w-full object-contain",
+  height: "h-full w-auto object-contain",
+  original: "max-w-none object-none",
 };
 
 /** Paged: one page on screen, tap zones at either side (direction-aware), neighbors preloaded. */
@@ -903,12 +913,16 @@ function PagedView({ pages, pageIndex, direction, fit, doublePage, initialPage, 
       <div ref={scrollerRef} className="flex min-h-0 flex-1 overflow-auto">
         {/* One group holds the spread: the pair is centred as a unit and sits flush, with no
             gap between the two pages (per-page auto margins split the free width four ways). */}
-        <div className="m-auto flex h-full" style={{ flexDirection: direction === "rtl" && secondPage ? "row-reverse" : "row" }}>
+        {/* Fit-width needs a definite width to fill: the group itself spans the viewport
+            (the spread's two pages then fill half each), every other fit stays content-sized
+            and centred by the auto margins. */}
+        <div className={cn("m-auto flex h-full", fit === "width" && "w-full")} style={{ flexDirection: direction === "rtl" && secondPage ? "row-reverse" : "row" }}>
           {page && (
             <PageImage
               src={readerPageSrc(page.url)}
               alt={`Page ${pageIndex + 1}`}
               fit={fit}
+              className={fit === "width" ? (secondPage ? "w-1/2" : "w-full") : undefined}
             />
           )}
           {secondPage && (
@@ -916,6 +930,7 @@ function PagedView({ pages, pageIndex, direction, fit, doublePage, initialPage, 
               src={readerPageSrc(secondPage.url)}
               alt={`Page ${pageIndex + 2}`}
               fit={fit}
+              className={fit === "width" ? "w-1/2" : undefined}
             />
           )}
         </div>
@@ -975,7 +990,7 @@ function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, cla
 
   if (fit) {
     return (
-      <div className="relative flex min-h-full select-none items-center justify-center">
+      <div className={cn("relative flex min-h-full select-none items-center justify-center", className)}>
         {error ? (
           <div className="flex aspect-[3/4] w-[50vmin] flex-col items-center justify-center gap-3 bg-white/[.03] text-white/60">
             <TriangleAlert className="h-7 w-7 text-amber-300/80" strokeWidth={1.5} />

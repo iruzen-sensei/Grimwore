@@ -155,6 +155,7 @@ function BackgroundThemeSwatch({ gradient, active, onClick, label, icon: Icon = 
       type="button"
       onClick={onClick}
       title={label}
+      aria-label={label}
       style={gradient ? { backgroundImage: gradient } : undefined}
       className={cn(
         "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-transform hover:scale-105",
@@ -1145,7 +1146,7 @@ function ProxyRow() {
         placeholder="http://127.0.0.1:8080"
         spellCheck={false}
         className={cn(
-          "mt-3 w-full rounded-lg border bg-text/[.03] px-3 py-2 text-sm text-text outline-none placeholder:text-muted/60 focus:border-accent",
+          "mt-3 w-full rounded-lg border bg-text/[.03] px-3 py-2 text-sm text-text outline-none placeholder:text-muted/80 focus:border-accent",
           valid ? "border-text/10" : "border-red-500/60",
         )}
       />
@@ -1599,7 +1600,8 @@ export function SettingsPage() {
       <MobilePageHeader title={mobileOpen?.label ?? t("nav.settings")} parent="/profile" onBack={mobileOpen ? () => openMobileCategory(null) : undefined} />
     </div>}
     {isMobile && !mobileOpen && <MobileSettingsList categories={categories} onOpen={openMobileCategory} />}
-    <nav className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border px-3 py-8 mobile:hidden">
+    <h1 className="sr-only">{t("nav.settings")}</h1>
+      <nav aria-label={t("nav.settings")} className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border px-3 py-8 mobile:hidden">
       {categories.map((c) => (
         <SettingsCategoryButton key={c.id} active={activeCategory === c.id} icon={c.icon} label={c.label} onClick={() => setCategory(c.id)} />
       ))}

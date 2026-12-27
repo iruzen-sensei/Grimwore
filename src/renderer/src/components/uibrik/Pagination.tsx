@@ -234,7 +234,7 @@ export function Pagination({
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
                           transition={{ duration: 0.15 }}
-                          className="absolute inset-0 w-full border border-text/15 bg-app-surface text-center font-medium tabular-nums text-text outline-none placeholder:text-muted/60 focus:border-text/30"
+                          className="absolute inset-0 w-full border border-text/15 bg-app-surface text-center font-medium tabular-nums text-text outline-none placeholder:text-muted/80 focus:border-text/30"
                           style={{ borderRadius: s.radius }}
                         />
                       ) : (

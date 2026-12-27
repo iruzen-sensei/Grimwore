@@ -110,7 +110,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
                   "what does a 7 mean here", and the row below reads as a scale only once something
                   names its ends. */}
               <div className="mb-2 flex items-baseline gap-2 px-1">
-                <span className={cn("text-2xl font-bold leading-none tabular-nums", shown == null ? "text-muted/50" : toneText(shown))}>
+                <span className={cn("text-2xl font-bold leading-none tabular-nums", shown == null ? "text-muted/60" : toneText(shown))}>
                   {shown ?? "–"}
                 </span>
                 <span className="text-xs font-semibold text-muted">
@@ -136,7 +136,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
                       <Star
                         className={cn(
                           "h-[18px] w-[18px] transition-[color,transform] duration-150",
-                          filled ? cn(toneText(shown!), "fill-current") : "text-muted/40",
+                          filled ? cn(toneText(shown!), "fill-current") : "text-muted/60",
                           "group-hover/star:scale-110",
                         )}
                         strokeWidth={2}

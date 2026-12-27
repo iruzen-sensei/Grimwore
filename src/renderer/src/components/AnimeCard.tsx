@@ -161,7 +161,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
     </div>
     <p className="mt-3 line-clamp-2 select-text text-base font-semibold leading-snug tracking-[-.01em] text-text/90 transition-colors group-hover:text-text mobile:mt-2 mobile:text-[13px] mobile:leading-[1.25]">{title}</p>
     <div className="mt-1 flex items-center gap-1.5 mobile:mt-0.5">
-      {type && <span className="shrink-0 rounded-md bg-text/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted mobile:hidden">{type}</span>}
+      {type && <span className="shrink-0 rounded-md bg-text/10 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted mobile:hidden">{type}</span>}
       <p className="line-clamp-1 text-sm text-muted mobile:text-[11.5px]">{meta || t("common.anime")}</p>
     </div>
   </>;

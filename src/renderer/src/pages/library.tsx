@@ -36,6 +36,7 @@ export function LibraryPage() {
     <div className="min-h-full bg-app-bg px-8 py-8 pb-16 mobile:px-4 mobile:pb-6 mobile:pt-4">
       {/* Phone: the tab's name, and the switch to the history and downloads it also holds (the
           sidebar's own entries on desktop). */}
+      <h1 className="sr-only">{t("library.title")}</h1>
       {isMobile && <LibrarySegments active="/library" />}
       {libraryQuery.isError && <ErrorBanner message={(libraryQuery.error as Error).message} />}
       <div ref={chipsRef} style={edgeFadeStyle(chipEdges)} className="mb-6 flex flex-wrap gap-2 mobile:[scrollbar-width:none] mobile:-mx-4 mobile:mb-4 mobile:flex-nowrap mobile:overflow-x-auto mobile:px-4">

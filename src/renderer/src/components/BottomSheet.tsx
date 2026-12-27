@@ -63,6 +63,9 @@ export function BottomSheet({
       role="dialog"
       aria-modal="true"
       aria-hidden={!open || undefined}
+      // A closed sheet is parked, not gone (prewarm): inert keeps its controls out of the tab
+      // order while hidden, the way aria-hidden alone cannot.
+      inert={!open || undefined}
       transition={reducedMotion ? INSTANT : SHEET_SPRING}
       drag="y"
       dragListener={false}
