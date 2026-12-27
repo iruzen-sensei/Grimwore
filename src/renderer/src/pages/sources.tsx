@@ -441,9 +441,10 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -6 }}
                 transition={{ duration: 0.15 }}
-                className="flex flex-1 items-center gap-2"
+                className="flex flex-1 flex-wrap items-center gap-2"
               >
-                <div className="relative flex-1 max-w-sm mobile:max-w-none">
+                {/* On a phone the search takes a row of its own: beside the kind switch and the filter it was cut to a few letters. */}
+                <div className="relative min-w-0 flex-1 max-w-sm mobile:order-first mobile:basis-full mobile:max-w-none">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" strokeWidth={2} />
                   <input
                     value={query}
@@ -758,7 +759,7 @@ function ExtensionsTab({
             title={t("sources.updatesSection")}
             action={<button onClick={onUpdateAll} disabled={updateAllInProgress} className={cn("flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text/80 transition-colors", updateAllInProgress ? "cursor-wait opacity-60" : "hover:bg-text/[.06]")}><RefreshCw className={cn("h-3.5 w-3.5", updateAllInProgress && "animate-spin")} strokeWidth={2} />{t("sources.updateAll")}</button>}
           />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-3">
             <AnimatePresence initial={false}>
               {updateAvailable.map((extension) => (
                 <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId || extension.id === activeMangaSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
@@ -770,7 +771,7 @@ function ExtensionsTab({
       {upToDate.length > 0 && (
         <>
           <SectionHeader title={t("sources.installedSection", { count: upToDate.length })} />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-3">
             <AnimatePresence initial={false}>
               {upToDate.map((extension) => (
                 <ExtensionCard key={extension.id} extension={extension} installedVersion={installedVersions.get(extension.id) ?? null} updateAvailable={false} installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={extension.id === activeSourceId || extension.id === activeMangaSourceId} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
@@ -783,7 +784,7 @@ function ExtensionsTab({
         <>
           <div ref={listTopRef} />
           <SectionHeader title={t("sources.availableSection", { count: available.length })} />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-3">
             <AnimatePresence initial={false}>
               {available.slice((page - 1) * AVAILABLE_PAGE_SIZE, page * AVAILABLE_PAGE_SIZE).map((extension) => (
                 <ExtensionCard key={extension.id} extension={extension} installedVersion={null} installing={installingIds.has(extension.id)} errorMessage={installErrors[extension.id]} selected={false} onInstall={() => onInstall(extension)} onUninstall={() => onUninstall(extension.id)} onOpenSettings={() => onOpenSettings(extension.id)} hasSettings={sourcesWithSettings.has(extension.id)} onSelect={() => onSelect(extension.id)} />
@@ -1049,12 +1050,12 @@ function RepositoryCard({ url, result, onOpen, onRemove }: { url: string; result
       <div className="flex items-start gap-3">
         <Globe className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text">{repositoryDisplayName(url)}</p>
+          <p title={url} className="truncate text-sm font-bold text-text">{repositoryDisplayName(url)}</p>
           <p className={cn("mt-0.5 text-xs", result && !result.ok ? "text-rose-400" : "text-muted")}>{statusText}</p>
         </div>
         <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
       </div>
-      <div onClick={(e) => e.stopPropagation()} className="mt-3 flex items-center justify-end gap-1">
+      <div onClick={(e) => e.stopPropagation()} className="mt-3 flex flex-wrap items-center justify-end gap-1">
         <a href={url} target="_blank" rel="noreferrer" title={t("sources.openInBrowser")} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text">
           <Globe className="h-4 w-4" strokeWidth={2} />
         </a>
