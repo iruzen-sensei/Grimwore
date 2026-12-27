@@ -10,6 +10,7 @@ import * as ContextMenu from "@radix-ui/react-context-menu";
 import { ArrowDown01, ArrowDown10, ArrowLeft, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X } from "lucide-react";
 import { CommentsSection } from "@/components/CommentsSection";
 import { ScrollRow } from "@/components/ScrollRow";
+import { edgeFadeStyle, useScrollEdges } from "@/lib/scrollEdges";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
 import { cloudflareCheckOf } from "@shared/cloudflare";
 import { RatingButton, SourceRatings } from "@/components/RatingButton";
@@ -940,11 +941,20 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
   const descriptionRef = useRef<HTMLParagraphElement>(null);
   // Phone: exactly three lines of its 13.5px/1.55 text, so the fold never cuts a line in half.
   const [collapsedHeight] = useState(isMobile ? 63 : 48);
-  const [maxHeight, setMaxHeight] = useState(collapsedHeight);
+  // The full height changes with the width the text wraps to (a window resize, a rotation), so it is
+  // re-measured whenever the paragraph resizes. Measuring only when the toggle changed left an open
+  // description cut off after a resize.
+  const [fullHeight, setFullHeight] = useState(collapsedHeight);
   useEffect(() => {
-    const full = descriptionRef.current?.scrollHeight ?? collapsedHeight;
-    setMaxHeight(descriptionOpen ? full : Math.min(collapsedHeight, full));
-  }, [descriptionOpen, anime.description, collapsedHeight]);
+    const el = descriptionRef.current;
+    if (!el) return;
+    const measure = () => setFullHeight(el.scrollHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [anime.description, collapsedHeight]);
+  const maxHeight = descriptionOpen ? fullHeight : Math.min(collapsedHeight, fullHeight);
 
   // "announcement" and "announced" both show up across sources for the same status - see
   // searchFilters.ts's own STATUS_ID_ALIASES, which this reuses so both pages agree.
@@ -1101,6 +1111,8 @@ function FranchiseStrip({ related, sourceId, animeId, className }: { related: Re
   const { t } = useTranslation();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const currentRef = useRef<HTMLElement>(null);
+  // The franchise can run wider than a phone: the clipped ends fade so the rest of it is signposted.
+  const edges = useScrollEdges(scrollerRef);
   const hasOthers = related.some((item) => item.id !== animeId);
   // Opens on the open title, centred: set by hand, because scrollIntoView would scroll the page too.
   useEffect(() => {
@@ -1111,7 +1123,7 @@ function FranchiseStrip({ related, sourceId, animeId, className }: { related: Re
   }, [animeId, related.length]);
   if (!hasOthers) return null;
 
-  return <div ref={scrollerRef} className={cn("no-scrollbar overflow-x-auto", isMobile ? "-mx-4 mt-4 px-4" : "-mx-8 px-8", className)}>
+  return <div ref={scrollerRef} style={edgeFadeStyle(edges)} className={cn("no-scrollbar overflow-x-auto", isMobile ? "-mx-4 mt-4 px-4" : "-mx-8 px-8", className)}>
     <div className="flex w-max gap-2 pb-1">
       {related.map((item) => {
         const status = item.status ? (STATUS_ID_ALIASES[item.status] ?? item.status) : null;
