@@ -17,6 +17,11 @@ import { clamp, keyboardValue, spring, stepSpring, type Spring } from "@/lib/jel
 const SPRING_FOLLOW = [900, 50];
 const SPRING_BUBBLE = [420, 22];
 const GOO_BLUR = 8;
+// The goo layer hangs this far above the slider's own box, and spans the whole 144px band the
+// thumb and bubble can rise through. Positions inside it are measured from its top, so the
+// thumb (28px) is centred on the 32px slider by GOO_TOP + 2, and the bubble rises from there.
+const GOO_TOP = 80;
+const GOO_HEIGHT = 144;
 
 /** The goo filter that fuses thumb and bubble into one liquid shape. One <svg> host defines
  *  it app-wide (JellyGooDefs in the root layout); each instance references it by id. */
@@ -138,17 +143,17 @@ export function JellyThumb({
           track (the filter's own region gives the blur its room) - a wider layer would move
           every `left: %` off the value's true position, and the thumb would only meet the fill
           at mid-track. */}
-      <div className="pointer-events-none absolute inset-x-0 -top-20 h-36" style={{ filter: `url(#${JELLY_GOO_FILTER_ID})` }}>
+      <div className="pointer-events-none absolute inset-x-0" style={{ top: -GOO_TOP, height: GOO_HEIGHT, filter: `url(#${JELLY_GOO_FILTER_ID})` }}>
         <div
           className="absolute h-7 w-7 rounded-full"
-          style={{ left: `${thumbPct}%`, top: 16, background: color, transform: `translate(-50%, 0) scale(${1 + stretch}, ${1 - stretch * 0.7})` }}
+          style={{ left: `${thumbPct}%`, top: GOO_TOP + 2, background: color, transform: `translate(-50%, 0) scale(${1 + stretch}, ${1 - stretch * 0.7})` }}
         />
         {rise > 0.02 && (
           <div
             className="absolute grid place-items-center rounded-full text-[11px] font-bold leading-none tabular-nums"
             style={{
               left: `${thumbPct}%`,
-              top: 16 - 12 - 30 * rise,
+              top: GOO_TOP + 2 - 12 - 30 * rise,
               width: 36,
               height: 36,
               background: color,
