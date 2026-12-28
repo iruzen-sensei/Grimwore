@@ -56,11 +56,16 @@ describe("the journal order bug and its heal", () => {
     const before = await conn.columns("downloaded_chapters");
     expect(before).not.toContain("complete");
 
-    // The full journal on top of that state applies NOTHING (0024's when is older than 0023's):
-    // the user's install, exactly. A pre-flag row sits in the table - a chapter the pre-flag
-    // version downloaded, always shown as finished, and 0024's own backfill keeps it one.
+    // The full journal on top of that state applies exactly the entries NEWER than 0023 (0025
+    // chapter_dir) and still skips 0024, whose `when` is older: the user's install, exactly.
+    // `complete` comes from no journal entry - only the heal adds it. A pre-flag row sits in the
+    // table - a chapter the pre-flag version downloaded, always shown as finished, and 0024's own
+    // backfill keeps it one.
     db.exec("INSERT INTO downloaded_chapters (source_id, manga_id, chapter_id, chapter_number, chapter_title, page_count, file_size_bytes, downloaded_at) VALUES ('s', 'm', 'c', '1', 'Chapter 1', 10, 1000, 1)");
-    expect(await applyMigrations(journal, sqlByTag, conn, sha256Hex)).toBe(0);
+    const applied = await applyMigrations(journal, sqlByTag, conn, sha256Hex);
+    expect(applied).toBe(1); // 0024 skipped, 0025 applied - the journal-order bug, still visible
+    expect(await conn.columns("downloaded_chapters")).toContain("chapter_dir");
+    expect(await conn.columns("downloaded_chapters")).not.toContain("complete");
 
     // The heal: what both platforms run at every DB open, after their journal migrations.
     const heals = pendingHealStatements(() => before);

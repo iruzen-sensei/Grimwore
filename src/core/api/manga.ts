@@ -122,6 +122,25 @@ export async function getCachedChapters(sourceId: string, mangaId: string): Prom
   }
 }
 
+/** A chapter's own row, or null - the internal key into everything the row records. */
+async function downloadedChapterRow(sourceId: string, mangaId: string, chapterId: string): Promise<typeof downloadedChapters.$inferSelect | null> {
+  return (await getDb()
+    .select()
+    .from(downloadedChapters)
+    .where(and(eq(downloadedChapters.sourceId, sourceId), eq(downloadedChapters.mangaId, mangaId), eq(downloadedChapters.chapterId, chapterId)))
+    .get()) ?? null;
+}
+
+/** The folder a downloaded chapter's pages live in. The row's own record is the truth - it was
+ * written by the run that put the files there. Rows from before the column existed carry null
+ * and fall back to the old derivation (the title cache's name), which is exactly what the read
+ * side did then, so their behavior does not change. */
+async function downloadedChapterDir(row: typeof downloadedChapters.$inferSelect, titles: Map<string, { title: string; posterUrl: string | null }>): Promise<string> {
+  if (row.chapterDir) return row.chapterDir;
+  const cached = titles.get(`${row.sourceId}|${row.mangaId}`);
+  return chapterDir(cached?.title ?? row.mangaId, row.chapterTitle);
+}
+
 async function cacheChapterList(sourceId: string, mangaId: string, chapters: MangaChapter[]): Promise<void> {
   await getDb()
     .insert(cachedChapters)
@@ -156,9 +175,9 @@ export async function chaptersOf(runtime: ExtensionRuntime, sourceId: string, ma
  * downloaded episode's video. Otherwise the source's page list, its urls already proxied by the
  * APK host with the source's own headers. */
 export async function pagesOf(runtime: ExtensionRuntime, sourceId: string, mangaId: string, chapterId: string): Promise<MangaPage[]> {
-  const downloaded = await getDownloadedChapter(sourceId, mangaId, chapterId);
-  if (downloaded) {
-    const dir = chapterDir(downloaded.mangaTitle, downloaded.chapterTitle);
+  const row = await downloadedChapterRow(sourceId, mangaId, chapterId);
+  if (row) {
+    const dir = await downloadedChapterDir(row, await cachedTitlesMap());
     const names = (await getPlatform().files.list(dir)).sort();
     if (names.length > 0) {
       return names.map((name, index) => ({ index, url: getPlatform().files.join(dir, name) }));
@@ -234,11 +253,7 @@ async function cachedTitlesMap(): Promise<Map<string, { title: string; posterUrl
 }
 
 export async function getDownloadedChapter(sourceId: string, mangaId: string, chapterId: string): Promise<DownloadedChapter | null> {
-  const row = await getDb()
-    .select()
-    .from(downloadedChapters)
-    .where(and(eq(downloadedChapters.sourceId, sourceId), eq(downloadedChapters.mangaId, mangaId), eq(downloadedChapters.chapterId, chapterId)))
-    .get();
+  const row = await downloadedChapterRow(sourceId, mangaId, chapterId);
   if (!row) return null;
   return toDownloadedChapter(row, await cachedTitlesMap());
 }
@@ -343,7 +358,12 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
     if (pages.length === 0) throw new Error("the source listed no pages");
     state.pagesTotal = pages.length;
     const { files } = getPlatform();
-    const dir = chapterDir(state.mangaTitle, state.chapterTitle);
+    // A retried chapter keeps the folder its earlier run already wrote to (a row exists from the
+    // first page on): a title renamed between runs must not split one chapter across two folders.
+    // The row's recorded dir is also what the reader and the removal use, so once written here it
+    // is the single truth - the derivation below only names a folder no row has named yet.
+    const existingRow = await downloadedChapterRow(state.sourceId, state.mangaId, state.chapterId);
+    const dir = existingRow?.chapterDir ?? chapterDir(state.mangaTitle, state.chapterTitle);
     await files.mkdir(dir);
     let bytes = 0;
     // The pages, fetched over several connections at once (see downloadParallel.ts): each page
@@ -381,7 +401,7 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
         await recordDownloadedChapter({
           sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
           chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
-          pageCount: pages.length, fileSizeBytes: bytes, complete: false,
+          pageCount: pages.length, fileSizeBytes: bytes, complete: false, dir,
         });
       },
     });
@@ -393,7 +413,7 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
     await recordDownloadedChapter({
       sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
       chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
-      pageCount: pages.length, fileSizeBytes: bytes, complete: true,
+      pageCount: pages.length, fileSizeBytes: bytes, complete: true, dir,
     });
     activeChapters.delete(key);
     logger.info("download", `${label}: ${pages.length} pages, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
@@ -421,10 +441,12 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
 async function recordDownloadedChapter(entry: {
   sourceId: string; mangaId: string; chapterId: string; chapterNumber: string; chapterTitle: string; pageCount: number; fileSizeBytes: number;
   complete: boolean;
+  /** Where the run is putting this chapter's pages (see downloadedChapterDir). */
+  dir: string;
 }): Promise<void> {
   await getDb()
     .insert(downloadedChapters)
-    .values({ ...entry, complete: entry.complete ? 1 : 0, downloadedAt: Date.now() })
+    .values({ ...entry, complete: entry.complete ? 1 : 0, chapterDir: entry.dir, downloadedAt: Date.now() })
     .onConflictDoUpdate({
       target: [downloadedChapters.sourceId, downloadedChapters.mangaId, downloadedChapters.chapterId],
       set: {
@@ -434,6 +456,7 @@ async function recordDownloadedChapter(entry: {
         fileSizeBytes: entry.fileSizeBytes,
         downloadedAt: Date.now(),
         complete: entry.complete ? 1 : 0,
+        chapterDir: entry.dir,
       },
     })
     .run();
@@ -530,9 +553,8 @@ export async function removeDownloadedChapter(sourceId: string, mangaId: string,
     .where(and(eq(downloadedChapters.sourceId, sourceId), eq(downloadedChapters.mangaId, mangaId), eq(downloadedChapters.chapterId, chapterId)))
     .run();
   if (row) {
-    const titles = await cachedTitlesMap();
-    const entry = toDownloadedChapter(row, titles);
-    await getPlatform().files.remove(chapterDir(entry.mangaTitle, entry.chapterTitle)).catch(() => undefined);
+    const dir = await downloadedChapterDir(row, await cachedTitlesMap());
+    await getPlatform().files.remove(dir).catch(() => undefined);
   }
 }
 

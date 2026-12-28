@@ -11,7 +11,7 @@ import * as schema from "../db/schema";
 import { applyMigrations, type MigrationJournal } from "../db/migrate";
 import { installPlatform } from "../platform";
 import type { Platform } from "../../platform/types";
-import type { AnimeTitle, RelatedAnimeTitle, TitleExtras } from "@shared/types";
+import type { AnimeTitle, PlaybackGroup, RelatedAnimeTitle, TitleExtras } from "@shared/types";
 import type { ExtensionRuntime } from "../extensions/runtime";
 import { getCachedAnime } from "../offlineCache";
 import { createSourcesApi } from "./sources";
@@ -26,7 +26,7 @@ const sqlByTag = Object.fromEntries(
 
 const similar = (...ids: string[]): RelatedAnimeTitle[] => ids.map((id) => ({ id, title: `Title ${id}` }));
 
-async function setup(runtimeParts: Partial<Record<"getById" | "getTitleCore" | "getTitleExtras", unknown>>) {
+async function setup(runtimeParts: Record<string, unknown>) {
   const sqlite = new DatabaseSync(":memory:");
   const values = (sql: string, params: unknown[]) => sqlite.prepare(sql).all(...(params as SQLInputValue[])).map((row) => Object.values(row));
   const db = drizzle(async (sql, params, method) => {
@@ -98,5 +98,88 @@ describe("the title page's two-part load", () => {
     await api.getById("src", "1", { extras: false });
     expect(await api.titleExtras("src", "1")).toBeNull();
     expect((await getCachedAnime("src", "1"))?.extrasPending).toBe(true);
+  });
+});
+
+describe("offline fallbacks", () => {
+  /** A runtime whose getById and getPlaybackGroups work once, then go unreachable. */
+  function flakyRuntime() {
+    const whole: AnimeTitle = { id: "1", sourceId: "src", russianName: "One" };
+    const groups: PlaybackGroup[] = [{ id: "g", title: "Sub", episodes: [] }];
+    const state = { offline: false };
+    return {
+      state,
+      getById: vi.fn(async () => {
+        if (state.offline) throw new Error("source unreachable");
+        return whole;
+      }),
+      getPlaybackGroups: vi.fn(async () => {
+        if (state.offline) throw new Error("source unreachable");
+        return groups;
+      }),
+    };
+  }
+
+  it("a title seen before still opens when the source is unreachable", async () => {
+    const runtime = flakyRuntime();
+    const api = await setup(runtime);
+    await api.getById("src", "1");
+    runtime.state.offline = true;
+    await expect(api.getById("src", "1")).resolves.toMatchObject({ id: "1", russianName: "One" });
+  });
+
+  it("a title never seen fails loud when offline, exactly as before", async () => {
+    const runtime = flakyRuntime();
+    runtime.state.offline = true;
+    const api = await setup(runtime);
+    await expect(api.getById("src", "1")).rejects.toThrow("source unreachable");
+  });
+
+  it("playback groups fall back to the cache the same way", async () => {
+    const runtime = flakyRuntime();
+    const api = await setup(runtime);
+    await api.playbackGroups("src", "1");
+    runtime.state.offline = true;
+    await expect(api.playbackGroups("src", "1")).resolves.toHaveLength(1);
+    // And the cheap entry-point reads the same cache without touching the source at all.
+    expect((await api.cachedPlaybackGroups("src", "1"))?.groups).toHaveLength(1);
+  });
+
+  it("playback groups with nothing cached fail loud when offline", async () => {
+    const runtime = flakyRuntime();
+    runtime.state.offline = true;
+    const api = await setup(runtime);
+    await expect(api.playbackGroups("src", "1")).rejects.toThrow("source unreachable");
+  });
+});
+
+describe("activity sync (reportPlayback / pingOnline)", () => {
+  const reportRequest = { videoId: "v", positionSeconds: 10, durationSeconds: 100, watchedSeconds: [] as number[] };
+
+  it("reports nothing when the source's activity sync is off - and the source never hears about it", async () => {
+    const reportPlayback = vi.fn(async () => true);
+    const pingOnline = vi.fn(async () => "pong");
+    const api = await setup({ isActivitySyncEnabled: async () => false, reportPlayback, pingOnline });
+    await expect(api.reportPlayback("src", reportRequest)).resolves.toBe(false);
+    await expect(api.pingOnline("src")).resolves.toBe(false);
+    expect(reportPlayback).not.toHaveBeenCalled();
+    expect(pingOnline).not.toHaveBeenCalled();
+  });
+
+  it("reports and pings when the switch is on", async () => {
+    const reportPlayback = vi.fn(async () => true);
+    const pingOnline = vi.fn(async () => "pong");
+    const api = await setup({ isActivitySyncEnabled: async () => true, reportPlayback, pingOnline });
+    await expect(api.reportPlayback("src", reportRequest)).resolves.toBe(true);
+    expect(reportPlayback).toHaveBeenCalledWith("src", reportRequest);
+    await expect(api.pingOnline("src")).resolves.toBe("pong");
+  });
+
+  it("a source that rejects the report still fails loud - the caller decides what to do", async () => {
+    const reportPlayback = vi.fn(async () => {
+      throw new Error("source says no");
+    });
+    const api = await setup({ isActivitySyncEnabled: async () => true, reportPlayback });
+    await expect(api.reportPlayback("src", reportRequest)).rejects.toThrow("source says no");
   });
 });

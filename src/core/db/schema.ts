@@ -189,6 +189,11 @@ export const downloadedChapters = sqliteTable(
     // tell "finished" from "partly there" - a chapter cut short by a rate limit used to wear the
     // same "Downloaded" badge as a whole one.
     complete: integer("complete").notNull().default(0),
+    // Where the pages actually live, as the run that wrote them computed it. Null on rows from
+    // before the column existed (the read side then derives the folder the old way, from the
+    // title cache's name). Recording it means an upstream rename - the cache's title moving
+    // under the row - can neither hide the pages from the reader nor orphan them on removal.
+    chapterDir: text("chapter_dir"),
   },
   (t) => [primaryKey({ columns: [t.sourceId, t.mangaId, t.chapterId] })],
 );
