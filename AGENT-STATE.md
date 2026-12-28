@@ -26,6 +26,7 @@ preserved across any future upstream updates.
 
 | Date | Commit | What |
 | --- | --- | --- |
+| 2026-12-28 | `f477696`+`23dd4ca` | The campaign, pass two: coverage backlog (manga 94% / dispatch 100% / sources 95%) + the bug the new tests caught (a downloaded chapter's folder was derived twice - an upstream rename hid pages and orphaned them; the row records its folder now, migration 0025); the live content-route harness (`scripts/live-content-scan.mjs`) scanned reader/title/watch with REAL MangaDex + AniLiberty content, all clean; 9 unnamed player buttons named; sr-only h1s on reader + watch; JellySlider hardened (lostpointercapture, guarded release) |
 | 2026-12-19/20 | `de9d249`..`d58a378` | Offline/large-file playback fixes (4 iterations, see CONTEXT.md); download accelerator (parallel piece fetching, `src/core/api/downloadParallel.ts`); Windows build pipeline; custom keystore signing |
 | 2026-12-20 | `7c7b329` | Manga repos: Komikku index parsing, capability fix (`.animeextension.` = PLAYBACK else MANGA), preinstalled yuzono manga-repo + cursed-manga-repo; download speed readout (`speedBytesPerSecond`, `formatSpeed`) |
 | 2026-12-20 | `05449d3` | keiyoushi fix: sibling index-spelling fallback (`rawIndexSiblings`), `.pb`→JSON mapping, spelling dedupe in `repositoryKey`, keiyoushi preinstalled (own seeding marker `apk-keiyoushi-repository-seeded`); AGENT-STATE.md created |
@@ -1092,3 +1093,249 @@ JS gates at push: tsc 0, renderer 368, main suite green.
 - In-app "remove repository" uses the saved URL's exact spelling; sibling spellings dedupe in
   `repositoryKey` on add, so a re-add under another spelling is refused (correct), but an
   existing duplicate from before this fix could remain — harmless (first-to-list wins).
+
+## Session 2026-12-26 (part 29): the four regressions (7eb530a)
+
+USER REPORTS on 00fa195: reader chrome cut by the screen edge, weird page loading, NO downloads
+(manga nor anime), liquid glass "just blur", sliders broken everywhere. All taken:
+
+1. PROVEN BUG (sliders everywhere): JellySlider's goo layer was -inset-x-10, so the thumb's
+   `left:%` mapped to a layer 80px wider than the track - it met the fill ONLY at mid-track,
+   worst at the ends. Fixed to inset-x-0 (the filter region already gives blur its room). Also:
+   every instance ran a 60fps rAF loop forever; now it runs only while a spring travels.
+2. Reader chrome ignored the safe-area insets (the player honors them) - notch/status bar cut
+   the top bar on Android. All three chrome surfaces + the persistent back chevron now pad by
+   max(rem, var(--safe-*)). "Weird loading": one aspect ratio from the first decoded page was
+   applied to the whole strip; now each page's own ratio is remembered once decoded.
+3. Downloads: full audit - triggers faithful (identical setDownloadEpisode/setDownloadSheetOpen
+   as before), engine untouched, heal sound. One REAL crash risk found: android/db.ts heal could
+   throw inside migrate() and take every DB-backed call down - now try/caught + logged. The 403
+   sources still need the person-passed check window (see part 28); ask the user WHICH source
+   if it persists.
+4. Liquid glass (HM-dev3/liquid-glass): its real technique is WebGL (cannot wrap DOM; its own
+   DOM export is backdrop-filter too). Added the DOM half it was missing: real REFRACTION via
+   SVG feTurbulence+feDisplacementMap inside `backdrop-filter: url(#hibiki-glass-distortion)`
+   (Chromium-only app - Electron + WebView - so it applies). GlassDefs mounted in __root; the
+   plain-blur declaration stays as fallback ahead of the url() line.
+5. WIRED: MuteToggle in the player's mobile bar (wrapper span keeps stopPropagation), sources
+   repository-remove InlineConfirm (the Modal + pending state deleted). STILL NOT WIRED:
+   Pagination (sources list), InterestPicker (filters).
+6. NEW REVIEW TOOLS (the user asked for a GitHub-verified component reviewer): stylelint
+   (config-standard, .stylelintrc.json, `npm run lint:css` - GREEN) + scripts/design-lint.mjs
+   (`npm run lint:design`): every spacing/size utility must sit on Tailwind's scale. IT CAUGHT
+   REAL BUGS: h-4.5/w-4.5 classes (not real Tailwind - icons silently unsized) in 5 files, fixed
+   to h-[18px]/w-[18px].
+Gates: tsc 0, main 520 + 6 JVM skips, web 385, vite build, design-lint clean. CI green x2 on
+7eb530a; both artifacts delivered. LESSON: a percent-positioned child of an over-hanging
+filter layer is wrong everywhere but mid-scale - test the extremes.
+
+## Session 2026-12-26 (part 30): the last wires, the untinted wallpaper, and live proof of fetch+downloads (0ebb740)
+
+1. Wallpaper: the scrim (rgba(10,10,14,.32) dark / (245,245,248,.38) light) over the user's own
+   picture is GONE - the picture shows as picked; readability is the blur control's job
+   (Settings > Appearance, 0-40px). __root.tsx rootBackground block.
+2. WIRED the last two UIBrik pieces: sources.tsx Available list = Pagination (24/page,
+   AVAILABLE_PAGE_SIZE; useProgressiveList + sentinel DELETED; page turn scrolls to list top;
+   reset to page 1 when the list changes). SearchFiltersPanel LongList: def.type "multi" (>=20
+   options = genres) renders the InterestPicker (tray+picks, search keeps picks in the tray,
+   footer=null - the drawer's live-apply owns it); tristate long lists keep their chips
+   (include/exclude is two states a tray cannot say). InterestPicker got pickedText/ofText props
+   for locale (search.filters.picked/of, common.pagination in en/ru/uk via
+   scripts/locale-keys.py).
+3. LIVE PROOF (the user's ask): manga - scripts/keiyoushi-test/drive.py against the real host:
+   AchyManga v1.6.2 installs but its SITE blocks this datacenter IP (search 0); switched to
+   MangaDex v1.6.8: install -> 2 sources -> popular search -> getById -> chapters -> 20 pages,
+   ALL STEPS OK. drive.py's hardcoded APK URL now points at the MangaDex release (old tags 404 -
+   keiyoushi rotates them; get fresh ones from the GitHub API releases list).
+   anime - app-level over CDP (scripts/live-anime-steps.mjs, strings-only results: objects
+   vanish over this CDP link, do not trust them): repositories.list 5 -> marketplace 25
+   extensions (result field is .extensions, NOT .index/.entries!) -> install AniLiberty ->
+   search "Fool Night" 5 titles -> 1 group 7 episodes -> downloads.start -> 0%..3% climbing.
+   scripts/live-workflow-check.mjs (same but with onboarding wait) kept as the reusable driver.
+4. CRITICAL local-only gotcha that burned an hour: after a sandbox recycle `npm install` builds
+   better-sqlite3 against SYSTEM node (MODULE_VERSION 137) while Electron 34.5.8 needs 132 -
+   every DB IPC then fails with "compiled against a different Node.js version" and the app sits
+   on onboarding with zero sources. Fix: npm rebuild better-sqlite3 --runtime=electron
+   --target=34.5.8 --dist-url=https://electronjs.org/headers (FULL version, "34.1" makes gyp
+   die with "Invalid version number"). CI is unaffected (electron-builder compiles its own).
+5. Gates: tsc 0, main 520+6, web 385, design-lint + stylelint green. CI green x2; both artifacts
+   delivered, "interest-picker" verified present in the shipped APK bundle.
+   NOT DONE: none of the UIBrik set remains unwired. The wallpaper screenshot check was
+   code-verified only (backgroundColor removed); no visual pass was taken of the scrim removal.
+
+## Session 2026-12-27 (part 31): the axe audit answered (9166494)
+
+CRITICAL session-start fact: the recycle WIPED hibiki/.git and ALL of hibiki's working tree -
+only the workspace repo (outer, "Initial commit") survived. Everything was on GitHub: custom
+@0ebb740 (ours), ui-audit-fixes @e8d243c (a parallel audit session's fixes, a DIRECT child of
+0ebb740), main @7cbf6af (the pristine import). Re-cloned; worked on a branch off ui-audit-fixes;
+pushed 9166494 to BOTH ui-audit-fixes and custom (custom = the full consolidated line now).
+The user's Grimwore-UI-ISSUES.md (upload/) drove this session - every item triaged against code
+first (all claims true except two, see below).
+
+Fixed (scripts/audit-fixes.py + -2.py + -3.py, all anchored replaces; locale-keys-audit.py):
+1. A11y: screenshot-strip + watch back + settings swatch buttons named (aria-label from
+   existing strings/tooltip; new key detail.viewScreenshot en/ru/uk). BottomSheet adds
+   inert={!open} beside aria-hidden (React 19 native boolean inert) - closed prewarmed sheets
+   hold no focus.
+2. Document lang: i18n init + languageChanged listener sets document.documentElement.lang
+   (index.html still ships lang="ru" as the pre-paint fallback). Live-verified: boots to lang=en.
+3. Nested interactive GONE, twice: manga chapter card + anime EpisodeChip both rebuilt as
+   plain containers with the Link as an absolute inset-0 overlay; content spans
+   pointer-events-none; the pause button pointer-events-auto above (plus aria-label); the
+   phone's wrapper <button class="w-full text-left"> deleted (the overlay Link opens the sheet
+   via onClick preventDefault on mobile). Desktop context-menu trigger now wraps the div.
+   Progress bars/hearts/play-hovers got pointer-events-none so clicks reach the overlay.
+4. Contrast: profile small muted text /60,/70 -> /80 (day numbers, date range, sub, dates,
+   locked achievements); RatingButton /40,/50 -> /60; TitleBar disabled /50 -> /60; Pagination
+   placeholder /60 -> /80; settings placeholder /60 -> /80.
+5. Small text: EVERY text-[9px]/text-[10px] raised - now zero below 11px (badges to 11px with
+   pills bumped 15px->18px etc; design-lint still green).
+6. Headings/landmarks: sr-only h1 on catalog, library, phone downloads/history (desktop had
+   one), phone search results, desktop sources (mobile:hidden so phone keeps its one from
+   MobilePageHeader), desktop settings; settings sections nav aria-labeled; the phone anime
+   continue bar is now a named motion.section region (motion.section - NOT a JSX comment
+   inside createPortal's args, that broke the build once).
+7. Reader: fit-width WAS DEAD - FIT_CLASS width used min-w-full resolving against
+   shrink-wrapped wrappers (no constraint ever). Now: group gets w-full when fit=width, each
+   PageImage wrapper gets w-full (w-1/2 in a spread), img w-full h-auto; original is
+   max-w-none object-none (intrinsic pixels, pannable); height got w-auto. Escape now closes
+   the open settings/chapters sheet before leaving the chapter (states added to the keydown
+   effect deps).
+8. profile Change-name: aria-label now starts with the visible text ("Name — Change name").
+
+Claims NOT reproduced: stylelint runs clean here (their env's node_modules; ours is green);
+ESLint genuinely absent (lint script exists but no dep) - deliberately NOT bolted on this
+late (would flag the whole codebase untested); axe-in-CI also deferred - both are
+recommendations, not regressions. Watch page has no screenshot strip (only the anime page).
+
+Gates: tsc 0, main+web suites green (run twice, before/after the last patch round),
+design-lint + stylelint green, boot smoke over CDP: boots, lang=en synced, exactly one h1.
+CI green x2 (both branches' runs), artifacts delivered, "Продолжить просмотр" verified inside
+the shipped APK bundle. Reader fit modes verified by code analysis only - no live manga read
+was run this session (budget); re-check fit-width/original on a real device when convenient.
+
+## Session 2026-12-27 (part 32): the quality campaign, pass one (9a7430d)
+
+The user asked for the whole app to be tested with real repos until everything is fixed for
+good, even across sessions. Resolved the named repos: pbakaus/impeccable (131k stars,
+design vocabulary + CDP detector), heydamir/unslop (34k, nine-pass redline methodology),
+erkamyaman/unslop-anything (read; same family). Cloned under /home/z/my-project/reference/.
+build-your-own-x is a from-scratch tutorial list (reference only, not a test tool); the
+"reverse engineer anything" search returns security RE tooling (Ghidra) - not applicable to
+a web app; the closest workable substitute for logic testing = the app's own vitest suites
++ coverage + the scanners. shadcn/ui = patterns reference, not a runnable test for an
+existing app.
+
+THE FOUR-SCANNER SETUP (all persisted in hibiki/scripts/):
+1. ESLint (the deferred audit item): eslint.config.js flat config, typescript-eslint
+   recommended + react-hooks classic rules. First source-only run: 196 findings. All fixed:
+   5 rethrows now chain {cause}, 13 broken memoizations (const rows = data ?? [] busting
+   every memo) wrapped in useMemo, real stale-deps fixed (BottomSheet instant, VP
+   skipCountdownSeconds + media-wiring deps, watch presence ids, sources selectSource ->
+   useCallback), no-useless-assignments, prefer-const, this-alias iterator -> arrow,
+   useless regex escapes, WatchFrameCard any (kept, disable documents the router inference
+   limit), BOM literals -> \uFEFF, MOJIBAKE comments repaired (anime route had UTF-8 read
+   as latin-1 across 10 lines), theme-init catch, stale disables removed. The
+   compiler-grade react-hooks v6 rules (refs/immutability/purity/set-state-in-effect/
+   preserve-manual-memoization/incompatible-library) are documented OFF: they reject the
+   deliberate imperative architecture (JellySlider springs in render, VideoPlayer's
+   ref-mirrored stream callbacks - the file's own comments argue the case). Gate: eslint
+   exits 0.
+2. axe-core (the deferred audit item): scripts/a11y-scan.mjs boots the built app, injects
+   axe.min.js, walks routes via hash navigation at 1440x900 and, for the phone pass,
+   emulates 390x844 + injects the Android build's html.mobile class as a new-document
+   script (null-safe: documentElement is null at document creation - the naive version
+   caused an uncaught error and the detector caught it; the harness now verifies the class
+   applied and cleans up after itself). RESULT after fixes: 0 violations on 9 routes x 2
+   layouts (18 scans). Fixes: empty home sr-only h1; WatchStyle allTime + phone chart date
+   labels contrast; 8 unnamed BackgroundThemeSwatch presets -> 8 new locale keys
+   (sunset/candy/violet/ocean/aurora/forest/gold/midnight in en/ru/uk).
+3. impeccable detect (--cdp): first run found 9.5px functional badges (sources kind/APK
+   chips + SelectDropdown badge -> 11px), text-accent-fg/70 library count at 4.2:1 -> full
+   accent-fg, a one-word straggler ("app.") in the brandHint -> last two words bound with
+   NBSP in all three locales + text-wrap:pretty on settings hint paragraphs. Re-verified:
+   CLEAN on /, /catalog, /sources, /library, /profile, /settings.
+4. unslop signs (scripts/unslop-scan.py): greppable half of signs.md. Clean: no gradient
+   text, no colored glows, no animate-ping, no 800/900 weights, no italic emphasis, no hard
+   offsets, no hype words, no exclamation marks in en/ru/uk copy. Fixed: transition-all x2
+   -> named (onboarding dots, profile week dots), text-[10.5px] x5 -> 11px (MobileHero/
+   MobileUpdateSheet eyebrows, WatchStyle SVG labels, MobileTabBar, Onboarding). KEPT AS
+   COMMITTED DESIGN (documented): image scrims, subtle 1.5-2% poster hover:scale (the app's
+   interaction motif), typographic star glyphs (text-color, not emoji), StreakBadge's
+   celebration sparkle.
+
+LIVE-APP SETUP DISCOVERIES THIS SESSION: fresh profile boots to onboarding (drive it via
+cdp-eval clicks; sources.install works via API: marketplace(fetch default repo) ->
+install(extension, originUrl); the default repo (akkirrai1337/hibiki-sources) has 25 ANIME
+sources, no manga; ALL source sites are network-blocked from this sandbox (search errors
+"Unknown"), so anime/manga detail + watch + reader routes cannot be scanned with content
+here - the APK-host chain (scripts/keiyoushi-test) remains the way to get manga content on
+desktop for a future pass. One transient "Failed to fetch dynamically imported module" on
+downloads/profile chunks was a Chromium module-map cache flake after reload - not
+reproducible on fresh boot, not a product bug.
+
+LOGIC COVERAGE: core suite under v8 coverage: 80.6% stmts / 81.4% branch overall. The
+glaring hole was core/api/extensions.ts at 5.7% (the install/update/repair orchestration) ->
+new src/core/api/extensions.test.ts, 11 tests covering repairMissingResolverDependencies
+(missing/retired/absent resolvers, offline repository tolerance, per-resolver failure
+tolerance) and createExtensionsApi (JS install + notify, resolver dependency install + its
+failure tolerance, APK refusal without host, APK/JS uninstall, installedVersions snapshot).
+Low-coverage backlog for later passes: api/sources.ts 67%, api/manga.ts 58%,
+extensions/dispatch.ts 54%, recommendations 53%, tracking 22%, skipTimes 31%, titleLogo 48%.
+
+GATES: typecheck, eslint, design-lint, stylelint, test:main (531), web (389) - all green.
+CI green x2 on 9a7430d (both branch pushes), artifacts delivered with the new locale keys
+verified inside the APK. PUSHED to ui-audit-fixes + custom @ 9a7430d.
+
+## Session 2026-12-28 (part 33): the campaign's second pass (f477696 + 23dd4ca)
+
+1. COVERAGE BACKLOG, THE THREE WORST FILES: api/manga.ts 58%->94% stmts (downloaded rows,
+   offline page serving, pause/resume keeping pages, queue cancel-before-start, duplicate-start
+   dedupe, 429 burst backoff, progress removal - over a real migrated DB), extensions/dispatch.ts
+   54%->100% (every provider method's convention), api/sources.ts 67%->95% (offline fallbacks,
+   activity-sync gating).
+2. THE BUG THE NEW TESTS CAUGHT (the best kind of finding): a downloaded chapter's FOLDER was
+   derived twice - written under the job's mangaTitle, read back under the title cache's name
+   (row.mangaId as the uncached fallback, even worse). An upstream rename made the reader miss
+   the pages (silent refetch online, error offline) and removal orphan the files. FIX: migration
+   0025_chapter_dir records the folder in the row (nullable; old rows keep the old derivation,
+   which is what the read side did anyway); a resumed run REUSES the recorded folder so a rename
+   between runs cannot split a chapter across two folders. heal.test updated: a 0023-era DB now
+   applies 0025 but still skips 0024 - the heal's job unchanged.
+3. THE LIVE CONTENT-ROUTE SCAN (session 32's blocked item, now real):
+   scripts/live-content-scan.mjs boots Xvfb + the app in ONE process tree (background processes
+   die between shell calls - and an old instance holds the single-instance lock, so pkill ALL
+   electron first), drives onboarding (click last button twice), then installs MangaDex over the
+   seeded keiyoushi repo and AniLiberty over the default one, and axe + tiny-text scans the four
+   content routes WITH content. ALL CLEAN after the fixes below. GOTCHAS that cost an hour:
+   MangaDex title ids CONTAIN slashes ("/manga/<uuid>") - TanStack encodes every Link param
+   (interpolatePath -> encodeURIComponent), so a raw location.hash must encodeURIComponent each
+   param or the route 404s and the scan measures Not Found; a dumb "click last button" on the
+   home page opens the ACHIEVEMENT modal, which portals globally and rides along to every route
+   (close any [aria-modal] before each scan or the findings belong to the dialog).
+4. WHAT THE FIRST LIVE PASS FOUND, ALL FIXED: the player chrome's icon buttons were unnamed
+   (axe critical, 8 nodes on watch): back, both play/pause, prev/next, PiP, settings, fullscreen,
+   episodes-list - all named now (new keys watch.player.settings/.fullscreen x3 locales); the
+   reader and watch routes had no h1 (sr-only ones added: "Reading: <chapter>" via new
+   manga.reader.heading / "<title>: <episode>"); JellySlider hardened per the harden playbook's
+   interrupted-gestures item (lostpointercapture ends the drag cleanly - gated on a synchronous
+   ref, because pointerup's own release also fires it and a stale closure would double-run the
+   drag-end bookkeeping; releasePointerCapture is guarded by hasPointerCapture so an up after a
+   cancel no longer throws).
+5. LIVE-VERIFIED THIS SESSION (the standing asks): all 5 seeded repositories' indexes reachable
+   (25 + 279 + 2 + 6 + keiyoushi entries); MangaDex installs + searches (6 titles) + chapters
+   (8) + the READER renders real pages; AniLiberty searches (5 titles) + playback groups + the
+   watch route renders a real episode's player.
+
+Gates: tsc 0, eslint 0, design-lint + stylelint green, main 563 + 3 skips, web 389. CI green x2
+(23dd4ca); both artifacts delivered ("Player settings" verified inside the shipped APK bundle).
+
+NEXT SESSIONS (the campaign continues):
+- coverage backlog, next tier: recommendations (53%), tracking (22%), skipTimes (31%),
+  titleLogo (48%), api/sources.ts remaining branch gaps.
+- impeccable's polish playbook as the final visual pass over the content routes (now that the
+  harness can reach them with content); the phone (mobile-class) variant of the same scans.
+- the unslop signs scan's KEPT-AS-DESIGN list should be revisited once with the user's eyes.
+- harness scripts (a11y-scan, live-content-scan, unslop-scan) are CI candidates if a headless
+  runner with source access ever exists; today they need this sandbox's network.
