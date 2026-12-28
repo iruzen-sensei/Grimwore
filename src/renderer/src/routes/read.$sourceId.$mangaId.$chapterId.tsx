@@ -305,6 +305,9 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col" style={{ backgroundColor: BACKGROUNDS[settings.background] }} data-reader-root>
+      {/* The reading surface is an immersive one - no visible heading of its own - but the page
+       * still needs ONE h1 so screen readers and the document outline can say what it is. */}
+      <h1 className="sr-only">{`${t("manga.reader.heading")}: ${chapterTitle}`}</h1>
       {/* The reading light: pure black at (1 - brightness), over everything except the chrome. */}
       {settings.brightness < 1 && <div className="pointer-events-none absolute inset-0 z-30 bg-black" style={{ opacity: 1 - settings.brightness }} />}
       {/* The pages themselves. Webtoon is one continuous scroll; paged fills the screen and turns. */}

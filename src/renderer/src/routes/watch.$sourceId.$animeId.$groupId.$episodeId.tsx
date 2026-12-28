@@ -698,6 +698,9 @@ function WatchPage() {
 
   return (
     <div className="relative h-full w-full bg-black">
+      {/* The player surface is immersive - its own chrome carries the title visually, but the
+       * page still needs ONE h1 so the document outline says what is playing. */}
+      <h1 className="sr-only">{`${title}: ${episodeLabel}`}</h1>
       {!videoPlayerMounted && (
         // Laid out exactly like VideoPlayer's own top bar (same padding, the phone's cutout insets
         // included), which takes its place once a link arrives - otherwise the back button and the

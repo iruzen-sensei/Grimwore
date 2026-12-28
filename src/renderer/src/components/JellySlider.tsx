@@ -219,6 +219,10 @@ export function JellySlider({
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
+  // The synchronous truth of "a drag is on": the render-closure `active` cannot gate the
+  // lostpointercapture cleanup (releasing capture in onPointerUp fires it too, and a stale
+  // closure would run the drag-end bookkeeping twice).
+  const draggingRef = useRef(false);
   const keyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const percent = max > min ? clamp(((value - min) / (max - min)) * 100, 0, 100) : 0;
 
@@ -247,6 +251,7 @@ export function JellySlider({
       className={cn("relative cursor-pointer touch-none select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/60", className)}
       onPointerDown={(event) => {
         (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+        draggingRef.current = true;
         setActive(true);
         onDragStart?.();
         move(event.clientX);
@@ -255,15 +260,33 @@ export function JellySlider({
         if (active) move(event.clientX);
       }}
       onPointerUp={(event) => {
-        (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+        // Capture can already be gone by the time up arrives (a cancel beat it): releasing an
+        // unheld pointer throws, which would eat the drag-end bookkeeping below it.
+        draggingRef.current = false;
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+        }
         setActive(false);
         onDragEnd?.();
         onActiveEnd?.();
       }}
       onPointerCancel={() => {
+        draggingRef.current = false;
         setActive(false);
         onDragEnd?.();
         onActiveEnd?.();
+      }}
+      // The browser took the gesture back (a scroll stole it, the element moved under the
+      // pointer, a second finger landed): the same cleanup a cancel does, so the next drag
+      // starts from a settled state instead of a stuck "active" one. Gated on the ref - the
+      // pointerup path also fires this, having already done its own cleanup.
+      onLostPointerCapture={() => {
+        if (draggingRef.current) {
+          draggingRef.current = false;
+          setActive(false);
+          onDragEnd?.();
+          onActiveEnd?.();
+        }
       }}
       onKeyDown={(event) => {
         const next = keyboardValue(value, event.key, min, max, step > 0 ? step : (max - min) / 100, direction);

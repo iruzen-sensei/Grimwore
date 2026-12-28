@@ -3156,6 +3156,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       {/* The spinner takes this spot while there is nothing to play yet. */}
       <button
         onClick={(e) => { stop(e); togglePlay(); wake(); }}
+        aria-label={t(playing ? "watch.player.pause" : "watch.player.play")}
         className={cn("flex h-16 w-16 items-center justify-center rounded-full bg-black/45 text-white active:bg-black/65", controlsVisible && !busy && "pointer-events-auto", busy && "invisible")}
       >
         {playing ? <Pause className="h-8 w-8 fill-current" strokeWidth={0} /> : <Play className="ml-1 h-8 w-8 fill-current" strokeWidth={0} />}
@@ -3590,7 +3591,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         style={isMobile ? { paddingLeft: "max(1.25rem, var(--safe-left))", paddingRight: "max(1.25rem, var(--safe-right))" } : undefined}
         onClick={isMobile ? stopOnControl : stop}
       >
-        <button onClick={(e) => { stop(e); onBack(); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
+        <button onClick={(e) => { stop(e); onBack(); }} aria-label={t("common.back")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
         </button>
         <div className="min-w-0">
@@ -3678,16 +3679,18 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <button
               onClick={(e) => { stop(e); onPrevEpisode?.(); }}
               disabled={!onPrevEpisode}
+              aria-label={t("watch.player.previousEpisode")}
               className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-colors", onPrevEpisode ? "text-white/80 hover:bg-white/10 hover:text-white" : "cursor-default text-white/20")}
             >
               <SkipBack className="h-5 w-5" strokeWidth={2} />
             </button>
-            <button onClick={(e) => { stop(e); togglePlay(); }} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
+            <button onClick={(e) => { stop(e); togglePlay(); }} aria-label={t(playing ? "watch.player.pause" : "watch.player.play")} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
               {playing ? <Pause className="h-6 w-6 fill-current" strokeWidth={0} /> : <Play className="ml-0.5 h-6 w-6 fill-current" strokeWidth={0} />}
             </button>
             <button
               onClick={(e) => { stop(e); onNextEpisode?.(); }}
               disabled={!onNextEpisode}
+              aria-label={t("watch.player.nextEpisode")}
               className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-colors", onNextEpisode ? "text-white/80 hover:bg-white/10 hover:text-white" : "cursor-default text-white/20")}
             >
               <SkipForward className="h-5 w-5" strokeWidth={2} />
@@ -3761,6 +3764,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
               <div ref={episodeListRef} className="relative">
                 <button
                   onClick={(e) => { stop(e); onOpenEpisodes?.(); setEpisodeListOpen((v) => !v); }}
+                  aria-label={t("detail.episodes")}
                   className={cn("flex h-8 w-8 shrink-0 items-center justify-center transition-colors", episodeListOpen ? "text-white" : "text-white/80 hover:text-white")}
                 >
                   <ListVideo className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -3774,6 +3778,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             )}
             <button
               onClick={togglePip}
+              aria-label={t("watch.player.pictureInPicture")}
               className={cn("flex h-8 w-8 shrink-0 items-center justify-center transition-colors", isPip ? "text-white" : "text-white/80 hover:text-white")}
             >
               <PictureInPicture2 className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -3781,6 +3786,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <div ref={settingsRef} className="relative">
               <button
                 onClick={(e) => { stop(e); setSettingsOpen((v) => !v); }}
+                aria-label={t("watch.player.settings")}
                 className={cn("flex h-8 w-8 shrink-0 items-center justify-center transition-colors", settingsOpen ? "text-white" : "text-white/80 hover:text-white")}
               >
                 <Settings className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -3791,7 +3797,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
                 </div>
               )}
             </div>
-            <button onClick={toggleFullscreen} className="flex h-8 w-8 shrink-0 items-center justify-center text-white/80 transition-colors hover:text-white">
+            <button onClick={toggleFullscreen} aria-label={t("watch.player.fullscreen")} className="flex h-8 w-8 shrink-0 items-center justify-center text-white/80 transition-colors hover:text-white">
               {isFullscreen ? <Minimize className="h-[18px] w-[18px]" strokeWidth={2} /> : <Maximize className="h-[18px] w-[18px]" strokeWidth={2} />}
             </button>
           </div>
