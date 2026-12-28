@@ -8,7 +8,8 @@ without losing them.
 
 | Branch / remote | What it is |
 | --- | --- |
-| `custom` | **your** branch — every change you make is a commit here |
+| `foundation` | **your working branch since 2026-12-29** — cut from `f14ddf0`, the exact commit your 2026-12-24 APK was built from; all new changes are commits here |
+| `custom` | the historical record — you rejected its 43 commits after `f14ddf0` (2026-12-29); never merge or cherry-pick from its newer history unless you ask for a change by name |
 | `main` | a mirror of the developer's repository (never commit here) |
 | tags `v3.4.0` … | the developer's releases |
 | remote `upstream` | `github.com/akkirrai1337/hibiki` |
@@ -19,9 +20,9 @@ commit history underneath — that history is what makes updates merge cleanly.
 
 ## Making changes
 
-- Work on `custom` only: `git checkout custom`, edit, `git add -A`,
+- Work on `foundation` only: `git checkout foundation`, edit, `git add -A`,
   `git commit`. (Ask your assistant to make changes — they will be committed
-  to `custom` too.)
+  to `foundation` too.)
 - Keep commits small and focused, one topic per commit: small commits are far
   easier to carry across updates than one big one.
 - Prefer adding new files over editing upstream files where you can — a new

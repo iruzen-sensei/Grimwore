@@ -6,6 +6,10 @@ Everything that matters lives here and in CONTEXT.md, in git, on the `custom` br
 `iruzen-sensei/Grimwore`. If you are an agent (or the author) starting fresh: this file is your
 previous self. Update it at the end of every session that changes anything.
 
+**2026-12-29: the working branch is now `foundation` (cut from `f14ddf0`), NOT `custom`.**
+The user rejected every `custom` commit newer than `f14ddf0` — see the entry at the bottom
+of this file before doing anything.
+
 Companion files:
 - `CONTEXT.md` — deep incident memory (the 1 GB+ offline playback bug, its four fixes, and the
   download-accelerator work). Read when touching playback, downloads, or the apk-host.
@@ -32,6 +36,8 @@ preserved across any future upstream updates.
 | 2026-12-21 | `f647cea` | "Sources fetch nothing" fix: keiyoushi extensions demand the default HTTP client carry no IgnoreGzip/Brotli interceptor - removed from both NetworkHelpers (Android + apk-host); okhttp-zstd added (their template's zstd DecompressionAlgorithm). JarFixer: 4 dex2jar/R8 families repaired (t1-t3 frames, <clinit> Object/Enum self-instantiation, coroutine-state allocation, inlined exception throws), CONVERTER_VERSION 3, COMPUTE_FRAMES with lenient common-superclass. Android verified end-to-end via live harness (`scripts/keiyoushi-test/drive.py`). Windows: one register-fusion case (z.o) remains - see Open items |
 | 2026-12-21 | `f75265f` | FilesServer: Range cap scales with file size (size/40, clamped 3-16 MB) - far seeks into 1-2 GB downloads need ~4x fewer round trips; test updated |
 | 2026-12-22 | `ffe9346`..`caea715` | Manga fetching fixed for real (dex ground truth vs baksmali, CONVERTER_VERSION 4; MangaDex 62 / MangaMillion 108 sources link, AchyManga live-verified); host READY before conversion (the Windows install timeout); one home/catalog for both kinds (`browseKind`); desktop range cap; tappable tags; deep audit committed (`docs/AUDIT-2026-12-22.md`); Apple-brief transition polish (interruptible page transitions, desktop gets them, press feedback, reduced-motion); visible build id (Settings → Data) + build-stamped installer names; host startup errors carry the host's output tail |
+| 2026-12-24 | `f14ddf0` | The APK the user carries (sha256 `5af55ed1…`, byte-identical to this commit's CI artifact): reader follows phone rotation, visible manga downloads, player upgrades. **This is the last commit the user accepts** — everything on `custom` after it was rejected |
+| 2026-12-29 | `foundation` | **The foundation decision** (see the bottom entry): `custom`'s 43 newer commits are rejected by the user; `foundation` = `f14ddf0` is the baseline all future work builds on |
 
 Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
 
@@ -632,3 +638,23 @@ JS gates at push: tsc 0, renderer 368, main suite green.
 - In-app "remove repository" uses the saved URL's exact spelling; sibling spellings dedupe in
   `repositoryKey` on add, so a re-add under another spelling is refused (correct), but an
   existing duplicate from before this fix could remain — harmless (first-to-list wins).
+
+## Session 2026-12-29: the foundation decision
+
+The user reviewed the app's direction and **rejected the 43 commits `custom` gained after the
+2026-12-24 APK build** — sessions parts 17–33's later work (branding row, wallpaper, jelly
+sliders, liquid glass, UIBrik component wiring, the a11y/contrast raises, the quality-campaign
+scanners) — in their words, it made the app worse. This branch, **`foundation`, cut from
+`f14ddf0`** (proven: the delivered APK is byte-identical to that commit's `android-apk` CI
+artifact), is the app's baseline from now on. Rules for every future session:
+
+1. **Do NOT merge, rebase onto, or cherry-pick from `custom` newer than `f14ddf0`** (or
+   `ui-audit-fixes`, which sits on top of it) unless the user asks for a specific change by
+   name. `custom` stays untouched as the historical record; it is not the working branch.
+2. All new work lands on `foundation`, in small commits, never breaking what works.
+3. The working agreement is the updated AGENT_QUALITY_GUIDE (kept in the Tempuru workspace
+   repo): Phase 1 = audit of the foundation with no code changes, approval before any fix;
+   section 4A (layout integrity: nothing clipped, overlapping or out of place) is part of
+   every task's loop and the release gate.
+4. The user's goal, in their words: take *this* app and "make it better next" — improve the
+   12-24 state, do not import the rejected line.
