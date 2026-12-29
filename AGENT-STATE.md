@@ -38,6 +38,7 @@ preserved across any future upstream updates.
 | 2026-12-22 | `ffe9346`..`caea715` | Manga fetching fixed for real (dex ground truth vs baksmali, CONVERTER_VERSION 4; MangaDex 62 / MangaMillion 108 sources link, AchyManga live-verified); host READY before conversion (the Windows install timeout); one home/catalog for both kinds (`browseKind`); desktop range cap; tappable tags; deep audit committed (`docs/AUDIT-2026-12-22.md`); Apple-brief transition polish (interruptible page transitions, desktop gets them, press feedback, reduced-motion); visible build id (Settings → Data) + build-stamped installer names; host startup errors carry the host's output tail |
 | 2026-12-24 | `f14ddf0` | The APK the user carries (sha256 `5af55ed1…`, byte-identical to this commit's CI artifact): reader follows phone rotation, visible manga downloads, player upgrades. **This is the last commit the user accepts** — everything on `custom` after it was rejected |
 | 2026-12-29 | `foundation` | **The foundation decision** (see the bottom entry): `custom`'s 43 newer commits are rejected by the user; `foundation` = `f14ddf0` is the baseline all future work builds on |
+| 2026-12-29 | `27710be`..`618f652` | Phase 2A opens (the design campaign): DESIGN.md captured from the code (impeccable scan mode + unslop tokens + the quality guide; binding), the geometry-sweep harness (workspace scripts, measures every element on every route at each width: escapes/overlaps/clipping/touch/tiny), and the first three verified fixes (below) |
 
 Latest upstream at last check: `040b2bcf` (AniList imports). Not yet merged — nothing needs it.
 
@@ -658,3 +659,44 @@ artifact), is the app's baseline from now on. Rules for every future session:
    every task's loop and the release gate.
 4. The user's goal, in their words: take *this* app and "make it better next" — improve the
    12-24 state, do not import the rejected line.
+
+## Session 2026-12-29 (part 34): Phase 2A opens — the design system, the measuring stick, the first fixes
+
+The user approved Phase 2 with directives: work from unslop + impeccable, use shadcn-style
+components, VERIFY geometry by calculation (the agent cannot see images), page by page,
+tested before push, Android first then desktop. Reference repos cloned and READ at
+unslop@86c7e48 (nine-pass redline method + tokens.md values) and impeccable@627cccb (craft
+floor, layout playbook, android rules, DESIGN.md spec). Both live in the sandbox workspace
+(reference/), not the repo.
+
+1. **DESIGN.md** (27710be): the design system captured from the actual code per impeccable's
+   `document` scan mode — canonical sections, normative YAML frontmatter, Named Rules (Cover
+   Art, One Accent, Same Card), binding Do's/Don'ts (11px floor, 44px targets, tokens only,
+   z-order scale). Values are the code's real values. All UI work answers to this file now.
+2. **The geometry sweep** (workspace `scripts/geometry-sweep.mjs` + run-geometry.sh): boots
+   the app under Xvfb, drives onboarding, installs real MangaDex + AniLiberty sources, then
+   per route × width measures EVERY visible element (checkVisibility-filtered, so the
+   persisted hidden pages don't pollute): viewport escapes (only unclipped ones — carousel
+   slides and scroller content are by design), same-layer interactive overlaps (fixed chrome
+   and modals over content excluded, with hit-test winner recorded), clipped one-line text
+   (SVG text and sr-only excluded), touch targets <44px, tiny text <11px, plus open/close
+   probes on aria-expanded/haspopup controls. One variant per fresh boot (mobile-360 first).
+   The watch route survives fine when NO screenshots are taken — the wedge is the compositor
+   surface copy, not video playback.
+3. **First fixes** (072a246, 618f652): the 8 unnamed background-theme preset swatches now
+   carry names (axe critical button-name x8 → 0; locale keys ×3); 17 sub-11px sites raised
+   to the floor with their too-small pills grown to 18px; update buttons + WatchFrameCard
+   badge emerald-500→700 (≈2.8:1 → 5.5:1); profile's muted/60-70 rows → full muted (phone
+   axe color-contrast x8 → 0). Gates: typecheck 0, web 377, main 501+3 skipped (3 more ran
+   than baseline — the apk-host JVM exists in this sandbox now; same 504 total), builds green.
+
+**BASELINE NUMBERS THAT STILL STAND (the next page-by-page work, phone width):**
+catalog's filter controls are the worst touch-target cluster (filter/sort buttons 36px,
+chips 28px, the collapsible section headers a mere 16px tall, search 40x40), the update
+sheet's buttons are 20px tall, profile stat rows 34 targets <44. That + the sources page is
+Phase 2A's next task: bring every phone control to the 44px floor without wrecking the
+density (impeccable android: 48dp where possible, 8dp apart).
+
+NOT pushed: the token still cannot write Grimwore (403, fine-grained PAT scope). Local
+commits: 000eda7 (decision) → 27710be (DESIGN.md) → 072a246 (names) → 618f652 (legibility).
+Phase 2B (desktop) comes after 2A's pages pass the sweep at 360/390/844-landscape.
