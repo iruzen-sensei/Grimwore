@@ -655,7 +655,7 @@ function LanguageRows({ languages, selected, onToggle }: { languages: string[]; 
                 className="flex w-full cursor-default items-center justify-between px-3 py-2 text-left transition-colors hover:bg-text/[.06]"
               >
                 <span>
-                  <span className="block text-sm font-medium text-text">{label.native}</span>
+                  <span className="block text-sm font-semibold text-text">{label.native}</span>
                   <span className="block text-xs text-muted">{label.english}</span>
                 </span>
                 <span onClick={(e) => e.stopPropagation()}>
@@ -893,7 +893,7 @@ function ExtensionCard({
               </AnimatePresence>
             </div>
             <div className="flex items-center gap-1.5">
-              <p className={cn("truncate text-[11px] font-medium", installedVersion && !upToDate ? "text-accent-text" : "text-muted")}>
+              <p className={cn("truncate text-[11px] font-semibold", installedVersion && !upToDate ? "text-accent-text" : "text-muted")}>
                 {languageBadge(extension.lang)} · {versionLabel}
                 {extension.isNsfw && <span className="ml-1 font-bold text-rose-400">· {t("sources.nsfwBadge")}</span>}
               </p>

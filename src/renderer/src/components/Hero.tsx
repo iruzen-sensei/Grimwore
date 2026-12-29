@@ -14,7 +14,7 @@ export const HERO_ACTION_CLASS =
 
 const HERO_INTERVAL_MS = 7000;
 // A hero genre chip's own look - see GenreChip for the shared open-the-catalog logic.
-const HERO_GENRE_CHIP_CLASS = "inline-flex min-h-8 items-center rounded-full border border-accent/30 bg-accent/[.08] px-2.5 py-1 text-accent-text hover:border-accent/60 hover:bg-accent/[.16]";
+const HERO_GENRE_CHIP_CLASS = "border border-accent/30 bg-accent/[.08] text-xs text-accent-text hover:border-accent/60 hover:bg-accent/[.16] mobile:text-[13px]";
 
 /**
  * One slide, as the carousel needs it: display fields plus where the slide leads.
@@ -231,7 +231,7 @@ function Hero({ slide, label, sourceName, paused, onHeightChange }: { slide: Her
       <h1 className="line-clamp-2 max-w-xl select-text text-4xl font-bold leading-[1.05] tracking-[-.04em] text-white md:text-6xl">{title}</h1>
       <p className={cn("mt-5 max-w-lg select-text text-sm leading-6 text-zinc-200", !descriptionOpen && "line-clamp-3")}>{description}</p>
       {slide.description && <button onClick={() => setDescriptionOpen((value) => !value)} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-zinc-300 transition hover:text-white">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${descriptionOpen ? "rotate-180" : ""}`} strokeWidth={2.5} /></button>}
-      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-200">
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-200">
         {slide.rating && (
           <span className="flex items-center gap-1 rounded-md bg-amber-400/15 px-2 py-1 font-bold text-amber-400">
             <Star className="h-3 w-3 fill-current" strokeWidth={0} />

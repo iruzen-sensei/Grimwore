@@ -85,7 +85,7 @@ export function SourceBadge({ source }: { source?: AnimeCardSource }) {
       <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full", source.missing ? "bg-rose-500/20" : "bg-white/15")}>
         {source.iconUrl ? <img src={source.iconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className={cn("h-2.5 w-2.5", source.missing ? "text-rose-200" : "text-zinc-300")} strokeWidth={2} />}
       </span>
-      <span className={cn("truncate text-[11px] font-medium", source.missing ? "text-rose-200" : "text-zinc-100")}>{source.name}</span>
+      <span className={cn("truncate text-[11px] font-semibold", source.missing ? "text-rose-200" : "text-zinc-100")}>{source.name}</span>
       {source.missing && <Trash2 className="h-2.5 w-2.5 shrink-0 text-rose-200" strokeWidth={2.5} />}
     </div>
   );
@@ -141,7 +141,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
         {genres && genres.length > 0 && (
           <div className="mb-1.5 flex flex-wrap gap-1">
             {genres.slice(0, 3).map((genre) => (
-              <span key={genre} className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-medium text-white shadow-sm">{genre}</span>
+              <span key={genre} className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">{genre}</span>
             ))}
           </div>
         )}
@@ -152,7 +152,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
           // nothing but a darkened poster and, at most, a lone genre chip - hovering promised more
           // than it delivered. The type/year/rating line already sits below every card regardless
           // of what the source provides, so it's always there to fall back on here too.
-          <p className="line-clamp-2 select-text text-xs font-medium leading-relaxed text-zinc-300">{meta}</p>
+          <p className="line-clamp-2 select-text text-xs font-semibold leading-relaxed text-zinc-300">{meta}</p>
         ) : !genres?.length ? (
           <p className="line-clamp-2 select-text text-base font-semibold leading-snug text-white">{title}</p>
         ) : null}

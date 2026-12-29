@@ -537,7 +537,7 @@ function SubtitleStylePage({ title, onBack, t }: { title: string; onBack: () => 
     </button>
     <div className="mx-2.5 mb-1.5 flex h-20 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-zinc-500 via-zinc-700 to-zinc-900 px-2">
       {/* Capped so the largest size still fits the sample's box; the real overlay has no cap. */}
-      <span className="max-w-full truncate rounded-md px-3 py-1 font-medium leading-snug" style={{ ...boxStyle, fontSize: `min(${boxStyle.fontSize}, 1.6rem)` }}>
+      <span className="max-w-full truncate rounded-md px-3 py-1 font-semibold leading-snug" style={{ ...boxStyle, fontSize: `min(${boxStyle.fontSize}, 1.6rem)` }}>
         {t("watch.subtitleStyle.sample")}
       </span>
     </div>
@@ -3193,7 +3193,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       onClick={stopOnControl}
     >
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-left text-[13px] font-medium tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars}ch` }}>{formatTime(displayCurrentTime)}</span>
+        <span className="shrink-0 text-left text-[13px] font-semibold tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars}ch` }}>{formatTime(displayCurrentTime)}</span>
         {/* A tall strip to land a thumb on; the visible track stays thin, the thumb always shown. */}
         <div className="relative min-w-0 flex-1">
           {seeking && hoverRatio !== null && duration > 0 && (
@@ -3223,7 +3223,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <div className={cn("absolute -translate-x-1/2 rounded-full bg-red-600 shadow-[0_1px_4px_rgba(0,0,0,0.8)] transition-[width,height]", seeking ? "h-4 w-4" : "h-3 w-3")} style={{ left: `${playedPercent}%` }} />
           </div>
         </div>
-        <button onClick={(e) => { stop(e); toggleRemainingTime(); }} className="shrink-0 py-2 text-right text-[13px] font-medium tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars + 1}ch` }}>
+        <button onClick={(e) => { stop(e); toggleRemainingTime(); }} className="shrink-0 py-2 text-right text-[13px] font-semibold tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars + 1}ch` }}>
           {showRemainingTime ? `-${formatTime(Math.max(0, displayDuration - displayCurrentTime))}` : formatTime(displayDuration)}
         </button>
       </div>
@@ -3292,7 +3292,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       {/* upscaler.ts puts its canvas in here; the canvas inherits object-fit from this box. */}
       <div ref={upscaleHostRef} aria-hidden="true" className={cn("pointer-events-none absolute inset-0", isMobile && videoFill ? "object-cover" : "object-contain")} />
       {(upscaleState === "starting" || upscaleNotice) && (
-        <div className="pointer-events-none absolute left-1/2 top-16 z-[7] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-medium text-white/90 shadow-lg backdrop-blur-sm">
+        <div className="pointer-events-none absolute left-1/2 top-16 z-[7] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-semibold text-white/90 shadow-lg backdrop-blur-sm">
           {upscaleState === "starting" && !upscaleNotice && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.25} />}
           {upscaleNotice ?? t("watch.player.upscaleStarting")}
         </div>
@@ -3337,7 +3337,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             title={t("watch.subtitles.dragHint")}
             style={{ ...subtitleBoxStyle(subtitleStyle), transform: `translateX(${draggingSubtitle?.x ?? subtitleOffsetX}px)` }}
             className={cn(
-              "pointer-events-auto max-w-[85%] cursor-grab touch-none select-none whitespace-pre-line rounded-md px-3 py-1.5 text-center font-medium leading-snug shadow-lg active:cursor-grabbing",
+              "pointer-events-auto max-w-[85%] cursor-grab touch-none select-none whitespace-pre-line rounded-md px-3 py-1.5 text-center font-semibold leading-snug shadow-lg active:cursor-grabbing",
               draggingSubtitle && "ring-1 ring-white/40",
             )}
           >
@@ -3362,7 +3362,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             transition={{ duration: 0.15, ease: "easeOut" }}
             className="pointer-events-none absolute inset-x-0 top-7 z-10 flex justify-center"
           >
-            <div className="flex items-center gap-2 rounded-2xl bg-black/70 px-3 py-[7px] text-base font-medium text-white">
+            <div className="flex items-center gap-2 rounded-2xl bg-black/70 px-3 py-[7px] text-base font-semibold text-white">
               {zoomNotice.kind === "fit" ? <Shrink className="h-[18px] w-[18px]" strokeWidth={2} /> : <Expand className="h-[18px] w-[18px]" strokeWidth={2} />}
               {zoomNotice.kind === "zoom" ? `${zoomNotice.scale.toFixed(1)}×` : t(zoomNotice.kind === "fill" ? "watch.player.zoomFill" : "watch.player.zoomFit")}
             </div>
@@ -3381,7 +3381,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             transition={{ duration: 0.15, ease: "easeOut" }}
             className="pointer-events-none absolute inset-x-0 top-7 z-10 flex justify-center"
           >
-            <div className="flex items-center gap-2 rounded-2xl bg-black/70 px-3 py-[7px] text-base font-medium tabular-nums text-white">
+            <div className="flex items-center gap-2 rounded-2xl bg-black/70 px-3 py-[7px] text-base font-semibold tabular-nums text-white">
               <Timer className="h-[18px] w-[18px]" strokeWidth={2} />
               {t("watch.subtitleDelay.notice", { value: formatSubtitleDelay(subtitleDelayNotice.ms, i18n.language, t("watch.subtitleDelay.secondsUnit")) })}
             </div>
@@ -3401,7 +3401,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             className="pointer-events-none absolute inset-x-0 top-7 z-10 flex justify-center"
           >
             <div className="flex items-center gap-[3px] rounded-2xl bg-black/70 py-[7px] pl-3 pr-2.5">
-              <span className="text-base font-medium text-white">2×</span>
+              <span className="text-base font-semibold text-white">2×</span>
               <FastForward className="h-[19px] w-[19px] fill-white text-white" strokeWidth={0} />
             </div>
           </motion.div>
@@ -3647,7 +3647,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <button
               onClick={(e) => { stop(e); toggleRemainingTime(); }}
               title={t("watch.toggleTimeDisplay")}
-              className="shrink-0 rounded px-1 py-0.5 text-xs font-medium tabular-nums text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+              className="shrink-0 rounded px-1 py-0.5 text-xs font-semibold tabular-nums text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
             >
               {showRemainingTime
                 ? `-${formatTime(Math.max(0, displayDuration - displayCurrentTime))}`

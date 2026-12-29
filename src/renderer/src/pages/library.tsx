@@ -129,7 +129,7 @@ function CategoryChip({
     <button
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors mobile:min-h-11 mobile:shrink-0 mobile:rounded-full mobile:px-3.5 mobile:py-2",
+        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors mobile:min-h-11 mobile:shrink-0 mobile:rounded-full mobile:px-3.5 mobile:py-2",
         active ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
       )}
     >

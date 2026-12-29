@@ -129,7 +129,7 @@ function NavLink({
   if (to === "/search") {
     // Quick search is a panel (Ctrl+K), not a page to move to.
     return (
-      <button onClick={() => useSpotlightStore.getState().toggle()} title={compact ? label : undefined} className={cn("app-no-drag group relative flex w-full items-center rounded-lg py-2 text-[13px] font-medium text-muted transition-colors hover:bg-text/[.05] hover:text-text", compact ? "justify-center px-0" : "gap-3 px-3")}>
+      <button onClick={() => useSpotlightStore.getState().toggle()} title={compact ? label : undefined} className={cn("app-no-drag group relative flex w-full items-center rounded-lg py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.05] hover:text-text", compact ? "justify-center px-0" : "gap-3 px-3")}>
         <span className={cn("absolute -left-3 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent transition-opacity", spotlightOpen ? "opacity-100" : "opacity-0")} />
         {spotlightOpen && <span className="absolute inset-0 rounded-lg bg-text/[.08]" />}
         <span className="relative z-10 shrink-0"><Icon className="h-[17px] w-[17px]" strokeWidth={2} /></span>
@@ -150,7 +150,7 @@ function NavLink({
     }
     event.preventDefault();
     void navigate({ to: "/anime/$sourceId/$animeId", params: remembered });
-  }} className={cn("app-no-drag group relative flex items-center rounded-lg py-2 text-[13px] font-medium text-muted transition-colors hover:bg-text/[.05] hover:text-text", compact ? "justify-center px-0" : "gap-3 px-3")} activeProps={{ className: "!text-text" }}>
+  }} className={cn("app-no-drag group relative flex items-center rounded-lg py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.05] hover:text-text", compact ? "justify-center px-0" : "gap-3 px-3")} activeProps={{ className: "!text-text" }}>
     {({ isActive }: { isActive: boolean }) => <>
       <span className={cn("absolute -left-3 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
       {isActive && <span className="absolute inset-0 rounded-lg bg-text/[.08]" />}

@@ -826,3 +826,38 @@ sweep's job. Do not re-add it to this harness.
 Open: deliver a fresh Android APK from foundation HEAD (CI android-apk artifact) for the
 user's on-device verification of the offline fix; the queued P0s (F2 updater consent, F3
 release hygiene, F5/F6) unchanged.
+
+## Session 2026-12-30 (part 39): the "centuries to load" report - covers were challenged, not slow; pills to the Apple scale
+
+User report: pages/covers take ages to load; many pills oversized, some with misplaced text.
+Measured first, then fixed - three real bugs and one design-system pass:
+
+1. **MangaDex covers were BROKEN (both platforms), not slow**: uploads.mangadex.org answers
+   every browser-shaped User-Agent with a JS "Browser verification" page (302 -> HTML; only
+   app UAs like OkHttp's default pass). The desktop image proxy attached no headers for MANGA
+   sources at all (Server.kt cast only to AnimeHttpSource - Android has always tried both),
+   so its fetch carried the stub's mobile-Chrome UA -> challenged -> 200 text/html -> 18/18
+   catalog covers never loaded (reproduced live: 0 loaded in 30+s). Fix, both platforms:
+   an image request answered with text/html is retried ONCE with the User-Agent dropped
+   (source headers kept); desktop also gained the manga-adapter header fallback.
+2. **Covers were also 13x too heavy where they did load**: the full cover art (2.5MB) was
+   fetched for grid cells. MangaDex's uploads CDN serves a 512px thumbnail beside every
+   cover (....jpg.512.jpg, ~200KB, verified). ApkImageProxy.cover() now rewrites cover URLs
+   to the variant (both twins); adapters use it for posterUrl everywhere. Live after: 18/18
+   catalog covers in 2.5s, all .512.jpg; reader unchanged (1s to 5 pages).
+3. **Android unit tests added** (android/app/src/test/.../ApkImageProxyTest.kt): cover()
+   variant rules x4 + the challenge retry x2 through the serve() seam (local run impossible -
+   no Android SDK in the sandbox; CI runs them).
+4. **Pills to the Apple scale** (user: "way too big", "text in weird places"): the touch-target
+   pass had forced 44px onto passive badges and chips - and non-flex badges left their text
+   top-aligned. Now (DESIGN.md "Pills & chips"): passive badge = 28px centered text-xs/600;
+   interactive chip (GenreChip base) = 32/36px, 12/13px text, weight 600 - and the weight
+   ladder drops 500 entirely (45 font-medium -> font-semibold across 16 files).
+
+Gates after: typecheck 0, main 515+3 skipped, web 377, build OK, geometry sweep CLEAN at
+320/360/390/844x390/1280 (68 route scans, zero findings). Host jar rebuilt (mirror init
+script had been wiped with the sandbox recycle - ~/.gradle/init.d restored).
+
+NOTE for future sessions: the sandbox recycle wiped ~/.config and /tmp (JDK, profiles,
+mirrors) between sessions 38 and 39 - re-download JDK 21, restore ~/.gradle/init.d/mirror.gradle.kts,
+rebuild the host jar, before any E2E.

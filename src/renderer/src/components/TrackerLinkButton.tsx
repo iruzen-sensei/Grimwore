@@ -168,7 +168,7 @@ function TrackerLinkPanel({ link, sourceId, animeId, searchName, onDone }: {
           {/* A wrong automatic match is the one thing here only a person can fix - kept, but small:
               most of the time the match is right and this is not what anyone came for. */}
           {!confirmingRemove && (
-            <button onClick={() => setChoosing(true)} className="mt-4 text-xs font-medium text-muted underline-offset-2 transition-colors hover:text-text hover:underline">
+            <button onClick={() => setChoosing(true)} className="mt-4 text-xs font-semibold text-muted underline-offset-2 transition-colors hover:text-text hover:underline">
               {t("tracking.link.wrongTitle")}
             </button>
           )}

@@ -722,7 +722,7 @@ function WatchPage() {
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
             <CloudflareCheckButton error={linksQuery.error} className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-white/90" />
-            <button onClick={goBack} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20">{t("detail.back")}</button>
+            <button onClick={goBack} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">{t("detail.back")}</button>
           </div>
         </div>
       )}
@@ -733,7 +733,7 @@ function WatchPage() {
         <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
           <TriangleAlert className="h-8 w-8 text-rose-400" strokeWidth={2} />
           <p className="text-sm text-rose-300">{t("watch.noLinks")}</p>
-          <button onClick={goBack} className="mt-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20">{t("detail.back")}</button>
+          <button onClick={goBack} className="mt-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">{t("detail.back")}</button>
         </div>
       )}
       {/* Mounted as soon as there is *something* to choose between, not only once a link has been

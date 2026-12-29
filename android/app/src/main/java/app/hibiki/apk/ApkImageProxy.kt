@@ -30,6 +30,11 @@ object ApkImageProxy {
     const val PATH = "/_hibiki/image"
     private const val FIRST_LOAD_WAIT_MS = 20_000L
 
+    /** MangaDex's uploads CDN serves a 512px thumbnail beside every cover (`….jpg.512.jpg`): a
+     *  grid cell shows it at a fraction of the full art's bytes - covers run to multiple
+     *  megabytes, the thumbnail to tens of kilobytes. */
+    private const val MANGADEX_UPLOADS = "https://uploads.mangadex.org/covers/"
+
     /** The fetch itself, as a seam so tests can answer without the network. */
     fun interface Fetcher {
         fun run(request: Request): Response
@@ -45,6 +50,16 @@ object ApkImageProxy {
         // relative, for the interceptor, when it is not.
         val base = app.hibiki.FilesServer.urlBase() ?: ""
         return "$base$PATH?s=${percentEncode(sourceId)}&u=${percentEncode(url)}"
+    }
+
+    /** The proxied form of a COVER url: the CDN's own thumbnail variant where one is known to
+     *  exist, the cover as it is otherwise. A chapter's pages must go through [wrap] - only
+     *  covers have a smaller variant worth taking. */
+    @JvmStatic
+    fun cover(sourceId: String, url: String?): String? {
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return wrap(sourceId, url)
+        val variant = if (url.startsWith(MANGADEX_UPLOADS) && !url.endsWith(".512.jpg")) "$url.512.jpg" else url
+        return wrap(sourceId, variant)
     }
 
     /** Percent-encoding of the unreserved set, spelled here rather than borrowed from android.net.Uri
@@ -98,7 +113,18 @@ object ApkImageProxy {
         return try {
             val builder = Request.Builder().url(url)
             headers?.let { builder.headers(it) }
-            val response = fetcher.run(builder.build())
+            var request = builder.build()
+            var response = fetcher.run(request)
+            // An image request answered with an HTML page is an edge challenge on the
+            // browser-shaped User-Agent the source's headers carry - MangaDex's uploads CDN
+            // answers every browser UA with a verification page while letting plain app UAs
+            // (OkHttp's own default) straight through. One retry with the UA dropped, the rest
+            // of the source's headers kept, is exactly what such a challenge lets pass.
+            if (response.isSuccessful && response.header("Content-Type")?.startsWith("text/html") == true) {
+                response.close()
+                request = request.newBuilder().removeHeader("User-Agent").build()
+                response = fetcher.run(request)
+            }
             if (!response.isSuccessful) {
                 app.hibiki.ImageStats.failure()
                 response.close()

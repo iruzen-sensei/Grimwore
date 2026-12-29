@@ -213,18 +213,18 @@ function MangaDetailPage() {
           <h1 className="text-2xl font-bold leading-tight tracking-[-.02em] text-text mobile:text-xl">{titleText}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             {source && (
-              <span className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">
+              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-2.5 text-xs font-semibold text-text/75">
                 {source.name}
               </span>
             )}
             {title?.status && (
-              <span className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">{t(`detail.status.${title.status}`)}</span>
+              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-2.5 text-xs font-semibold text-text/75">{t(`detail.status.${title.status}`)}</span>
             )}
             {unreadCount > 0 && (
-              <span className="mobile:min-h-11 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
+              <span className="inline-flex h-7 items-center rounded-full bg-accent/15 px-2.5 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
             )}
             {siteUrl && (
-              <a href={siteUrl} target="_blank" rel="noreferrer" data-density="chip" className="min-h-8 mobile:min-h-11 inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
+              <a href={siteUrl} target="_blank" rel="noreferrer" data-density="chip" className="inline-flex min-h-8 items-center gap-1 rounded-full bg-text/[.06] px-3 text-xs font-semibold text-text/75 transition-colors hover:bg-text/[.1] mobile:min-h-9 mobile:text-[13px]">
                 <ExternalLink className="h-3 w-3" strokeWidth={2} /> {t("detail.openOnSite")}
               </a>
             )}
@@ -246,7 +246,7 @@ function MangaDetailPage() {
           {title?.genres && title.genres.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {title.genres.slice(0, 6).map((genre) => (
-                <GenreChip key={genre} genre={genre} sourceId={sourceId} className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold text-text/75" />
+                <GenreChip key={genre} genre={genre} sourceId={sourceId} className="bg-text/[.06] text-xs font-semibold text-text/75 hover:bg-text/[.1] mobile:text-[13px]" />
               ))}
             </div>
           )}
@@ -524,27 +524,27 @@ function ChapterChip({
             <Link
               to="/read/$sourceId/$mangaId/$chapterId"
               params={{ sourceId, mangaId, chapterId: chapter.id }}
-              className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-text outline-none data-[highlighted]:bg-text/[.07]"
+              className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]"
             >
               <BookOpen className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.readChapter")}
             </Link>
           </ContextMenu.Item>
           {read ? (
-            <ContextMenu.Item onSelect={onMarkUnread} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-text outline-none data-[highlighted]:bg-text/[.07]">
+            <ContextMenu.Item onSelect={onMarkUnread} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
               <BookOpen className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.markUnread")}
             </ContextMenu.Item>
           ) : (
-            <ContextMenu.Item onSelect={onMarkRead} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-text outline-none data-[highlighted]:bg-text/[.07]">
+            <ContextMenu.Item onSelect={onMarkRead} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
               <Check className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.markRead")}
             </ContextMenu.Item>
           )}
           {isDownloaded ? (
-            <ContextMenu.Item onSelect={onRemoveDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-500 outline-none data-[highlighted]:bg-rose-500/10">
+            <ContextMenu.Item onSelect={onRemoveDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-rose-500 outline-none data-[highlighted]:bg-rose-500/10">
               <Trash2 className="h-4 w-4" strokeWidth={2} /> {t("manga.deleteDownload")}
             </ContextMenu.Item>
           ) : (
             !downloading && !paused && (
-              <ContextMenu.Item onSelect={onDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-text outline-none data-[highlighted]:bg-text/[.07]">
+              <ContextMenu.Item onSelect={onDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
                 <Download className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.downloadChapter")}
               </ContextMenu.Item>
             )

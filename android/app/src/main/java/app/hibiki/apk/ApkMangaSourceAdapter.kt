@@ -225,7 +225,7 @@ class ApkMangaSourceAdapter(
             val thumbnail = runCatching { manga.thumbnail_url }.getOrNull()?.takeIf(String::isNotBlank)
             if (thumbnail != null && url.isNotBlank()) listedThumbnails[url] = thumbnail
             val cover = thumbnail ?: listedThumbnails[url] ?: fallbackId?.let { listedThumbnails[it] }
-            put("posterUrl", ApkImageProxy.wrap(id, cover) ?: JSONObject.NULL)
+            put("posterUrl", ApkImageProxy.cover(id, cover) ?: JSONObject.NULL)
             put("pageUrl", pageUrl ?: JSONObject.NULL)
             put("status", when (manga.status) {
                 SManga.ONGOING -> "ongoing"

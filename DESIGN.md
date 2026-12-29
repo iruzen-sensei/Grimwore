@@ -177,6 +177,25 @@ soft neutral scrims. Zero-offset colored glows are decoration — banned.
 - **Nested radius:** inner = outer − padding, never below 4. A 14px card with 8px padding
   holds 6px-radius items.
 
+## Pills & chips (Apple scale)
+
+Two shapes, never confused — a pill that is *read* is not a pill that is *tapped at
+button size*:
+
+- **Passive badge** (year, status, count, source name — `<span>`, no pointer): 28px tall
+  (`inline-flex h-7 items-center`), `px-2.5`, `text-xs`/600. Carries no touch floor — it
+  is text, not a control.
+- **Interactive chip** (genre, filter, site link — button/`<a>`, `data-density="chip"`):
+  32px desktop / 36px phone (`min-h-8` / `mobile:min-h-9`), `px-3`/`mobile:px-3.5`,
+  `text-xs` desktop / `text-[13px]` phone, weight 600, always `inline-flex items-center`
+  so the text sits centered. The GenreChip component carries this scale in its base
+  classes; callers add only tone (background, border, text color).
+- **Button-sized controls** (Reset/Done, tabs, segmented headers) keep their 44px phone
+  floor — they are actions, not tags.
+
+The weight ladder is 300/400/600/700 — **500 does not exist** (no `font-medium`; Apple's
+own ladder skips it). Emphasized text is 600, plain text 400.
+
 ## Components
 
 Built on **Radix UI primitives + Tailwind + `clsx`/`tailwind-merge`** — the same foundation

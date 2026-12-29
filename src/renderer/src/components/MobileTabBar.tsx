@@ -99,7 +99,7 @@ export function MobileTabBar() {
               }
               void navigate({ to: tab.to });
             }}
-            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
+            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
           >
             <span className="relative">
               {tab.to === "/profile" ? (

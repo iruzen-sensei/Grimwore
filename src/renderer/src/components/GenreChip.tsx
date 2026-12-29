@@ -38,7 +38,13 @@ export function GenreChip({ genre, sourceId, className }: { genre: string; sourc
         void navigate({ to: "/catalog" });
       }}
       data-density="chip"
-      className={cn("inline-flex min-h-8 items-center mobile:min-h-11 cursor-pointer transition-colors", className)}
+      className={cn(
+        // Apple's chip scale: 13px caption text in a 32px (desktop) / 36px (phone) capsule -
+        // comfortably over the touch floor for a chip without the 44px of a primary control,
+        // which made these read as oversized buttons rather than tags.
+        "inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-semibold mobile:min-h-9 mobile:px-3.5 cursor-pointer transition-colors",
+        className,
+      )}
     >
       {genre}
     </button>

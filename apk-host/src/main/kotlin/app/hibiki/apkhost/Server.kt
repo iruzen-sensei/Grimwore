@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.json.JSONArray
@@ -180,16 +181,33 @@ class Server(private val host: ApkHost, private val token: String, private val p
     /**
      * A picture fetched the way the source fetches its pages - its own headers and the shared cookie
      * store, so a site that let the source in serves its posters too. The client without the
-     * challenge interceptor: one blocked picture must never open a challenge page.
+     * challenge interceptor: one blocked picture must never open a challenge page. An image
+     * answered with an HTML page (an edge challenge on the browser-shaped User-Agent the source's
+     * headers carry - MangaDex's uploads CDN does this to every browser UA while letting plain
+     * app UAs through) is retried once with the UA dropped; see ApkImageProxy.fetchImage, the
+     * Android twin of this fetch, for the same rule there.
      */
     private fun image(exchange: HttpExchange) {
         val url = query(exchange, "u")
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return reply(exchange, 400, JSONObject().put("error", "Bad Request"))
-        val adapter = query(exchange, "s")?.let { host.registry.adapter(it) }
+        val sourceId = query(exchange, "s")
+        val adapter = sourceId?.let { host.registry.adapter(it) }
+        // An anime source's headers when it is one, a manga source's otherwise - the Android twin
+        // of this proxy has always tried both; a manga source's covers need its headers (and its
+        // User-Agent) exactly as much as an anime source's posters do.
+        val sourceHeaders =
+            (adapter?.catalogue as? AnimeHttpSource)?.headers
+                ?: sourceId?.let { host.registry.mangaAdapter(it) }?.catalogue?.let { it as? HttpSource }?.headers
         try {
-            val builder = Request.Builder().url(url)
-            (adapter?.catalogue as? AnimeHttpSource)?.headers?.let { builder.headers(it) }
-            NetworkHelper.instance().imageClient.newCall(builder.build()).execute().use { response ->
+            val client = NetworkHelper.instance().imageClient
+            var request = Request.Builder().url(url).apply { sourceHeaders?.let { headers(it) } }.build()
+            var response = client.newCall(request).execute()
+            if (response.isSuccessful && response.header("Content-Type")?.startsWith("text/html") == true) {
+                response.close()
+                request = request.newBuilder().removeHeader("User-Agent").build()
+                response = client.newCall(request).execute()
+            }
+            response.use { response ->
                 if (!response.isSuccessful) return reply(exchange, response.code, JSONObject().put("error", "Upstream ${response.code}"))
                 val type = response.header("Content-Type")?.substringBefore(';')?.trim() ?: "image/jpeg"
                 val bytes = response.body.bytes()

@@ -187,7 +187,7 @@ class ApkSourceAdapter(
             out.put(JSONObject().apply {
                 put("id", url)
                 put("title", name)
-                put("posterUrl", ApkImageProxy.wrap(id, item.thumbnail_url?.takeIf(String::isNotBlank)) ?: JSONObject.NULL)
+                put("posterUrl", ApkImageProxy.cover(id, item.thumbnail_url?.takeIf(String::isNotBlank)) ?: JSONObject.NULL)
             })
             if (out.length() >= MAX_RELATED) break
         }
@@ -274,8 +274,9 @@ class ApkSourceAdapter(
             val thumbnail = runCatching { anime.thumbnail_url }.getOrNull()?.takeIf(String::isNotBlank)
             if (thumbnail != null && url.isNotBlank()) listedThumbnails[url] = thumbnail
             val cover = thumbnail ?: listedThumbnails[url] ?: fallbackId?.let { listedThumbnails[it] }
-            // Through the app, with the source's headers and cookies (see ApkImageProxy).
-            put("posterUrl", ApkImageProxy.wrap(id, cover) ?: JSONObject.NULL)
+            // Through the app, with the source's headers and cookies (see ApkImageProxy); the
+            // CDN's own thumbnail variant where one exists (see ApkImageProxy.cover).
+            put("posterUrl", ApkImageProxy.cover(id, cover) ?: JSONObject.NULL)
             put("pageUrl", pageUrl ?: JSONObject.NULL)
             put("status", when (anime.status) {
                 SAnime.ONGOING -> "ongoing"

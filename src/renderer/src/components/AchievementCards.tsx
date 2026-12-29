@@ -146,7 +146,7 @@ function AchievementDetail({ achievement, onClose }: { achievement: Achievement;
             </div>
           </div>
           {achievement.unlocked && (
-            <span className="mt-4 inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-fg">{t("profile.achievementMaxed")}</span>
+            <span className="mt-4 inline-flex h-7 items-center rounded-full bg-accent px-3 text-xs font-bold text-accent-fg">{t("profile.achievementMaxed")}</span>
           )}
           {tiers.length > 1 && (
             <>

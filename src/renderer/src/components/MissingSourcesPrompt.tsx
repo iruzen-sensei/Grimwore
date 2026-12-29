@@ -94,7 +94,7 @@ function MissingSourcesDialog({ missing, onClose }: { missing: MissingSources; o
                 {item.extension.iconUrl ? <img src={item.extension.iconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-4 w-4 text-muted" strokeWidth={2} />}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-text">{item.extension.name}</p>
+                <p className="truncate text-sm font-semibold text-text">{item.extension.name}</p>
                 <p className="text-xs uppercase text-muted">{item.extension.lang}</p>
               </div>
               <button type="button" onClick={() => install.mutate([item])} disabled={install.isPending} className="flex h-8 min-w-[5.5rem] shrink-0 items-center justify-center rounded-lg bg-text/[.08] px-3 text-xs font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60 mobile:rounded-full">

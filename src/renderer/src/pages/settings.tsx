@@ -242,7 +242,7 @@ function SettingsCategoryButton({ active, icon: Icon, label, onClick }: { active
       type="button"
       onClick={onClick}
       className={cn(
-        "relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-muted transition-colors hover:bg-text/[.05] hover:text-text",
+        "relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.05] hover:text-text",
         // Phone: a chip in a row, not a line in a rail.
         "mobile:w-auto mobile:shrink-0 mobile:gap-2 mobile:rounded-full mobile:bg-text/[.05] mobile:px-3.5",
         active && "text-text mobile:text-accent-solid-fg",
@@ -615,7 +615,7 @@ function TrackingSection() {
                 {user.avatarUrl
                   ? <img src={user.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                   : <span className="h-8 w-8 shrink-0 rounded-full bg-text/10" />}
-                <span className="truncate text-sm font-medium text-text">{user.name}</span>
+                <span className="truncate text-sm font-semibold text-text">{user.name}</span>
               </div>
             ) : (
               <p className="mt-0.5 text-xs leading-relaxed text-muted">{data.configured ? t("tracking.anilist.signedOutHint") : t("tracking.anilist.notConfigured")}</p>
@@ -787,7 +787,7 @@ function ChoiceButtons<T extends string>({ value, options, onChange }: { value: 
           key={option.id}
           onClick={() => onChange(option.id)}
           className={cn(
-            "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+            "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
             value === option.id ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
           )}
         >
@@ -913,7 +913,7 @@ function CacheRow() {
         <button
           onClick={() => clear.mutate()}
           disabled={clear.isPending}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
         >
           {t("settings.network.cacheClear")}
         </button>
@@ -947,7 +947,7 @@ function DownloadsStorageRow() {
         </div>
         <button
           onClick={() => void navigate({ to: "/downloads" })}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-text/[.08]"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
         >
           {t("settings.network.downloadsOpen")}
         </button>
@@ -982,7 +982,7 @@ function TrafficRow() {
         </div>
         <button
           onClick={resetTrafficStats}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-text/[.08]"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
         >
           {t("settings.network.trafficReset")}
         </button>
@@ -1007,7 +1007,7 @@ function CloudflareResetRow() {
         <button
           onClick={() => reset.mutate()}
           disabled={reset.isPending}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
         >
           {t("settings.network.cloudflareResetButton")}
         </button>
@@ -1541,7 +1541,7 @@ export function SettingsPage() {
                 key={locale}
                 onClick={() => setLocale(locale)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
                   i18n.language === locale ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
                 )}
               >
@@ -1689,7 +1689,7 @@ function MobileSettingsList({ categories, onOpen }: {
             className={cn("flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-text/[.06]", index > 0 && "border-t border-border")}
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-text/[.07] text-text"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
-            <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{label}</span>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">{label}</span>
             <ChevronRight className="h-5 w-5 shrink-0 text-muted" strokeWidth={2} />
           </button>
         ))}
@@ -1712,7 +1712,7 @@ function MobileVersionRow() {
       {update ? <ArrowDownToLine className="h-[18px] w-[18px]" strokeWidth={2} /> : <Info className="h-[18px] w-[18px]" strokeWidth={2} />}
     </span>
     <span className="min-w-0 flex-1">
-      <span className="block truncate text-[15px] font-medium text-text">{t("update.settingsVersion", { version })}</span>
+      <span className="block truncate text-[15px] font-semibold text-text">{t("update.settingsVersion", { version })}</span>
       <span className={cn("block truncate text-[12.5px]", update ? "text-emerald-400" : "text-muted")}>
         {update ? t("update.settingsAvailable", { version: update.version }) : t("update.settingsLatest")}
       </span>

@@ -84,7 +84,7 @@ export function TrafficChart({ history, range, onRangeChange }: { history: Traff
               key={option}
               onClick={() => onRangeChange(option)}
               className={cn(
-                "rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                "rounded-md px-2 py-1 text-xs font-semibold transition-colors",
                 range === option ? "bg-text/[.1] text-text" : "text-muted hover:text-text",
               )}
             >

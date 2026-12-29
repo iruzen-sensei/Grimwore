@@ -1609,5 +1609,5 @@ function RecommendationNote({ sourceId, animeId, className }: { sourceId: string
 
 // The title page's own look for a genre chip - see GenreChip for the shared open-the-catalog logic.
 // Phone: a denser fill and edge, or the chips melted into a background theme (and artwork) behind them.
-const GENRE_CHIP_CLASS = "mobile:min-h-11 rounded-full border border-border bg-text/[.03] px-3 py-1 text-xs font-medium text-text/75 hover:border-accent/50 hover:bg-accent/[.06] hover:text-text mobile:border-text/15 mobile:bg-text/[.09] mobile:text-text/85";
+const GENRE_CHIP_CLASS = "border border-border bg-text/[.03] text-xs font-medium text-text/75 hover:border-accent/50 hover:bg-accent/[.06] hover:text-text mobile:border-text/15 mobile:bg-text/[.09] mobile:text-[13px] mobile:text-text/85";
 

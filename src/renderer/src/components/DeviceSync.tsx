@@ -109,7 +109,7 @@ function DeviceRow({ device }: { device: SyncDevice }) {
     <div className="rounded-xl bg-text/[.04] px-3 py-2.5">
       <div className="flex items-center gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-text">{device.name}</p>
+          <p className="truncate text-sm font-semibold text-text">{device.name}</p>
           <p className="text-xs text-muted">{t("deviceSync.lastSync", { when: relative(device.lastSyncAt) })}</p>
         </div>
         {/* Only where this device is the one that syncs; the other side does it otherwise. */}
@@ -309,7 +309,7 @@ function PairFlow({ onDone }: { onDone: () => void }) {
               {candidate.kind === "phone"
                 ? <Smartphone className="h-[18px] w-[18px] shrink-0 text-text" strokeWidth={2} />
                 : <Laptop className="h-[18px] w-[18px] shrink-0 text-text" strokeWidth={2} />}
-              <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{candidate.name}</span>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">{candidate.name}</span>
               <span className="text-xs text-muted">{candidate.host}</span>
             </button>
           ))}
