@@ -144,6 +144,11 @@ body,
   background: transparent;
   cursor: pointer;
 }
+/* The phone's touch floor (DESIGN.md): the input's whole height is the target; the drawn
+   track stays 6px (its visual position comes from the thumb's negative margin, unchanged). */
+.mobile .range-slider {
+  height: 44px;
+}
 .range-slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;

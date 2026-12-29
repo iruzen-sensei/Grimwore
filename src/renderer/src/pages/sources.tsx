@@ -444,7 +444,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t("sources.searchPlaceholder")}
-                    className="select-text h-9 w-full rounded-lg bg-text/[.06] pl-9 pr-3 text-sm text-text placeholder:text-muted outline-none ring-1 ring-transparent focus:ring-accent/50"
+                    className="select-text h-10 w-full rounded-lg bg-text/[.06] pl-9 pr-3 text-sm text-text placeholder:text-muted outline-none ring-1 ring-transparent focus:ring-accent/50 mobile:h-11"
                   />
                 </div>
                 <div className="relative">
@@ -592,7 +592,7 @@ function ToolbarButton({ onClick, label, children }: { onClick: () => void; labe
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text mobile:h-11 mobile:w-11"
     >
       {children}
     </button>
@@ -943,7 +943,7 @@ function ExtensionCard({
             <button
               onClick={() => setMenuOpen((v) => !v)}
               disabled={installing}
-              className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50"
+              className="min-h-10 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:min-h-11"
             >
               {t("sources.manage")}
             </button>

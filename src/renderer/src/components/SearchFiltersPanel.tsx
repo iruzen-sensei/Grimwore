@@ -73,7 +73,7 @@ export function FilterControl({ def, value, onChange }: { def: SearchFilterDef; 
         type="text"
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 w-full rounded-lg border border-border bg-text/[.04] px-2.5 text-xs text-text outline-none focus:border-accent/70"
+        className="h-8 w-full rounded-lg border border-border bg-text/[.04] px-2.5 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
       />
     );
   }
@@ -186,7 +186,7 @@ export function FilterControl({ def, value, onChange }: { def: SearchFilterDef; 
         <button
           onClick={() => setExpanded((v) => !v)}
           aria-label={expanded ? t("search.filters.genresCollapse") : t("search.filters.genresExpand")}
-          className="flex items-center justify-center rounded-lg py-1 text-muted transition-colors hover:bg-text/[.06] hover:text-text"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text"
         >
           <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} strokeWidth={2.25} />
         </button>
@@ -205,7 +205,7 @@ export function FilterSection({ title, children }: { title: string; children: Re
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="mb-2 flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted transition-colors hover:text-text"
+        className="mb-2 flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted transition-colors hover:text-text mobile:mb-1"
       >
         {title}
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", !open && "-rotate-90")} strokeWidth={2.5} />
@@ -254,7 +254,7 @@ function FilterChip({ state, mark = null, icon: Icon, onClick, children }: { sta
   return (
     <button
       onClick={onClick}
-      className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 mobile:px-3 mobile:py-1.5 mobile:text-[13px]", CHIP_TONE[state])}
+      className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 mobile:min-h-11 mobile:px-3.5 mobile:text-[13px]", CHIP_TONE[state])}
     >
       {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} />}
       <AnimatePresence initial={false} mode="popLayout">
@@ -382,7 +382,7 @@ function RangeSlider({ min, max, from, to, onChange }: { min: number; max: numbe
   return (
     <div className="flex items-center gap-2">
       <RangeNumberInput min={min} max={max} value={from} base={min} onChange={(v) => onChange(v === null ? null : Math.min(v, toValue), to)} />
-      <div className="relative h-4 flex-1">
+      <div className="relative h-4 flex-1 mobile:h-11">
         <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-text/10" />
         <div
           className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent"
@@ -415,7 +415,10 @@ function RangeNumberInput({ min, max, value, base, onChange }: { min: number; ma
     onChange(Math.min(max, Math.max(min, (value ?? base) + delta)));
   }
   return (
-    <div className="flex h-8 w-16 shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-text/[.04] focus-within:border-accent/70">
+    /* Phone: the ± stepper column is hidden - its 15px targets are untappable, and the dual-range
+       slider right beside it covers the same values with a real touch surface. The input itself
+       grows to the 44px floor. Desktop keeps the stepper (mouse precision). */
+    <div className="flex h-8 w-16 shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-text/[.04] focus-within:border-accent/70 mobile:h-11 mobile:w-20">
       <input
         type="number"
         value={value ?? ""}
@@ -430,7 +433,7 @@ function RangeNumberInput({ min, max, value, base, onChange }: { min: number; ma
         }}
         className="no-spinner min-w-0 flex-1 bg-transparent pl-1.5 text-center text-xs text-text outline-none"
       />
-      <div className="flex w-4 shrink-0 flex-col border-l border-border">
+      <div className="flex w-4 shrink-0 flex-col border-l border-border mobile:hidden">
         <button type="button" onClick={() => step(1)} aria-label="+1" className="flex flex-1 items-center justify-center text-muted transition-colors hover:bg-text/[.06] hover:text-text">
           <ChevronUp className="h-2.5 w-2.5" strokeWidth={3} />
         </button>
@@ -457,7 +460,7 @@ export function LongList({ def, value, onChange }: { def: SearchFilterDef; value
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search.filters.findOption")}
-          className="h-8 w-full rounded-lg border border-border bg-text/[.04] pl-8 pr-2.5 text-xs text-text outline-none focus:border-accent/70"
+          className="h-8 w-full rounded-lg border border-border bg-text/[.04] pl-8 pr-2.5 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
         />
       </div>
       <div className="no-scrollbar max-h-[40vh] overflow-y-auto">

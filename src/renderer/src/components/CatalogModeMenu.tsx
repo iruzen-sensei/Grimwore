@@ -50,7 +50,7 @@ export function CatalogModeMenu<T extends string>({
   if (isMobile) {
     return (
       <>
-        <button onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-full bg-text/[.07] px-3.5 py-2 text-[13px] font-semibold text-text/85 active:bg-text/[.12]">
+        <button onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-2 rounded-full bg-text/[.07] px-3.5 py-2 text-[13px] font-semibold text-text/85 active:bg-text/[.12]">
           <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
           <span className="max-w-[40vw] truncate">{selected.label}</span>
         </button>

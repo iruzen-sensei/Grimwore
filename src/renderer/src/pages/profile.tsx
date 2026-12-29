@@ -407,7 +407,7 @@ function MobileProfileLayout({
   );
 }
 
-const MOBILE_CORNER_BUTTON = "flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/70";
+const MOBILE_CORNER_BUTTON = "flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/70";
 
 function MobileStat({ value, label }: { value: string | number; label: string }) {
   return (
@@ -867,7 +867,7 @@ function NameEditor({ name, onChange, streak, playStreakOnMount }: { name: strin
   return (
     <div className="flex items-center gap-2.5">
       <StreakBadge current={streak.current} best={streak.best} atRisk={streak.atRisk} playOnMount={playStreakOnMount} />
-      <button onClick={() => { setDraft(name); setEditing(true); }} aria-label={t("profile.editName")} className="group flex min-w-0 items-center gap-2">
+      <button onClick={() => { setDraft(name); setEditing(true); }} aria-label={t("profile.editName")} className="group flex min-h-11 min-w-0 items-center gap-2">
         <h1 className="select-text truncate text-2xl font-bold text-text">{name}</h1>
         <Pencil className="h-4 w-4 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100" strokeWidth={2} />
       </button>
@@ -1009,7 +1009,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
               key={d.date}
               type="button"
               onClick={() => setPicked(active ? null : i)}
-              className={cn("flex flex-col items-stretch", snap && "snap-start")}
+              className={cn("flex min-w-11 flex-col items-stretch", snap && "snap-start")}
             >
               <div className="flex h-24 items-end px-1">
                 <motion.div

@@ -7,7 +7,7 @@ export function TabButton({ active, onClick, layoutId, children }: { active: boo
       onClick={onClick}
       className={cn(
         // On the phone the tabs share the row in equal halves, each underline its own half.
-        "relative px-4 py-2.5 text-sm font-semibold transition-colors duration-200 mobile:flex-1 mobile:text-[15px]",
+        "relative px-4 py-2.5 text-sm font-semibold transition-colors duration-200 mobile:min-h-11 mobile:flex-1 mobile:text-[15px]",
         active ? "text-text" : "text-muted hover:text-text/80",
       )}
     >

@@ -81,7 +81,7 @@ function SheetBody({ update, phase }: { update: AppUpdate; phase: UpdatePhase })
       {!releasePageIsTheWay(phase) && <button
         type="button"
         onClick={() => void hibiki.updates.openRelease(update.releaseUrl)}
-        className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-muted active:text-text"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-muted active:text-text"
       >
         {t("update.releaseNotes")}
         <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />

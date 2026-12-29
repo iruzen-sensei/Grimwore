@@ -34,7 +34,7 @@ export function MobilePageHeader({ title, parent, onBack, actions }: {
           if (index > 0) router.history.back();
           else if (parent) void navigate({ to: parent });
         }}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text active:bg-text/[.08]"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text active:bg-text/[.08]"
       >
         <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.25} />
       </button>}
@@ -104,7 +104,7 @@ export function LibrarySegments({ active }: { active: (typeof LIBRARY_SEGMENTS)[
             to={segment.to}
             replace
             className={cn(
-              "relative truncate rounded-full px-2 py-2 text-center text-[13px] font-semibold transition-colors duration-200",
+              "relative flex min-h-11 items-center justify-center truncate rounded-full px-2 text-center text-[13px] font-semibold transition-colors duration-200",
               segment.to === active ? "text-text" : "text-muted",
             )}
           >

@@ -11,30 +11,37 @@ export function Switch({ checked, onChange }: { checked: boolean; onChange: (che
   // position" for its un-set `left`, which is where an earlier version kept ending up detached
   // from the track instead of flush against it. Flow + transform has no such fallback to get wrong.
   return (
+    /* The touch target is the whole 44x44 button (the phone floor, DESIGN.md); the visible
+       40x24 track is its inner span so the switch's look is unchanged while the tap area is
+       honest. Material's own switches do the same (a 48dp target around a 32dp track). */
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={cn(
-        // A border on the track always, not just when unchecked - a black or white accent color
-        // (see AccentSwatch) otherwise blends straight into the card's own near-black background
-        // or the white thumb sitting on top of it, leaving no visible edge to tell the switch is
-        // even there, let alone which state it's in.
-        "inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-border p-0.5 transition-colors",
-        checked ? "bg-accent" : "bg-text/[.12]",
-      )}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
     >
-      {/* bg-accent-fg (not a fixed bg-white) once checked - --color-accent-fg is exactly this
-          app's "contrasts against --color-accent" token (see lib/theme.ts), so a white accent's
-          track gets a dark thumb, a black accent's gets a light one, and everything else keeps
-          the classic white knob it always had (accent-fg only actually diverges from white for a
-          light accent). A fixed white thumb on a white track was the "still fully white" the
-          border-only fix above didn't solve. */}
-      {/* Sized to the track's actual content box - h-6 minus its 1px border and 2px padding on
-          each side leaves exactly 18px, so a 20px thumb overflowed by a pixel top and bottom and,
-          once translated, by two on the right: the "sits low and hangs off the edge" look. */}
-      <span className={cn("h-[18px] w-[18px] rounded-full shadow ring-1 ring-black/10 transition-[transform,background-color]", checked ? "translate-x-4 bg-accent-fg" : "translate-x-0 bg-white")} />
+      <span
+        className={cn(
+          // A border on the track always, not just when unchecked - a black or white accent color
+          // (see AccentSwatch) otherwise blends straight into the card's own near-black background
+          // or the white thumb sitting on top of it, leaving no visible edge to tell the switch is
+          // even there, let alone which state it's in.
+          "inline-flex h-6 w-10 items-center rounded-full border border-border p-0.5 transition-colors",
+          checked ? "bg-accent" : "bg-text/[.12]",
+        )}
+      >
+        {/* bg-accent-fg (not a fixed bg-white) once checked - --color-accent-fg is exactly this
+            app's "contrasts against --color-accent" token (see lib/theme.ts), so a white accent's
+            track gets a dark thumb, a black accent's gets a light one, and everything else keeps
+            the classic white knob it always had (accent-fg only actually diverges from white for a
+            light accent). A fixed white thumb on a white track was the "still fully white" the
+            border-only fix above didn't solve. */}
+        {/* Sized to the track's actual content box - h-6 minus its 1px border and 2px padding on
+            each side leaves exactly 18px, so a 20px thumb overflowed by a pixel top and bottom and,
+            once translated, by two on the right: the "sits low and hangs off the edge" look. */}
+        <span className={cn("h-[18px] w-[18px] rounded-full shadow ring-1 ring-black/10 transition-[transform,background-color]", checked ? "translate-x-4 bg-accent-fg" : "translate-x-0 bg-white")} />
+      </span>
     </button>
   );
 }

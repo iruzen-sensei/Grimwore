@@ -213,18 +213,18 @@ function MangaDetailPage() {
           <h1 className="text-2xl font-bold leading-tight tracking-[-.02em] text-text mobile:text-xl">{titleText}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             {source && (
-              <span className="rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">
+              <span className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">
                 {source.name}
               </span>
             )}
             {title?.status && (
-              <span className="rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">{t(`detail.status.${title.status}`)}</span>
+              <span className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold">{t(`detail.status.${title.status}`)}</span>
             )}
             {unreadCount > 0 && (
-              <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
+              <span className="mobile:min-h-11 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
             )}
             {siteUrl && (
-              <a href={siteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
+              <a href={siteUrl} target="_blank" rel="noreferrer" className="mobile:min-h-11 inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
                 <ExternalLink className="h-3 w-3" strokeWidth={2} /> {t("detail.openOnSite")}
               </a>
             )}
@@ -246,7 +246,7 @@ function MangaDetailPage() {
           {title?.genres && title.genres.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {title.genres.slice(0, 6).map((genre) => (
-                <GenreChip key={genre} genre={genre} sourceId={sourceId} className="rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold text-text/75" />
+                <GenreChip key={genre} genre={genre} sourceId={sourceId} className="mobile:min-h-11 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold text-text/75" />
               ))}
             </div>
           )}
