@@ -727,3 +727,30 @@ Phase 2A continued (commits d91d195 → 788f9fa):
 
 The sweep script (workspace scripts/geometry-sweep.mjs) now knows all six widths; desktop
 baseline (768/1280/1920) is Phase 2B's opening measurement. STILL NOT PUSHED (token 403).
+
+## Session 2026-12-29 (part 36): Phase 2B - the desktop floor, all widths clean
+
+The new token pushes Grimwore (the old one could not). Phase 2A's stack went up first, then
+the desktop pass (commit 1b022eb):
+
+1. **Per-layer thresholds, honestly classified** - the sweep now holds page controls to 40px
+   (the guide), nav rows + window chrome to 32 (unslop's dense-navigation spec; the sidebar's
+   bottom group and the library sections became real <nav> landmarks, aria-labelled), slider
+   inputs to a 24px band (Chrome native is 16-21), chips to 32dp (data-density="chip" markers
+   on FilterChip/GenreChip/the site link), stepper halves to 20 (data-density="sub").
+2. **The fixes**: titlebar nav 24→32 + update pill 28→32 + watch back→40; the filter drawer's
+   footer/close/FiltersControl →40 (close also localized - it was hardcoded English); episode
+   view toggle (BOTH routes - the manga one was missed first pass) + sort/download toolbars
+   →40; theme segmented 28→40; the hero carousel's dots were 6px-tall BUTTONS → 40x40 hit
+   boxes with the bar inside; hero description toggle 16→40; manga back link 20→40; profile
+   change-banner 32→40; year stepper host 44 (input 42); dual-range band 24; filter search
+   inputs 40.
+3. **RESULT**: geometry clean at 768 / 1280 / 1920 AND the phone sizes re-verified clean after
+   the shared-component changes. Full matrix green: phone 320/360/390/844x390 + desktop
+   768/1280/1920, every route, zero findings of every check. Gates at every commit:
+   typecheck 0, web 377, main 501+3.
+
+Open for the next session: unslop's visual passes beyond geometry (spacing rhythm, color
+audit - needs the impeccable detector or eyes), the guide's content-cap decision (1440px cap
+vs the incumbent fluid grids - ASK THE USER), the queued P0s (migration heal, updater
+consent), CI runs for the pushed commits.
