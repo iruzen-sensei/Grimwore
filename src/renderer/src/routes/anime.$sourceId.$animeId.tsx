@@ -120,8 +120,8 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 // Tailwind width class, like HorizontalScrollRow's other callers, instead of a CSS custom property.
 const RELATED_CARD_WIDTH_CLASSES = "w-[calc((100%-6*0.625rem)/6.2)] mobile:w-[30vw]";
 
-// Both "other titles" sections of this page: "ÃÂ¡ÃÂ²ÃÂÃÂ·ÃÂ°ÃÂ½ÃÂ½ÃÂÃÂµ ÃÂÃÂ°ÃÂ¹ÃÂÃÂ»ÃÂ" (franchiseAnime/relatedAnime, a
-// compact strip next to the watch/library actions) and "ÃÂÃÂ¾ÃÂÃÂ¾ÃÂ¶ÃÂ¸ÃÂµ ÃÂÃÂ°ÃÂ¹ÃÂÃÂ»ÃÂ" (similarAnime, under the
+// Both "other titles" sections of this page: "Связанные тайтлы" (franchiseAnime/relatedAnime, a
+// compact strip next to the watch/library actions) and "Похожие тайтлы" (similarAnime, under the
 // episode list). They used to be a strip and a full AnimeCard grid, which made a page that says the
 // same kind of thing twice look like it says two different kinds of thing; one arrow-scrolled row
 // each reads as one page. Only the heading and the surrounding spacing differ, and the current
@@ -143,7 +143,7 @@ function TitleStrip({ items, sourceId, currentAnimeId, heading }: { items: Relat
           item.type ? item.type.toUpperCase() : null,
           item.year ? String(item.year) : null,
           status ? t(`detail.status.${status}`, { defaultValue: status }) : null,
-        ].filter(Boolean).join(" ÃÂ· ");
+        ].filter(Boolean).join(" · ");
         // The name lives on the poster itself, over a gradient that is always there - not repeated
         // under it, and not something that only shows on hover; the line below it says what kind of
         // title it is, when it came out and how it stands.
@@ -157,7 +157,7 @@ function TitleStrip({ items, sourceId, currentAnimeId, heading }: { items: Relat
           {/* The hover frame is its own layer inside the clip, not a ring on the outside of it: drawn
               by the same box on all four sides, so it is even all the way round. */}
           <div className="pointer-events-none absolute inset-0 rounded-xl border-[1.7px] border-transparent transition-colors duration-200 group-hover:border-accent" />
-          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-1 text-[10px] font-semibold text-white/85">
+          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-1 text-[11px] font-semibold text-white/85">
             <Eye className="h-3 w-3" strokeWidth={2.5} />
             {t("detail.relatedHere")}
           </div>}
@@ -425,7 +425,7 @@ function AnimeDetailPage() {
                 {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
                   <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-text/[.06] px-3 py-1.5 text-[13px] font-semibold text-muted">
                     <Mic className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                    <span className="truncate">{groups[0].title}{groups[0].qualityLabel ? ` ÃÂ· ${groups[0].qualityLabel}` : ""}</span>
+                    <span className="truncate">{groups[0].title}{groups[0].qualityLabel ? ` · ${groups[0].qualityLabel}` : ""}</span>
                   </span>
                 )}
               </div>
@@ -459,7 +459,7 @@ function AnimeDetailPage() {
             {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
               <span className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted">
                 <Mic className="h-4 w-4" strokeWidth={2} />
-                {groups[0].title}{groups[0].qualityLabel ? ` ÃÂ· ${groups[0].qualityLabel}` : ""}
+                {groups[0].title}{groups[0].qualityLabel ? ` · ${groups[0].qualityLabel}` : ""}
               </span>
             )}
             {activeGroup && activeGroup.episodes.length > 1 && (
@@ -470,7 +470,7 @@ function AnimeDetailPage() {
                     onClick={() => setEpisodesView(view)}
                     aria-label={t(`detail.episodesView.${view}`)}
                     title={t(`detail.episodesView.${view}`)}
-                    className={cn("flex h-8 w-9 items-center justify-center rounded-md transition-colors", episodesView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
+                    className={cn("flex h-8 w-9 items-center justify-center rounded-md transition-colors mobile:h-11 mobile:w-11", episodesView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
                   </button>
@@ -480,7 +480,7 @@ function AnimeDetailPage() {
             {activeGroup && activeGroup.episodes.length > 1 && (
               <button
                 onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)}
-                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text"
+                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
                 {episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")}
@@ -491,7 +491,7 @@ function AnimeDetailPage() {
                 onClick={() => setDownloadEpisode("all")}
                 aria-label={t("detail.downloadDialog.titleAll")}
                 title={t("detail.downloadDialog.titleAll")}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-text/[.06] text-muted transition-colors hover:bg-text/[.1] hover:text-text"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-text/[.06] text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:h-11 mobile:w-11"
               >
                 <Download className="h-4 w-4" strokeWidth={2} />
               </button>
@@ -548,7 +548,7 @@ function AnimeDetailPage() {
         {isMobile && activeGroup && activeGroup.episodes.length > foldedCount(episodesView) && (
           <button
             onClick={() => setEpisodesExpanded((open) => !open)}
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-text/15 bg-text/[.06] py-2.5 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
+            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-text/15 bg-text/[.06] py-2.5 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
           >
             {episodesExpanded ? t("detail.relatedShowLess") : t("detail.relatedShowMore", { count: activeGroup.episodes.length - foldedCount(episodesView) })}
             <ChevronDown className={cn("h-4 w-4 transition-transform", episodesExpanded && "rotate-180")} strokeWidth={2.25} />
@@ -644,7 +644,7 @@ function AnimeDetailPage() {
   </div>;
 }
 
-const GENERIC_EPISODE_TITLE = /^(ÃÂÃÂ¿ÃÂ¸ÃÂ·ÃÂ¾ÃÂ´|ÃÂÃÂµÃÂÃÂ¸ÃÂ|ÃÂÃÂµÃÂÃÂÃÂ|episode|ep\.?)\s*\d+$/i;
+const GENERIC_EPISODE_TITLE = /^(эпизод|серия|серія|episode|ep\.?)\s*\d+$/i;
 
 /** How many episodes a folded list shows on the phone: two full rows of tiles (four across), or six rows. */
 function foldedCount(view: "tiles" | "list"): number {
@@ -786,7 +786,7 @@ function EpisodeChip({
             {(download?.status === "error" || download?.status === "unsupported") && <TriangleAlert className="h-3 w-3 text-rose-400" strokeWidth={2.5} />}
             {(downloading || paused) && (
               <>
-                <span className="text-[10px] font-semibold tabular-nums text-accent-text">{downloadPercent}%</span>
+                <span className="text-[11px] font-semibold tabular-nums text-accent-text">{downloadPercent}%</span>
                 <button
                   type="button"
                   onClick={onTogglePause}
@@ -838,7 +838,7 @@ function EpisodeChip({
                         className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                       >
                         {downloading ? <Pause className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} /> : <Play className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />}
-                        {(downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload"))} ÃÂ· {downloadPercent}%
+                        {(downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload"))} · {downloadPercent}%
                       </ContextMenu.Item>
                     )}
                     <ContextMenu.Item
@@ -926,7 +926,7 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
   // searchFilters.ts's own STATUS_ID_ALIASES, which this reuses so both pages agree.
   const normalizedStatus = anime.status ? (STATUS_ID_ALIASES[anime.status] ?? anime.status) : null;
   const statusLabel = normalizedStatus ? t(`detail.status.${normalizedStatus}`, { defaultValue: normalizedStatus }) : null;
-  // An unreleased title has no episode count worth showing yet - "0 ÃÂÃÂ¿." next to "ÃÂÃÂ½ÃÂ¾ÃÂ½ÃÂ" reads as
+  // An unreleased title has no episode count worth showing yet - "0 эп." next to "Анонс" reads as
   // a real (missing) fact about the show rather than the show simply not existing yet.
   const episodesLabel = normalizedStatus !== "announced" && anime.availableEpisodeCount != null
     ? t("common.episodesShort", { count: anime.episodeCount ? `${anime.availableEpisodeCount} / ${anime.episodeCount}` : anime.availableEpisodeCount })
@@ -989,7 +989,7 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
     {anime.description && <div className="mt-3.5 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
       <p ref={descriptionRef} className="select-text text-[13.5px] leading-[1.55] text-muted">{anime.description}</p>
     </div>}
-    {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1 flex items-center gap-1 py-1 text-xs font-semibold text-text/70">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
+    {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1 flex min-h-11 items-center gap-1 py-1 text-xs font-semibold text-text/70">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
     <FranchiseStrip related={related} sourceId={sourceId} animeId={animeId} />
   </section>;
 
@@ -1022,7 +1022,7 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
         {anime.description && <div className="mt-4 max-w-2xl overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
           <p ref={descriptionRef} className="select-text text-sm leading-6 text-muted">{anime.description}</p>
         </div>}
-        {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-muted transition hover:text-text">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
+        {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted transition hover:text-text">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {continueTarget ? <Link to="/watch/$sourceId/$animeId/$groupId/$episodeId" params={{ sourceId, animeId, groupId: continueTarget.groupId, episodeId: continueTarget.episodeId }} className="inline-flex items-center gap-2 rounded-xl bg-text px-5 py-3 text-sm font-bold text-bg transition-opacity hover:opacity-90"><Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />{continueTarget.label}</Link>
             : <span className="inline-flex items-center gap-2 rounded-xl bg-text/10 px-5 py-3 text-sm font-bold text-muted">{t("detail.noEpisodes")}</span>}
@@ -1091,14 +1091,14 @@ function FranchiseStrip({ related, sourceId, animeId, className }: { related: Re
     <div className="flex w-max gap-2 pb-1">
       {related.map((item) => {
         const status = item.status ? (STATUS_ID_ALIASES[item.status] ?? item.status) : null;
-        const meta = [item.type ? item.type.toUpperCase() : null, item.year ? String(item.year) : null, status === "announced" ? t("detail.status.announced", { defaultValue: status }) : null].filter(Boolean).join(" Â· ");
+        const meta = [item.type ? item.type.toUpperCase() : null, item.year ? String(item.year) : null, status === "announced" ? t("detail.status.announced", { defaultValue: status }) : null].filter(Boolean).join(" · ");
         const inner = <>
           <div className="aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-md bg-surface">
             {item.posterUrl ? <SmoothImage lazy src={item.posterUrl} alt="" className="h-full w-full object-cover" /> : null}
           </div>
           <div className="min-w-0 flex-1 text-left">
             <p className="line-clamp-2 text-xs font-semibold leading-snug text-text">{item.title}</p>
-            {meta && <p className="mt-0.5 line-clamp-1 text-[10px] text-muted">{meta}</p>}
+            {meta && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta}</p>}
           </div>
         </>;
         const base = "flex w-[11.5rem] shrink-0 items-center gap-2.5 rounded-xl p-1.5";
@@ -1594,7 +1594,7 @@ function RecommendationNote({ sourceId, animeId, className }: { sourceId: string
   const { t } = useTranslation();
   const reason = useRecommendationReason(sourceId, animeId);
   if (!reason) return null;
-  const name = (title: string) => <span className="text-text/75">ÃÂ«{title}ÃÂ»</span>;
+  const name = (title: string) => <span className="text-text/75">«{title}»</span>;
   let text: React.ReactNode;
   if (reason.kind === "continues") text = <>{t("detail.recommended.continuesBefore")}{name(reason.of)}{t("detail.recommended.continuesAfter")}</>;
   else if (reason.kind === "similar") {
@@ -1609,5 +1609,5 @@ function RecommendationNote({ sourceId, animeId, className }: { sourceId: string
 
 // The title page's own look for a genre chip - see GenreChip for the shared open-the-catalog logic.
 // Phone: a denser fill and edge, or the chips melted into a background theme (and artwork) behind them.
-const GENRE_CHIP_CLASS = "rounded-full border border-border bg-text/[.03] px-3 py-1 text-xs font-medium text-text/75 hover:border-accent/50 hover:bg-accent/[.06] hover:text-text mobile:border-text/15 mobile:bg-text/[.09] mobile:text-text/85";
+const GENRE_CHIP_CLASS = "mobile:min-h-11 rounded-full border border-border bg-text/[.03] px-3 py-1 text-xs font-medium text-text/75 hover:border-accent/50 hover:bg-accent/[.06] hover:text-text mobile:border-text/15 mobile:bg-text/[.09] mobile:text-text/85";
 
