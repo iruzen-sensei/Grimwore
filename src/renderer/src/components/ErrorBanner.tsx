@@ -34,7 +34,7 @@ export function ErrorBanner({ message, error, className, onRetry }: { message: s
           </p>
         )}
         {onRetry && !cloudflare && (
-          <button onClick={onRetry} className="mt-2 font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white">
+          <button onClick={onRetry} className="mt-2 inline-flex min-h-11 items-center font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white">
             {t("common.retry")}
           </button>
         )}

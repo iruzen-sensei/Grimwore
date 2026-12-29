@@ -364,7 +364,7 @@ function MobileProfileLayout({
         <WatchStyleCard stats={watchStats} compact />
 
         <section className="pt-2">
-          <button onClick={() => setSheet("achievements")} className="mb-2.5 flex w-full items-center justify-between">
+          <button onClick={() => setSheet("achievements")} className="mb-2.5 flex min-h-11 w-full items-center justify-between">
             <h2 className="text-[15px] font-bold text-text">{t("profile.achievementsTitle")}</h2>
             <span className="flex items-center gap-0.5 text-xs font-semibold text-muted">{unlocked} / {achievements.length}<ChevronRight className="h-4 w-4" strokeWidth={2.25} /></span>
           </button>

@@ -418,7 +418,7 @@ function RangeNumberInput({ min, max, value, base, onChange }: { min: number; ma
     /* Phone: the ± stepper column is hidden - its 15px targets are untappable, and the dual-range
        slider right beside it covers the same values with a real touch surface. The input itself
        grows to the 44px floor. Desktop keeps the stepper (mouse precision). */
-    <div className="flex h-8 w-16 shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-text/[.04] focus-within:border-accent/70 mobile:h-11 mobile:w-20">
+    <div className="flex h-8 w-16 shrink-0 items-stretch overflow-hidden rounded-lg border border-border bg-text/[.04] focus-within:border-accent/70 mobile:h-12 mobile:w-20">
       <input
         type="number"
         value={value ?? ""}

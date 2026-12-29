@@ -168,7 +168,7 @@ function MobileSearchPage() {
               className="h-11 w-full rounded-full border border-border bg-app-popover pl-11 pr-10 text-[15px] text-text outline-none placeholder:text-muted focus:border-accent/50"
             />
             {value && (
-              <button onClick={() => { setValue(""); inputRef.current?.focus(); }} aria-label={t("search.clear")} className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted active:bg-text/[.08]">
+              <button onClick={() => { setValue(""); inputRef.current?.focus(); }} aria-label={t("search.clear")} className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted active:bg-text/[.08]">
                 <X className="h-4 w-4" strokeWidth={2.25} />
               </button>
             )}
@@ -226,8 +226,8 @@ function MobileSearchPage() {
         className="h-[85vh]"
         footer={
           <div className="flex items-center justify-between gap-2">
-            <button onClick={reset} disabled={pickedCount(filterDefs, draft) === 0} className="rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
-            <button onClick={() => { apply(); setFiltersOpen(false); }} className="rounded-full bg-text px-6 py-2.5 text-sm font-bold text-bg active:opacity-90">{t("search.filters.done")}</button>
+            <button onClick={reset} disabled={pickedCount(filterDefs, draft) === 0} className="min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
+            <button onClick={() => { apply(); setFiltersOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-bold text-bg active:opacity-90">{t("search.filters.done")}</button>
           </div>
         }
       >

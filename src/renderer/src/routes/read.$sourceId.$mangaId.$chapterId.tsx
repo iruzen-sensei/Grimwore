@@ -295,7 +295,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
             <button
               type="button"
               onClick={() => pagesQuery.refetch()}
-              className="flex items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
             >
               <RotateCw className="h-4 w-4" strokeWidth={2} />
               {t("common.retry")}
@@ -360,7 +360,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
         }}
         aria-label={t("manga.reader.backToTitle")}
         className={cn(
-          "absolute left-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-opacity",
+          "absolute left-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-opacity",
           showChrome ? "pointer-events-none opacity-0" : "opacity-70 hover:opacity-100",
         )}
       >
@@ -865,7 +865,7 @@ function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, cla
                 event.stopPropagation();
                 setAttempt((n) => n + 1);
               }}
-              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              className="flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               <RotateCw className="h-3.5 w-3.5" strokeWidth={2} />
               {t("common.retry")}
@@ -909,7 +909,7 @@ function PageImage({ src, alt, load = true, aspectRatio, onFirstDecode, fit, cla
               event.stopPropagation();
               setAttempt((n) => n + 1);
             }}
-            className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            className="flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
           >
             <RotateCw className="h-3.5 w-3.5" strokeWidth={2} />
             {t("common.retry")}

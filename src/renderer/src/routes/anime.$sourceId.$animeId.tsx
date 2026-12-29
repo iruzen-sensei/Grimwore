@@ -433,15 +433,15 @@ function AnimeDetailPage() {
                 <div className="flex shrink-0 items-center">
                   {activeGroup.episodes.length > 1 && <>
                   {([["tiles", LayoutGrid], ["list", List]] as const).map(([view, Icon]) => (
-                    <button key={view} onClick={() => setEpisodesView(view)} aria-label={t(`detail.episodesView.${view}`)} className={cn("flex h-8 w-8 items-center justify-center rounded-full", episodesView === view ? "bg-text/[.1] text-text" : "text-muted")}>
+                    <button key={view} onClick={() => setEpisodesView(view)} aria-label={t(`detail.episodesView.${view}`)} className={cn("flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11", episodesView === view ? "bg-text/[.1] text-text" : "text-muted")}>
                       <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
                     </button>
                   ))}
-                  <button onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)} aria-label={episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")} className="flex h-8 w-8 items-center justify-center rounded-full text-muted active:bg-text/[.08]">
+                  <button onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)} aria-label={episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
                     {episodesNewestFirst ? <ArrowDown10 className="h-[18px] w-[18px]" strokeWidth={2} /> : <ArrowDown01 className="h-[18px] w-[18px]" strokeWidth={2} />}
                   </button>
                   </>}
-                  <button onClick={() => setDownloadEpisode("all")} aria-label={t("detail.downloadDialog.titleAll")} className="flex h-8 w-8 items-center justify-center rounded-full text-muted active:bg-text/[.08]">
+                  <button onClick={() => setDownloadEpisode("all")} aria-label={t("detail.downloadDialog.titleAll")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
                     <Download className="h-[18px] w-[18px]" strokeWidth={2} />
                   </button>
                 </div>
@@ -1157,7 +1157,7 @@ function PosterPreview({ posterUrl, title, onClose }: { posterUrl: string; title
           onClick={onClose}
           aria-label={t("detail.back")}
           title={t("detail.back")}
-          className="pointer-events-auto absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-xl bg-black/45 text-white/80 shadow-lg backdrop-blur-sm transition-colors hover:bg-black/65 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="pointer-events-auto absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl bg-black/45 text-white/80 shadow-lg backdrop-blur-sm transition-colors hover:bg-black/65 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X className="h-5 w-5" strokeWidth={2.5} />
         </button>
@@ -1523,7 +1523,7 @@ function NewEpisodesBell({ sourceId, animeId, ongoing, inWatching }: { sourceId:
       initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/80"
+      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/80"
     >
       {on ? <Bell className="h-[18px] w-[18px] fill-current" strokeWidth={2} /> : <BellOff className="h-[18px] w-[18px]" strokeWidth={2} />}
     </motion.button>
@@ -1535,7 +1535,7 @@ function MobileTitleChrome({ posterUrl, siteUrl, bell }: { posterUrl?: string | 
   const router = useRouter();
   const navigate = useNavigate();
   // Dense enough to read over the page's text once it scrolls underneath, not only over artwork.
-  const button = "flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/80";
+  const button = "flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/80";
   return <>
     {/* Dissolves into whatever is behind the page (a mask, as the profile banner does) - a fade to the
         plain background colour cut off hard against a background theme's own tint. */}

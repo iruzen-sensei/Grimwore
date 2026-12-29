@@ -261,7 +261,7 @@ function MangaDetailPage() {
             <button
               onClick={() => setDownloadSheetOpen(true)}
               disabled={chapters.length === 0}
-              className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40"
+              className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40 mobile:min-h-11"
             >
               <Download className="h-4 w-4" strokeWidth={2} />
               {t("manga.download")}
@@ -269,7 +269,7 @@ function MangaDetailPage() {
             <button
               onClick={() => setUnreadOnly((value) => !value)}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors mobile:min-h-11",
                 unreadOnly ? "bg-accent/15 text-accent-text" : "bg-text/[.06] text-muted hover:bg-text/[.1] hover:text-text",
               )}
             >
@@ -293,7 +293,7 @@ function MangaDetailPage() {
             {chapters.length > 1 && (
               <button
                 onClick={() => setChaptersNewestFirst(!chaptersNewestFirst)}
-                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text"
+                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 {chaptersNewestFirst ? <ArrowDown10 className="h-4 w-4" strokeWidth={2} /> : <ArrowDown01 className="h-4 w-4" strokeWidth={2} />}
                 {chaptersNewestFirst ? t("manga.sortNewest") : t("manga.sortOldest")}
@@ -562,7 +562,7 @@ function MobileChrome({ title, posterUrl, siteUrl, onBack }: { title: string; po
   return (
     <div className="sticky top-0 z-30 bg-app-bg/95 px-2 pb-2 pt-3 backdrop-blur">
       <div className="flex items-center gap-1">
-        <button onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full active:bg-text/10" aria-label="Back">
+        <button onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full active:bg-text/10" aria-label="Back">
           <ArrowLeft className="h-5 w-5" strokeWidth={2} />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -570,7 +570,7 @@ function MobileChrome({ title, posterUrl, siteUrl, onBack }: { title: string; po
           <span className="truncate text-[15px] font-bold text-text">{title}</span>
         </div>
         {siteUrl && (
-          <a href={siteUrl} target="_blank" rel="noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full active:bg-text/10" aria-label={t("detail.openOnSite")}>
+          <a href={siteUrl} target="_blank" rel="noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full active:bg-text/10" aria-label={t("detail.openOnSite")}>
             <ExternalLink className="h-4.5 w-4.5" strokeWidth={2} />
           </a>
         )}
