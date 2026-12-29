@@ -700,3 +700,30 @@ density (impeccable android: 48dp where possible, 8dp apart).
 NOT pushed: the token still cannot write Grimwore (403, fine-grained PAT scope). Local
 commits: 000eda7 (decision) → 27710be (DESIGN.md) → 072a246 (names) → 618f652 (legibility).
 Phase 2B (desktop) comes after 2A's pages pass the sweep at 360/390/844-landscape.
+
+## Session 2026-12-29 (part 35): the phone touch floor, the mojibake file, a clean sweep
+
+Phase 2A continued (commits d91d195 → 788f9fa):
+
+1. **THE MOJIBAKE FILE** (d91d195): the anime route carried double-encoded UTF-8 AND NEL bytes
+   that made every text tool treat it as BINARY - repo-wide greps had been silently skipping it
+   (which is why its three text-[10px] sites survived the legibility batch). Repaired by iterated
+   latin-1→utf-8 decode. REAL BUG FIXED WITH IT: GENERIC_EPISODE_TITLE's Cyrillic branches were
+   mojibake, so Russian/Ukrainian "Эпизод 5" never matched the generic-title pattern. LESSON:
+   verify grep's file coverage (grep -c on a known word; `file` shows "NEL line terminators") -
+   a silently-skipped file makes every "repo-wide" claim a lie.
+2. **THE TOUCH FLOOR** (36652b7 + d2529b1): every phone control ≥44×44 - toolbar icons 36→40/44,
+   chips/pills to 44, text rows get invisible 44px hit boxes (min-h-11, no visual change), the
+   Switch restructured to a 44×44 target around the unchanged 40×24 track, the year stepper's
+   15px ± column hidden on mobile (the dual-range slider beside it is the touch surface;
+   desktop keeps the stepper), sliders' host rows 44 tall.
+3. **THE ERROR SCREEN** (788f9fa): TanStack Router's default error component caught in the wild
+   at 9.6px - replaced with the app's own (tokens, 44px floor, real retry, collapsible details,
+   en/ru/uk).
+4. **RESULT - the geometry sweep is clean at every phone size**: 320, 360, 390, 844×390
+   landscape - all 14 routes, zero unclipped escapes / same-layer overlaps / clipped text /
+   sub-44 targets / sub-11px text. The catalog route is scanned with the filter sheet open too.
+   Gates at every commit: typecheck 0, web 377, main 501+3 skipped, vite build green.
+
+The sweep script (workspace scripts/geometry-sweep.mjs) now knows all six widths; desktop
+baseline (768/1280/1920) is Phase 2B's opening measurement. STILL NOT PUSHED (token 403).
