@@ -88,7 +88,7 @@ export function UpdateButton() {
         onClick={() => setOpen((value) => !value)}
         aria-label={t("update.available")}
         title={t("update.availableVersion", { version: update.version })}
-        className="app-no-drag flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-600"
+        className="app-no-drag flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-600"
       >
         <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={2.5} />
         {t("update.button")}

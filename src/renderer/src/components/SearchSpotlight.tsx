@@ -233,7 +233,7 @@ function SpotlightPanel() {
           />
           <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
             {value && (
-              <button onClick={() => { setValue(""); inputRef.current?.focus(); }} aria-label={t("search.clear")} className="flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.08] hover:text-text">
+              <button onClick={() => { setValue(""); inputRef.current?.focus(); }} aria-label={t("search.clear")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.08] hover:text-text">
                 <X className="h-4 w-4" strokeWidth={2.25} />
               </button>
             )}
@@ -262,7 +262,7 @@ function SpotlightPanel() {
                   <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("search.filters.button")}</p>
                   <div className="flex items-center gap-1">
                     <button onClick={() => setFilters({})} disabled={count === 0} className="rounded-lg px-2 py-1 text-xs font-semibold text-muted transition-colors hover:text-text disabled:opacity-40">{t("search.filters.reset")}</button>
-                    <button onClick={() => setFiltersOpen(false)} aria-label={t("search.filters.done")} className="flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.08] hover:text-text">
+                    <button onClick={() => setFiltersOpen(false)} aria-label={t("search.filters.done")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.08] hover:text-text">
                       <ChevronUp className="h-4 w-4" strokeWidth={2.25} />
                     </button>
                   </div>

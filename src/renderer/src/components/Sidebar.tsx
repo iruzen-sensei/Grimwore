@@ -91,10 +91,10 @@ export function Sidebar() {
         setMenu({ x: event.clientX, y: event.clientY });
       }}
     >
-      <nav className="flex flex-col gap-0.5">{navigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.labelKey} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} badgeCount={item.to === "/sources" ? sourceUpdateCount : 0} />)}</nav>
-      <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
+      <nav aria-label="Primary" className="flex flex-col gap-0.5">{navigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.labelKey} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} badgeCount={item.to === "/sources" ? sourceUpdateCount : 0} />)}</nav>
+      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
         {bottomNavigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.to} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} />)}
-      </div>
+      </nav>
       <div
         onPointerDown={onHandlePointerDown}
         className="app-no-drag group absolute -right-1.5 top-0 z-10 h-full w-3 cursor-col-resize"

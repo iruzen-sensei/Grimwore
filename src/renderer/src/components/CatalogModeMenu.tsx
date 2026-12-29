@@ -67,7 +67,7 @@ export function CatalogModeMenu<T extends string>({
     <div ref={root} className="relative">
       <button
         onClick={() => setOpen((current) => !current)}
-        className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.1]"
+        className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.1]"
       >
         <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
         {selected.label}

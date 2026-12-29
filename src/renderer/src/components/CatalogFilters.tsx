@@ -53,7 +53,7 @@ export function FiltersControl({ count, open, onToggle, onClear }: { count: numb
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
-          "flex items-center gap-2 rounded-l-lg px-3.5 py-2 text-sm font-semibold transition-[background-color,border-radius] duration-200 mobile:min-h-11 mobile:rounded-l-full mobile:text-[13px]",
+          "flex min-h-10 items-center gap-2 rounded-l-lg px-3.5 py-2 text-sm font-semibold transition-[background-color,border-radius] duration-200 mobile:min-h-11 mobile:rounded-l-full mobile:text-[13px]",
           count > 0 ? "rounded-r" : "rounded-r-lg mobile:rounded-r-full",
           open ? "bg-text/[.12] text-text" : "bg-text/[.06] text-text/80 hover:bg-text/[.1]",
         )}
@@ -73,7 +73,7 @@ export function FiltersControl({ count, open, onToggle, onClear }: { count: numb
             onClick={onClear}
             aria-label={t("search.filters.reset")}
             title={t("search.filters.reset")}
-            className="flex items-center justify-center overflow-hidden rounded-l rounded-r-lg bg-text/[.06] mobile:min-h-11 mobile:rounded-r-full text-text/80 transition-colors hover:bg-text/[.1] hover:text-text"
+            className="flex min-h-10 items-center justify-center overflow-hidden rounded-l rounded-r-lg bg-text/[.06] mobile:min-h-11 mobile:rounded-r-full text-text/80 transition-colors hover:bg-text/[.1] hover:text-text"
           >
             <X className="h-4 w-4 shrink-0" strokeWidth={2.25} />
           </motion.button>
@@ -202,7 +202,7 @@ export function CatalogFilters({
               >
                 <div className="flex items-center justify-between px-5 pb-2 pt-4">
                   <h2 className="text-base font-bold text-text">{t("search.filters.button")}</h2>
-                  <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.08] hover:text-text">
+                  <button onClick={() => setOpen(false)} aria-label={t("common.close")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.08] hover:text-text">
                     <X className="h-4 w-4" strokeWidth={2.25} />
                   </button>
                 </div>
@@ -213,11 +213,11 @@ export function CatalogFilters({
                   <button
                     onClick={() => onChange({})}
                     disabled={count === 0}
-                    className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-40"
+                    className="flex min-h-10 items-center rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-40"
                   >
                     {t("search.filters.reset")}
                   </button>
-                  <button onClick={() => setOpen(false)} className="rounded-lg bg-text px-5 py-1.5 text-sm font-bold text-bg transition-opacity hover:opacity-90">
+                  <button onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg bg-text px-5 py-1.5 text-sm font-bold text-bg transition-opacity hover:opacity-90">
                     {t("search.filters.done")}
                   </button>
                 </div>

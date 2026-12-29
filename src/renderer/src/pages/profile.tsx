@@ -655,7 +655,7 @@ function BannerActions({ filename, onChange, inline }: { filename: string | null
         disabled={busy}
         aria-label={t("profile.editBanner")}
         title={t("profile.editBanner")}
-        className="pointer-events-auto absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg bg-black/40 text-text opacity-0 transition-opacity hover:bg-black/60 group-hover/header:opacity-100 mobile:opacity-100"
+        className="pointer-events-auto absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-lg bg-black/40 text-text opacity-0 transition-opacity hover:bg-black/60 group-hover/header:opacity-100 mobile:opacity-100"
       >
         <Pencil className="h-4 w-4" strokeWidth={2.25} />
       </button>

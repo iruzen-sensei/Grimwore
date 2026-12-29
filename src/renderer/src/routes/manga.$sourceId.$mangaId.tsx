@@ -193,7 +193,7 @@ function MangaDetailPage() {
         <MobileChrome title={titleText} posterUrl={title?.posterUrl ?? null} siteUrl={siteUrl ?? null} onBack={() => void navigate({ to: "/catalog" })} />
       ) : (
         <div className="px-8 pt-6">
-          <Link to="/catalog" className="inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-text">
+          <Link to="/catalog" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-text">
             <ArrowLeft className="h-4 w-4" strokeWidth={2} /> {t("common.back")}
           </Link>
         </div>
@@ -224,7 +224,7 @@ function MangaDetailPage() {
               <span className="mobile:min-h-11 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
             )}
             {siteUrl && (
-              <a href={siteUrl} target="_blank" rel="noreferrer" className="mobile:min-h-11 inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
+              <a href={siteUrl} target="_blank" rel="noreferrer" data-density="chip" className="min-h-8 mobile:min-h-11 inline-flex items-center gap-1 rounded-full bg-text/[.06] px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-text/[.1]">
                 <ExternalLink className="h-3 w-3" strokeWidth={2} /> {t("detail.openOnSite")}
               </a>
             )}
@@ -261,7 +261,7 @@ function MangaDetailPage() {
             <button
               onClick={() => setDownloadSheetOpen(true)}
               disabled={chapters.length === 0}
-              className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40 mobile:min-h-11"
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text disabled:opacity-40 mobile:min-h-11"
             >
               <Download className="h-4 w-4" strokeWidth={2} />
               {t("manga.download")}
@@ -269,7 +269,7 @@ function MangaDetailPage() {
             <button
               onClick={() => setUnreadOnly((value) => !value)}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors mobile:min-h-11",
+                "flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors mobile:min-h-11",
                 unreadOnly ? "bg-accent/15 text-accent-text" : "bg-text/[.06] text-muted hover:bg-text/[.1] hover:text-text",
               )}
             >
@@ -283,7 +283,7 @@ function MangaDetailPage() {
                     key={view}
                     onClick={() => setChaptersView(view)}
                     aria-label={t(`detail.episodesView.${view}`)}
-                    className={cn("flex h-8 w-9 items-center justify-center rounded-md transition-colors", chaptersView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
+                    className={cn("flex h-10 w-10 items-center justify-center rounded-md transition-colors", chaptersView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
                   </button>
@@ -293,7 +293,7 @@ function MangaDetailPage() {
             {chapters.length > 1 && (
               <button
                 onClick={() => setChaptersNewestFirst(!chaptersNewestFirst)}
-                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 {chaptersNewestFirst ? <ArrowDown10 className="h-4 w-4" strokeWidth={2} /> : <ArrowDown01 className="h-4 w-4" strokeWidth={2} />}
                 {chaptersNewestFirst ? t("manga.sortNewest") : t("manga.sortOldest")}

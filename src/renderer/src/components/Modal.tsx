@@ -28,7 +28,7 @@ export function Modal({ onDismiss, children }: { onDismiss: () => void; children
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
       >
-        <button onClick={onDismiss} className="float-right -mr-1 -mt-1 flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text">
+        <button onClick={onDismiss} className="float-right -mr-1 -mt-1 flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.06] hover:text-text">
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
         {children}

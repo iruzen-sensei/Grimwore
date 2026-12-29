@@ -37,7 +37,8 @@ export function GenreChip({ genre, sourceId, className }: { genre: string; sourc
         requestCatalog(intent);
         void navigate({ to: "/catalog" });
       }}
-      className={cn(className, "cursor-pointer transition-colors")}
+      data-density="chip"
+      className={cn("inline-flex min-h-8 items-center mobile:min-h-11 cursor-pointer transition-colors", className)}
     >
       {genre}
     </button>

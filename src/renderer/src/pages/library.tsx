@@ -35,7 +35,7 @@ export function LibraryPage() {
           sidebar's own entries on desktop). */}
       {isMobile && <LibrarySegments active="/library" />}
       {libraryQuery.isError && <ErrorBanner message={(libraryQuery.error as Error).message} />}
-      <div className="mb-6 flex flex-wrap gap-2 mobile:[scrollbar-width:none] mobile:-mx-4 mobile:mb-4 mobile:flex-nowrap mobile:overflow-x-auto mobile:px-4">
+      <nav aria-label="Library sections" className="mb-6 flex flex-wrap gap-2 mobile:[scrollbar-width:none] mobile:-mx-4 mobile:mb-4 mobile:flex-nowrap mobile:overflow-x-auto mobile:px-4">
         <CategoryChip active={filter === "all"} onClick={() => setFilter("all")} label={t("library.filterAll")} count={entries.length} />
         {ALL_LIBRARY_CATEGORIES.map((category) => (
           <CategoryChip
@@ -47,7 +47,7 @@ export function LibraryPage() {
             icon={LIBRARY_CATEGORY_ICONS[category]}
           />
         ))}
-      </div>
+      </nav>
       {visible.length === 0 ? (
         // The tabs are there either way; only the words under them differ: nothing at all yet, or
         // nothing in this one.

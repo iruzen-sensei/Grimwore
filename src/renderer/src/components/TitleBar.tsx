@@ -103,7 +103,7 @@ export function TitleBar() {
           onClick={() => router.history.back()}
           disabled={!canGoBack}
           aria-label="Back"
-          className={cn("app-no-drag flex h-6 w-6 items-center justify-center rounded-full transition-colors", canGoBack ? "text-muted hover:bg-text/10 hover:text-text" : "cursor-default text-muted/50")}
+          className={cn("app-no-drag flex h-8 w-8 items-center justify-center rounded-full transition-colors", canGoBack ? "text-muted hover:bg-text/10 hover:text-text" : "cursor-default text-muted/50")}
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </button>
@@ -111,7 +111,7 @@ export function TitleBar() {
           onClick={() => router.history.forward()}
           disabled={!canGoForward}
           aria-label="Forward"
-          className={cn("app-no-drag flex h-6 w-6 items-center justify-center rounded-full transition-colors", canGoForward ? "text-muted hover:bg-text/10 hover:text-text" : "cursor-default text-muted/50")}
+          className={cn("app-no-drag flex h-8 w-8 items-center justify-center rounded-full transition-colors", canGoForward ? "text-muted hover:bg-text/10 hover:text-text" : "cursor-default text-muted/50")}
         >
           <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
         </button>
@@ -119,7 +119,7 @@ export function TitleBar() {
           onClick={() => window.location.reload()}
           aria-label="Reload"
           title="Reload (Ctrl+R)"
-          className="app-no-drag flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-text/10 hover:text-text"
+          className="app-no-drag flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-text/10 hover:text-text"
         >
           <RotateCw className="h-[15px] w-[15px]" strokeWidth={2.25} />
         </button>

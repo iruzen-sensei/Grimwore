@@ -101,7 +101,7 @@ function ThemeOption({ active, icon: Icon, label, onClick }: { active: boolean; 
       type="button"
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors",
+        "flex min-h-10 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors",
         active ? "bg-accent text-accent-fg" : "text-muted hover:text-text",
       )}
     >
@@ -122,7 +122,7 @@ function AccentSwatch({ color, active, onClick }: { color: string; active: boole
       title={color}
       style={{ backgroundColor: color }}
       className={cn(
-        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border transition-transform hover:scale-110",
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border transition-transform hover:scale-110 mobile:h-11 mobile:w-11",
         active && "ring-2 ring-offset-2 ring-offset-bg",
       )}
     >
@@ -166,7 +166,7 @@ function BackgroundThemeSwatch({ gradient, active, onClick, label, icon: Icon = 
       title={label}
       style={gradient ? { backgroundImage: gradient } : undefined}
       className={cn(
-        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-transform hover:scale-105",
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-transform hover:scale-105 mobile:h-11 mobile:w-11",
         gradient ? "border-transparent" : "border-dashed border-border bg-text/[.04] text-muted",
         active && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
       )}
@@ -187,7 +187,7 @@ function GradientStopSwatch({ value, onCommit, label }: { value: string; onCommi
   }, [value]);
   return (
     <label
-      className="relative flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border transition-transform hover:scale-110"
+      className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border transition-transform hover:scale-110 mobile:h-11 mobile:w-11"
       style={{ backgroundColor: value }}
       title={label}
     >
@@ -1489,7 +1489,7 @@ export function SettingsPage() {
                 but stays interactive and on top (opacity-0, not display:none), so clicking anywhere
                 on our own custom-styled swatch still opens the OS color picker exactly as if the
                 native input were the thing visibly clicked. */}
-            <label className="relative flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border text-muted transition-colors hover:border-accent/60 hover:text-text" title={t("settings.appearance.customColor")}>
+            <label className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border text-muted transition-colors hover:border-accent/60 hover:text-text mobile:h-11 mobile:w-11" title={t("settings.appearance.customColor")}>
               <Palette className="h-3.5 w-3.5" strokeWidth={2} />
               <CustomAccentInput value={accentColor ?? defaultAccent} onCommit={setAccentColor} />
             </label>

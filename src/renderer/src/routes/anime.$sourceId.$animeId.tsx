@@ -470,7 +470,7 @@ function AnimeDetailPage() {
                     onClick={() => setEpisodesView(view)}
                     aria-label={t(`detail.episodesView.${view}`)}
                     title={t(`detail.episodesView.${view}`)}
-                    className={cn("flex h-8 w-9 items-center justify-center rounded-md transition-colors mobile:h-11 mobile:w-11", episodesView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
+                    className={cn("flex h-10 w-10 items-center justify-center rounded-md transition-colors mobile:h-11 mobile:w-11", episodesView === view ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
                   </button>
@@ -480,7 +480,7 @@ function AnimeDetailPage() {
             {activeGroup && activeGroup.episodes.length > 1 && (
               <button
                 onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)}
-                className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
                 {episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")}
