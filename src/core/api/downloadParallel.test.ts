@@ -7,7 +7,7 @@ import { vi } from "vitest";
 import { installPlatform } from "../platform";
 import type { Platform } from "../../platform/types";
 import { DEFAULT_NETWORK_CONFIG, setNetworkConfig } from "../networkConfig";
-import { fetchPiecesInParallel, connectionLimit, appendSpool, type ParallelPiece } from "./downloadParallel";
+import { fetchPiecesInParallel, connectionLimit, appendSpool, retryTransient, type ParallelPiece } from "./downloadParallel";
 
 vi.mock("../logger", () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
@@ -176,5 +176,57 @@ describe("fetchPiecesInParallel", () => {
     }));
     await fetchPiecesInParallel({ pieces, appendPiece: async () => {} });
     expect(peak).toBe(1);
+  });
+});
+
+// retryTransient: the piece-level backoff. The fetch here counts its attempts and answers with
+// whatever the test wants - the delays are shortened to milliseconds so the waits don't slow the
+// suite down; what is under test is which answers get another try and which stand.
+describe("retryTransient", () => {
+  /** Answers once per attempt, in order; an "x" entry rejects with that message. */
+  function attempts(answers: string[]): { run: () => Promise<string>; count: () => number } {
+    let made = 0;
+    return {
+      count: () => made,
+      run: () => {
+        const answer = answers[Math.min(made, answers.length - 1)];
+        made++;
+        if (answer === "x") return Promise.reject(new Error("HTTP 504"));
+        return Promise.resolve(answer);
+      },
+    };
+  }
+
+  it("retries a 504 and returns the next attempt's answer", async () => {
+    const fetch = attempts(["x", "ok"]);
+    await expect(retryTransient(fetch.run, { delays: [1, 1] })).resolves.toBe("ok");
+    expect(fetch.count()).toBe(2);
+  });
+
+  it("retries a 429 as well, up to the two retries it has", async () => {
+    // One initial attempt plus the two retries: the third try is the last one that can succeed.
+    const flaky = { made: 0, run: () => (flaky.made++ < 2 ? Promise.reject(new Error("HTTP 429")) : Promise.resolve("third")) };
+    await expect(retryTransient(flaky.run, { delays: [1, 1] })).resolves.toBe("third");
+    expect(flaky.made).toBe(3);
+  });
+
+  it("stands by the error once the retries run out", async () => {
+    const fetch = attempts(["x", "x", "x"]);
+    await expect(retryTransient(fetch.run, { delays: [1, 1] })).rejects.toThrow("HTTP 504");
+    expect(fetch.count()).toBe(3);
+  });
+
+  it("does not retry an answer that is not transient", async () => {
+    const once = { made: 0, run: () => (once.made++ ? Promise.reject(new Error("unreachable")) : Promise.reject(new Error("HTTP 404"))) };
+    await expect(retryTransient(once.run, { delays: [1, 1] })).rejects.toThrow("HTTP 404");
+    expect(once.made).toBe(1);
+  });
+
+  it("does not retry when the download was already cancelled", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetch = attempts(["x", "ok"]);
+    await expect(retryTransient(fetch.run, { signal: controller.signal, delays: [1, 1] })).rejects.toThrow("HTTP 504");
+    expect(fetch.count()).toBe(1);
   });
 });

@@ -28,7 +28,7 @@ const request = { sourceId: "src", animeId: "a1", groupId: "g1", episodeId: "e1"
  * URL (`gate`, when given, holds each segment fetch until it resolves); every event is collected.
  * `direct`, when given, replaces the plain fetchToFile behaviour for DIRECT_MP4 links: it sees the
  * request's Range header and answers with status and body, the way a range-aware server would. */
-async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Promise<void>, direct?: (url: string, headers: Record<string, string> | undefined) => { status: number; body: string; acceptRanges?: string; length?: number }) {
+async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Promise<void>, direct?: (url: string, headers: Record<string, string> | undefined) => { status: number; body: string; acceptRanges?: string; length?: number }, flakyOnce?: Set<string>) {
   const sqlite = new DatabaseSync(":memory:");
   const values = (sql: string, params: unknown[]) => sqlite.prepare(sql).all(...(params as SQLInputValue[])).map((row) => Object.values(row));
   const db = drizzle(async (sql, params, method) => {
@@ -99,6 +99,10 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
           files.set(filePath, answer.body);
           return { status: 206, headers: {}, bytesWritten: answer.body.length };
         }
+        if (flakyOnce?.has(url)) {
+          flakyOnce.delete(url);
+          throw new Error("HTTP 504");
+        }
         const data = body(url);
         files.set(filePath, (append ? files.get(filePath) ?? "" : "") + data);
         return { status: 200, headers: {}, bytesWritten: data.length };
@@ -127,13 +131,29 @@ async function setup(link: PlayerLink, remote: Record<string, string>, gate?: Pr
 }
 
 /** Downloads one episode whose link is `link`, with `remote` answering every URL; resolves with the files written. */
-async function download(link: PlayerLink, remote: Record<string, string>) {
-  const { api, files, requested, settled } = await setup(link, remote);
+async function download(link: PlayerLink, remote: Record<string, string>, flakyOnce?: Set<string>) {
+  const { api, files, requested, settled } = await setup(link, remote, undefined, undefined, flakyOnce);
   const done = settled(request.animeId);
   await api.start(request);
   const result = await done;
   return { result, files, requested, api };
 }
+
+describe("a segment answered by a bad gateway", () => {
+  it("is retried and the download still lands whole, in order", { timeout: 30_000 }, async () => {
+    // One 504 on the way to the second of three segments - the CDN hiccup that used to fail the
+    // whole episode at 0%. The retry's real 3s backoff is what the timeout allows for.
+    const link: PlayerLink = { url: "https://cdn.test/v.m3u8", type: "DIRECT_HLS" };
+    const { result, files } = await download(link, {
+      "https://cdn.test/v.m3u8": "#EXTM3U\n#EXTINF:4,\n1.ts\n#EXTINF:4,\n2.ts\n#EXTINF:4,\n3.ts\n#EXT-X-ENDLIST\n",
+      "https://cdn.test/1.ts": "V1",
+      "https://cdn.test/2.ts": "V2",
+      "https://cdn.test/3.ts": "V3",
+    }, new Set(["https://cdn.test/2.ts"]));
+    expect(result.status).toBe("done");
+    expect(files.get("dl/Title/Episode 1.ts")).toBe("V1V2V3");
+  });
+});
 
 describe("HLS downloads with separate audio", () => {
   it("save the link's audio stream into a file of its own and record it", async () => {

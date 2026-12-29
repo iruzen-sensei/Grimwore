@@ -172,7 +172,7 @@ abstract class HttpSource : CatalogueSource {
         .asObservableSuccess()
 
     @Deprecated("The helper functions are inherently limiting and hides the underlying implementation. Source developers should make their own implementation according to their needs.")
-    protected open fun imageRequest(page: Page): Request {
+    open fun imageRequest(page: Page): Request {
         return GET(page.imageUrl!!, headers)
     }
 

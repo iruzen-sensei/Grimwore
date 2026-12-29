@@ -30,6 +30,32 @@ export function connectionLimit(): number {
   return Math.min(8, Math.max(1, Math.round(getNetworkConfig().connectionsPerDownload ?? 1)));
 }
 
+/** The HTTP statuses worth waiting out and trying the same request again: 429 (slow down) and
+ *  the 502/503/504 gateway family - a CDN or proxy hiccuping on the way to one segment, not the
+ *  file being gone. Anything else (a 404, a 403, a DNS failure) stands as-is. */
+const TRANSIENT_STATUS = /HTTP 429|HTTP 50[234]/;
+
+/** One attempt of a flaky piece of a download, refetched after a wait: two retries (3s, then 9s)
+ *  before the error stands, so a 143-segment stream survives one bad gateway answer without also
+ *  hanging forever on a server that is genuinely down. `delays` is the wait before each retry -
+ *  the tests shorten it rather than sleeping. */
+export async function retryTransient<T>(
+  fetch: () => Promise<T>,
+  options: { signal?: AbortSignal; delays?: number[] } = {},
+): Promise<T> {
+  const delays = options.delays ?? [3_000, 9_000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const transient = TRANSIENT_STATUS.test(message) && attempt < delays.length && !options.signal?.aborted;
+      if (!transient) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
 /** appendFile, with a read-then-write fallback for platforms that don't implement it (the
  * in-memory test platform): the download paths never call files.appendFile directly. */
 export async function appendSpool(target: string, source: string): Promise<void> {

@@ -216,6 +216,36 @@ describe("chapter downloads", () => {
     expect(peak).toBeGreaterThan(1);
     expect(peak).toBeLessThanOrEqual(4);
   });
+
+  it("rides out a page answered by a 504 and still lands the whole chapter", { timeout: 30_000 }, async () => {
+    // The site hiccuping on one page of a burst - the same 429/50x backoff the fetcher's
+    // connection-count test above runs beside. The first fetch of page 3 is answered 504; the
+    // retry's real 3s backoff is what the timeout allows for.
+    const pages = Array.from({ length: 4 }, (_, i) => ({ index: i, url: `https://img.example/${i + 1}.jpg` }));
+    const failed = new Set<string>();
+    const { runtime, events, files } = await setup({
+      pages,
+      fetchToFile: async ({ url, filePath }) => {
+        if (url.endsWith("/3.jpg") && !failed.has(url)) {
+          failed.add(url);
+          throw new Error("HTTP 504");
+        }
+        files.set(filePath, new Uint8Array([1, 2, 3]));
+        return { status: 200, headers: {}, bytesWritten: 3 };
+      },
+    });
+    await startChapterDownload(runtime, { sourceId: "apkm:1", mangaId: "m1", chapterId: "c1", chapterNumber: "1", chapterTitle: "Chapter 1", mangaTitle: "Manga" });
+    await new Promise<void>((resolve) => {
+      const timer = setInterval(() => {
+        if (events.some((event) => event.status === "done" || event.status === "error")) resolve();
+      }, 10);
+      setTimeout(() => { clearInterval(timer); resolve(); }, 20_000);
+    });
+    const done = events.find((event) => event.status === "done");
+    expect(done?.pagesDone).toBe(4);
+    // All four pages, the 504'd one included, landed on disk.
+    expect([...files.keys()].filter((path) => path.startsWith("/dl/"))).toHaveLength(4);
+  });
 });
 
 // The folder a chapter's pages live in must be the one the DOWNLOAD wrote them to - recorded in

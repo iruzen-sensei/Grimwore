@@ -15,7 +15,7 @@ import {
 import { logger } from "../logger";
 import { getNetworkConfig, onNetworkConfigChange } from "../networkConfig";
 import { getPlatform } from "../platform";
-import { fetchPiecesInParallel, connectionLimit, appendSpool, type ParallelPiece } from "./downloadParallel";
+import { fetchPiecesInParallel, connectionLimit, appendSpool, retryTransient, type ParallelPiece } from "./downloadParallel";
 
 // Same ordering as the watch page's own selectPlayerLink (see the route file) - a direct,
 // playable link over a third-party embed page, since only the former can actually be fetched and
@@ -86,7 +86,9 @@ interface DownloadState {
 }
 
 async function fetchText(url: string, headers: Record<string, string> | null | undefined, signal: AbortSignal): Promise<string> {
-  const res = await getPlatform().http.request({ url, headers: headers ?? undefined, signal });
+  // A playlist (or subtitle) answered by a 429/50x is the same CDN hiccup a segment's retry
+  // waits out - one bad gateway answer here must not fail the whole episode either.
+  const res = await retryTransient(() => getPlatform().http.request({ url, headers: headers ?? undefined, signal }), { signal });
   if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);
   return res.body;
 }
@@ -259,14 +261,21 @@ async function downloadHls(state: DownloadState, onProgress: ProgressReporter): 
   for (const track of tracks) {
     const fetchPiece = async (uri: string, filePath: string, append: boolean, what: string) => {
       try {
-        return await getPlatform().downloads.fetchToFile({
-          url: new URL(uri, track.playlistUrl).toString(),
-          headers: track.headers ?? undefined,
-          filePath,
-          append,
-          buffered: true,
-          signal: controller.signal,
-        });
+        // Retried at the piece level: a segment answered by a 502/503/504 (or a 429) is a gateway
+        // blip on the way to one of a stream's hundreds of segments - the same piece refetched
+        // after a wait has landed before, and its spool is written whole or not at all, so a
+        // retry starts it cleanly.
+        return await retryTransient(
+          () => getPlatform().downloads.fetchToFile({
+            url: new URL(uri, track.playlistUrl).toString(),
+            headers: track.headers ?? undefined,
+            filePath,
+            append,
+            buffered: true,
+            signal: controller.signal,
+          }),
+          { signal: controller.signal },
+        );
       } catch (error) {
         if (error instanceof Error && /^HTTP \d+$/.test(error.message)) throw new Error(`${track.kind} ${what}: ${error.message}`);
         throw error;
@@ -456,15 +465,19 @@ async function downloadDirect(state: DownloadState, onProgress: ProgressReporter
       fetch: async () => {
         // The response's own status is the verdict: only a 206's bytes count, so a server that
         // answers a range request with the whole file (200) cannot corrupt the download - the
-        // spool is discarded and the run falls back to one connection (caught below).
-        const result = await getPlatform().downloads.fetchToFile({
-          url: link.url,
-          headers: { ...baseHeaders, Range: `bytes=${start}-${end}` },
-          filePath: spoolOf(i),
-          append: false,
-          buffered: true,
-          signal: controller.signal,
-        });
+        // spool is discarded and the run falls back to one connection (caught below). A 429/50x
+        // is retried first, exactly as a segment is - a spool is written whole or not at all.
+        const result = await retryTransient(
+          () => getPlatform().downloads.fetchToFile({
+            url: link.url,
+            headers: { ...baseHeaders, Range: `bytes=${start}-${end}` },
+            filePath: spoolOf(i),
+            append: false,
+            buffered: true,
+            signal: controller.signal,
+          }),
+          { signal: controller.signal },
+        );
         if (result.status !== 206) throw new Error(`the server stopped honouring ranges (HTTP ${result.status})`);
       },
     });

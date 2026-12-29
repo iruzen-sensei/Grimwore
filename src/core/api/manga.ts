@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { getPlatform } from "../platform";
 import { cachedAnime, cachedChapters, downloadedChapters, readProgress } from "../db/schema";
 import type { ExtensionRuntime } from "../extensions/runtime";
-import { fetchPiecesInParallel, type ParallelPiece } from "./downloadParallel";
+import { fetchPiecesInParallel, retryTransient, type ParallelPiece } from "./downloadParallel";
 import { orderChaptersForReading } from "./chapterOrder";
 
 const getDb = () => getPlatform().db.get();
@@ -328,18 +328,7 @@ function sendChapter(progress: ChapterDownloadProgress): void {
  *  again rather than failing the chapter - the piece is either whole on disk or retried from
  *  scratch, which is the guarantee the parallel fetcher is built on. */
 async function fetchPageWithBackoff(url: string, filePath: string, signal: AbortSignal | undefined): Promise<void> {
-  const delays = [3_000, 9_000];
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await getPlatform().downloads.fetchToFile({ url, filePath, append: false, buffered: true, signal });
-      return;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const rateLimited = /HTTP 429|HTTP 50[234]/.test(message);
-      if (!rateLimited || attempt >= delays.length) throw error;
-      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
-    }
-  }
+  await retryTransient(() => getPlatform().downloads.fetchToFile({ url, filePath, append: false, buffered: true, signal }), { signal });
 }
 
 function isAbortError(error: unknown): boolean {

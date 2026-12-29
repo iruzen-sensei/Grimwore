@@ -180,9 +180,26 @@ class ApkMangaSourceAdapter(
         }
         return guarded("pages") {
             val pages = source.getPageList(chapter)
+            val httpSource = source as? HttpSource
             val out = JSONArray()
             for (page in pages) {
-                val image = page.imageUrl ?: page.url.takeIf { it.startsWith("http") }
+                // The image address the source itself would fetch. Straight from the page when it
+                // carries an absolute web url; otherwise - MangaDex parks a bare "/data/…" path
+                // in imageUrl and a "<host>,<refresh-url>,<timestamp>" composite in url, and
+                // builds the real address inside imageRequest (the client half of the HttpSource
+                // contract: a reader fetches a page image through it) - from that request, whose
+                // url is exactly what fetching the page through the source would ask for. The
+                // composite also *starts with* "https://", so this must be tried BEFORE url:
+                // taking url on an http prefix hands the host a comma-stuffed address that only
+                // fails at DNS. A page the source cannot express as a web address at all is
+                // skipped, as before.
+                val image = page.imageUrl?.takeIf { it.startsWith("http") }
+                    ?: httpSource?.let { src ->
+                        runCatching { src.imageRequest(page).url.toString() }
+                            .getOrNull()
+                            ?.takeIf { it.startsWith("http") }
+                    }
+                    ?: page.url.takeIf { it.startsWith("http") }
                 val url = image?.let { ApkImageProxy.wrap(id, it) }
                 if (url == null) continue
                 out.put(JSONObject().apply {

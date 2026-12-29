@@ -779,3 +779,50 @@ windows-installer: RED on both - and it is NOT the UI work:
 DECISION OWED (user): (a) a focused JarFixer/converter task to repair the runBlockingK
 reference family (crown-jewel territory - deliberate work, own session), or (b) accept
 android-green / windows-red as documented pre-existing until then. Do NOT weaken the test.
+
+## Session 2026-12-29 (part 38): offline E2E - three real bugs found live, all fixed; the downloads pipeline proven end-to-end
+
+The live offline E2E (install real MangaDex APK + AniLiberty JS sources, download a real
+chapter AND a real episode, then relaunch with every network path dead) found what unit tests
+could not:
+
+1. APK manga page downloads were broken at the SOURCE CONTRACT level. The MangaDex extension
+   parks a bare "/data/..." path in Page.imageUrl and a "<host>,<refresh-url>,<ts>" composite
+   in Page.url, building the real address inside imageRequest() (verified by disassembling
+   the installed jar: the returned request is baseUrl + imageUrl, with a TTL-refresh fetch
+   inline). The adapter read the fields directly, so downloads died instantly ("Failed to
+   parse URL from /data/..."). Fixed in ApkMangaSourceAdapter.pageList: absolute imageUrl ->
+   imageRequest(page).url (the client half of the HttpSource contract) -> page.url as the
+   last resort. The imageRequest branch MUST come before the page.url-http fallback: the
+   composite also starts with "https://", and handing it to the host is a comma-stuffed host
+   that dies at DNS (observed as HTTP 502 from the host's image proxy). HttpSource's stub
+   imageRequest was `protected`; the real Aniyomi API is public (the ext's own override is
+   `public final` - a Java override cannot widen visibility), so the stub is `open fun` now.
+2. One 429/502/503/504 answer killed a whole episode download (a 143-segment stream died at
+   0% on a single gateway blip). retryTransient (two retries, 3s/9s) now wraps HLS segments,
+   DIRECT_MP4 range chunks, playlist/subtitle fetchText and manga pages - the piece-level
+   seam downloadParallel already guarantees whole-or-nothing.
+3. The first "watch passed offline" was a FALSE PASS: Network.emulateNetworkConditions only
+   cuts the renderer, and streams ride IPC through the still-online main process. The real
+   offline phase now maps DNS to ~NOTFOUND for the whole Chromium stack AND neutralizes the
+   apk-host JVM (pkill + HIBIKI_JAVA=/bin/true - a nonexistent path would NOT do: discovery
+   falls through JAVA_HOME and PATH to a real java and resurrects the JVM with live system
+   DNS; observed: a chapter list fetched "ok" 6s after the pkill).
+
+Proof state (the harness lives in the workspace, scripts/offline-e2e.mjs, REUSE=1 reuses a
+completed phase-A profile): chapter 40 pages / 68 MB complete with dir recorded; episode
+530.7 MB complete; offline downloads page lists BOTH; reader serves pages from
+hibiki-download:// with zero http loads (chapter list from cache - "chapter list served from
+cache (8 chapters)" in the app's own log); watch plays the downloaded episode (readyState 4,
+currentTime advancing). Gates: typecheck 0, main 515+3 skipped, web 377, build OK; the
+apk-host jar rebuilt and the fix verified in its bytecode.
+
+TEST-ENVIRONMENT FINDING, not an app bug: with CDP's
+Emulation.setDeviceMetricsOverride set, the renderer dies flakily on the reader's downloaded
+pages (int3 CHECK in ThreadPoolForegroundOne; 0/5 crashes without the override, every crash
+with it). The harness therefore uses no device-metrics override; layout is the geometry
+sweep's job. Do not re-add it to this harness.
+
+Open: deliver a fresh Android APK from foundation HEAD (CI android-apk artifact) for the
+user's on-device verification of the offline fix; the queued P0s (F2 updater consent, F3
+release hygiene, F5/F6) unchanged.
