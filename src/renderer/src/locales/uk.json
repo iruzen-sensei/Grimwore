@@ -771,7 +771,17 @@
       "backgroundThemeCustom": "Свій колір",
       "backgroundThemeCustomFrom": "Початковий колір",
       "backgroundThemeCustomTo": "Кінцевий колір",
-      "customColor": "Свій колір"
+      "customColor": "Свій колір",
+      "backgroundThemePresets": {
+        "sunset": "Захід",
+        "candy": "Карамель",
+        "violet": "Фіалка",
+        "ocean": "Океан",
+        "aurora": "Сяйво",
+        "forest": "Ліс",
+        "gold": "Золото",
+        "midnight": "Північ"
+      }
     },
     "general": "Загальні",
     "language": "Мова",

@@ -751,7 +751,17 @@
       "backgroundThemeCustom": "Custom",
       "backgroundThemeCustomFrom": "Start color",
       "backgroundThemeCustomTo": "End color",
-      "customColor": "Custom color"
+      "customColor": "Custom color",
+      "backgroundThemePresets": {
+        "sunset": "Sunset",
+        "candy": "Candy",
+        "violet": "Violet",
+        "ocean": "Ocean",
+        "aurora": "Aurora",
+        "forest": "Forest",
+        "gold": "Gold",
+        "midnight": "Midnight"
+      }
     },
     "general": "General",
     "language": "Language",

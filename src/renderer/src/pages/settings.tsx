@@ -146,6 +146,18 @@ function accentForegroundColor(hex: string): string {
 // picks a whole background theme" visually distinct from "that row above picks one accent color".
 // The `null` (no theme) option renders as a plain checkerboard-free empty square with a label
 // instead of a swatch of its own, since there's no single color/gradient standing in for "off".
+// Every swatch carries its preset's name (label -> title + accessible name): a gradient with no
+// name is a button screen readers and axe cannot identify.
+const BACKGROUND_PRESET_LABEL_KEYS: Record<string, string> = {
+  sunset: "settings.appearance.backgroundThemePresets.sunset",
+  candy: "settings.appearance.backgroundThemePresets.candy",
+  violet: "settings.appearance.backgroundThemePresets.violet",
+  ocean: "settings.appearance.backgroundThemePresets.ocean",
+  aurora: "settings.appearance.backgroundThemePresets.aurora",
+  forest: "settings.appearance.backgroundThemePresets.forest",
+  gold: "settings.appearance.backgroundThemePresets.gold",
+  midnight: "settings.appearance.backgroundThemePresets.midnight",
+};
 function BackgroundThemeSwatch({ gradient, active, onClick, label, icon: Icon = Ban }: { gradient?: string; active: boolean; onClick: () => void; label?: string; icon?: typeof Ban }) {
   return (
     <button
@@ -1490,7 +1502,7 @@ export function SettingsPage() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <BackgroundThemeSwatch active={backgroundTheme === null} onClick={() => setBackgroundTheme(null)} label={t("settings.appearance.backgroundThemeNone")} />
             {BACKGROUND_THEME_PRESETS.map((preset) => (
-              <BackgroundThemeSwatch key={preset.id} gradient={preset.gradient} active={backgroundTheme === preset.id} onClick={() => setBackgroundTheme(preset.id)} />
+              <BackgroundThemeSwatch key={preset.id} gradient={preset.gradient} active={backgroundTheme === preset.id} onClick={() => setBackgroundTheme(preset.id)} label={t(BACKGROUND_PRESET_LABEL_KEYS[preset.id] ?? "settings.appearance.backgroundTheme")} />
             ))}
             <BackgroundThemeSwatch
               icon={Palette}
