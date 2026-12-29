@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
+import { TriangleAlert, RotateCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { routeTree } from "./routeTree.gen";
 import "./lib/i18n";
 import { startNetworkSync } from "./lib/networkSync";
@@ -68,7 +70,39 @@ if (startupReadRoute) {
   window.history.replaceState(window.history.state, "", `#/manga/${startupReadRoute[1]}/${startupReadRoute[2]}`);
 }
 
-const router = createRouter({ routeTree, scrollRestoration: true, history: createHashHistory(), defaultPreload: "intent" });
+// The router's built-in error screen is unstyled library chrome at unreadable sizes (a 9.6px
+// "Show Error" button the geometry sweep caught in the wild); this is the app's own instead -
+// same tokens as every other screen, the 44px touch floor, and a real retry.
+function RouteErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+  const { t } = useTranslation();
+  const [details, setDetails] = React.useState(false);
+  return (
+    <div className="flex h-full items-center justify-center bg-bg p-6" role="alert">
+      <div className="w-full max-w-sm text-center">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]">
+          <TriangleAlert className="h-6 w-6 text-muted" strokeWidth={1.75} />
+        </div>
+        <h1 className="text-xl font-bold text-text">{t("errors.title")}</h1>
+        <p className="mt-3 text-sm leading-6 text-muted">{t("errors.hint")}</p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button type="button" onClick={() => reset()} className="flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg active:opacity-90">
+            <RotateCw className="h-4 w-4" strokeWidth={2.25} />
+            {t("errors.retry")}
+          </button>
+          <a href="#/" className="flex min-h-11 items-center rounded-xl bg-text/[.07] px-5 text-sm font-semibold text-text active:bg-text/[.12]">
+            {t("errors.home")}
+          </a>
+        </div>
+        <button type="button" onClick={() => setDetails((v) => !v)} className="mt-4 inline-flex min-h-11 items-center text-xs font-semibold text-muted active:text-text">
+          {details ? t("errors.hideDetails") : t("errors.details")}
+        </button>
+        {details && <pre className="no-scrollbar mt-1 max-h-40 overflow-y-auto rounded-xl bg-text/[.05] p-3 text-left text-xs leading-relaxed text-muted select-text">{String(error)}</pre>}
+      </div>
+    </div>
+  );
+}
+
+const router = createRouter({ routeTree, scrollRestoration: true, history: createHashHistory(), defaultPreload: "intent", defaultErrorComponent: RouteErrorComponent });
 
 declare module "@tanstack/react-router" {
   interface Register {

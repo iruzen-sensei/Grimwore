@@ -1210,5 +1210,13 @@
     "downloadNext": "Download next {{count}} chapters",
     "downloadAll": "Download all chapters ({{count}})",
     "allDownloaded": "Everything is downloaded"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "hint": "This screen failed to load. Retry, or come back from the home page.",
+    "retry": "Retry",
+    "home": "Go home",
+    "details": "Show details",
+    "hideDetails": "Hide details"
   }
 }
