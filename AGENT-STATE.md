@@ -754,3 +754,28 @@ Open for the next session: unslop's visual passes beyond geometry (spacing rhyth
 audit - needs the impeccable detector or eyes), the guide's content-cap decision (1440px cap
 vs the incumbent fluid grids - ASK THE USER), the queued P0s (migration heal, updater
 consent), CI runs for the pushed commits.
+
+## Session 2026-12-29 (part 37): CI verdict on the pushed work - android green, windows has a PRE-EXISTING live-network failure
+
+Both workflows ran on the foundation pushes. android-apk: GREEN on 725e7e2 and 1b022eb.
+windows-installer: RED on both - and it is NOT the UI work:
+
+1. git diff f14ddf0..HEAD over apk-host/.github/android is EMPTY (the UI commits touched
+   only renderer/main/locales).
+2. The failure is SamplesTest > "every sample loads and creates its sources()": the committed
+   mangamillion fixture (12-23) does a LIVE filter fetch; the stack runs through
+   ClearanceInterceptor (a Cloudflare CHALLENGE answer) into the extension's converted class
+   `j`, which calls kotlinx.coroutines.BuildersKt.runBlockingK$default.
+3. Verified from the actual jar: coroutines 1.10.2 (what the host bundles) has runBlocking and
+   runBlocking$default - NO runBlockingK. The converted jar's reference is broken (converter
+   artifact on a path only reached under challenge). Android is green because it runs the
+   original dex - the dex->jar conversion is desktop-only.
+4. The same host code was GREEN on 12-24: the delta is the live network (MangaMillion's site
+   now challenges datacenter IPs), which is what exercises the broken path. Same family as the
+   known open item ("MissAV's dex still trips a JVM-verify corner on the Windows runner").
+5. Local reproduction blocked: the sandbox's route to plugins.gradle.org went flaky (303s)
+   after working earlier - infrastructure, not code.
+
+DECISION OWED (user): (a) a focused JarFixer/converter task to repair the runBlockingK
+reference family (crown-jewel territory - deliberate work, own session), or (b) accept
+android-green / windows-red as documented pre-existing until then. Do NOT weaken the test.
