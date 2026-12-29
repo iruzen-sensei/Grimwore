@@ -99,7 +99,7 @@ export function MobileTabBar() {
               }
               void navigate({ to: tab.to });
             }}
-            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
+            className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors", isActive ? "text-accent-text" : "text-muted active:text-text")}
           >
             <span className="relative">
               {tab.to === "/profile" ? (
@@ -112,7 +112,7 @@ export function MobileTabBar() {
                 <tab.icon className="h-[21px] w-[21px]" strokeWidth={isActive ? 2.3 : 1.9} />
               )}
               {tab.to === "/sources" && sourceUpdateCount > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">{sourceUpdateCount > 9 ? "9+" : sourceUpdateCount}</span>
+                <span className="absolute -right-2 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white">{sourceUpdateCount > 9 ? "9+" : sourceUpdateCount}</span>
               )}
             </span>
             <span className="leading-none">{t(tab.labelKey)}</span>

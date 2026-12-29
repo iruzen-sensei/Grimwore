@@ -91,7 +91,7 @@ export function DownloadsButton({ variant, className }: { variant: "artwork" | "
                   exit={{ scale: 0.5, opacity: 0 }}
                   className={cn(
                     "absolute flex items-center justify-center rounded-full bg-accent-solid font-bold tabular-nums text-accent-solid-fg shadow-[0_0_0_2px_rgb(var(--color-bg))]",
-                    variant === "titlebar" ? "-right-1 -top-1 h-3.5 min-w-3.5 px-1 text-[9px]" : "-right-0.5 -top-0.5 h-[18px] min-w-[18px] px-1 text-[10px]",
+                    variant === "titlebar" ? "-right-1 -top-1 h-[18px] min-w-[18px] px-1 text-[11px]" : "-right-0.5 -top-0.5 h-[18px] min-w-[18px] px-1 text-[11px]",
                   )}
                 >
                   {count}

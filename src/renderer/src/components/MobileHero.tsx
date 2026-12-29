@@ -142,7 +142,7 @@ export function MobileHero({ slides, label, sourceName }: { slides: HeroSlide[];
       <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 30%, rgb(var(--color-bg) / 0.6) 68%, rgb(var(--color-bg) / 0.35) 88%, transparent)" }} />
 
       <div className="absolute inset-x-0 bottom-0 px-4 pb-4">
-        <div className="mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[.14em] text-accent-text">
+        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-accent-text">
           {label}
           <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15">
             {current.sourceIconUrl ? <img src={current.sourceIconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-2 w-2 text-zinc-300" strokeWidth={2} />}

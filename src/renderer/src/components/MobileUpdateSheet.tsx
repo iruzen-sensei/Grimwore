@@ -75,7 +75,7 @@ function SheetBody({ update, phase }: { update: AppUpdate; phase: UpdatePhase })
 
       <PhaseNotice update={update} phase={phase} />
 
-      <p className="mt-5 text-[10.5px] font-bold uppercase tracking-[.14em] text-muted">{t("update.whatsNew")}</p>
+      <p className="mt-5 text-[11px] font-bold uppercase tracking-[.14em] text-muted">{t("update.whatsNew")}</p>
       <ReleaseNotes text={update.notes} fallback={t("update.noNotes")} />
       {/* The footer's main button is already the release page then. */}
       {!releasePageIsTheWay(phase) && <button

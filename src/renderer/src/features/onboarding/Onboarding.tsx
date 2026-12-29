@@ -196,7 +196,7 @@ function MobileWelcomeStep({ intro, onNext }: { intro: boolean; onNext: () => vo
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.08, ease: MOBILE_STEP_EASE }}
       >
-        <div className="mb-2 text-[10.5px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
         <h1 className="text-[44px] font-bold leading-none tracking-[-.04em] text-text">hibiki</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-text/75">{t("onboarding.welcome.lead")}</p>
         <p className="mt-4 flex gap-2.5 text-[12.5px] leading-snug text-muted">

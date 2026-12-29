@@ -88,7 +88,7 @@ export function UpdateButton() {
         onClick={() => setOpen((value) => !value)}
         aria-label={t("update.available")}
         title={t("update.availableVersion", { version: update.version })}
-        className="app-no-drag flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-400"
+        className="app-no-drag flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-600"
       >
         <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={2.5} />
         {t("update.button")}
@@ -162,7 +162,7 @@ function UpdatePanel({
                 total: formatBytes(progress?.total ?? update.sizeBytes),
               })}
             </p>
-            <p className="mt-1 text-xs text-muted/70">{t("update.willRestart")}</p>
+            <p className="mt-1 text-xs text-muted">{t("update.willRestart")}</p>
           </div>
         ) : (
           <>
@@ -175,7 +175,7 @@ function UpdatePanel({
             <div className="mt-3 flex items-center gap-1.5">
               <button
                 onClick={onInstall}
-                className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-400"
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-600"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={2.5} />
                 {error ? t("update.retry") : t("update.download")}

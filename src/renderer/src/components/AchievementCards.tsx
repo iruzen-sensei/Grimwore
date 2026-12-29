@@ -89,7 +89,7 @@ function AchievementCard({ achievement, onOpen }: { achievement: Achievement; on
         </div>
         {achievement.maxLevel > 1 && (
           <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="text-[10px] text-text/60">{t("profile.achievementLevel", { level: achievement.level, maxLevel: achievement.maxLevel })}</span>
+            <span className="text-[11px] text-text/60">{t("profile.achievementLevel", { level: achievement.level, maxLevel: achievement.maxLevel })}</span>
             <div className="flex gap-1">
               {Array.from({ length: achievement.maxLevel }).map((_, i) => (
                 <span key={i} className={cn("h-1.5 w-1.5 rounded-full", i < achievement.level ? "bg-accent" : "bg-text/20")} />

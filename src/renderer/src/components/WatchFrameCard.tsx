@@ -123,7 +123,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               )}
               <SourceBadge source={cardSource} />
               {showWatchedBadge && progress.watched && (
-                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/90 text-white shadow">
+                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-700/90 text-white shadow">
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
               )}
@@ -150,7 +150,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
             {dateLabel && <p className="shrink-0 text-xs text-muted">{dateLabel}</p>}
           </div>
           <div className="mt-1.5 flex min-h-4 items-center gap-1.5 text-xs text-muted mobile:hidden">
-            {anime?.type && <span className="rounded-md bg-text/10 px-1.5 py-0.5 text-[10px] font-bold uppercase">{anime.type}</span>}
+            {anime?.type && <span className="rounded-md bg-text/10 px-1.5 py-0.5 text-[11px] font-bold uppercase">{anime.type}</span>}
             {anime?.year ? <span>{anime.year}</span> : null}
             {rating != null && Number.isFinite(rating) && <span>{anime?.type || anime?.year ? "· " : ""}★ {Number.isInteger(rating) ? rating : rating.toFixed(2)}</span>}
           </div>

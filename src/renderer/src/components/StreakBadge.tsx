@@ -154,7 +154,7 @@ export function StreakBadge({
           {particles.map((p, i) => (
             <motion.span
               key={i}
-              className="absolute left-1/2 top-1/2 text-[10px]"
+              className="absolute left-1/2 top-1/2 text-[11px]"
               style={{ color: p.color }}
               initial={{ x: "-50%", y: "-50%", opacity: 1 }}
               animate={{ x: `calc(-50% + ${Math.cos(p.angle) * 26}px)`, y: `calc(-50% + ${Math.sin(p.angle) * 26}px)`, opacity: 0 }}

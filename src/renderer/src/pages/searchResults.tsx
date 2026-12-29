@@ -176,7 +176,7 @@ function MobileSearchPage() {
           {filterDefs.length > 0 && (
             <button onClick={() => setFiltersOpen(true)} aria-label={t("search.filters.button")} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-app-popover text-text active:bg-text/[.08]">
               <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg">{count}</span>}
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">{count}</span>}
             </button>
           )}
         </div>

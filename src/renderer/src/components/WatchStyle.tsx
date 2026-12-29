@@ -131,7 +131,7 @@ function Radar({ axes, label, footer }: { axes: RadarAxis[]; label: string; foot
                 y={nameY}
                 textAnchor={anchor}
                 dominantBaseline="middle"
-                className={cn("select-none text-[10.5px] font-semibold uppercase tracking-[0.14em] transition-colors", hovered === a.id ? "fill-text" : "fill-muted")}
+                className={cn("select-none text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors", hovered === a.id ? "fill-text" : "fill-muted")}
               >
                 {shorten(a.label)}
               </text>

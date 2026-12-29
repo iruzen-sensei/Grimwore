@@ -451,7 +451,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                   <ToolbarButton onClick={() => setLanguageFilterOpen((v) => !v)} label={t("sources.filterLanguages")}>
                     <Filter className="h-4 w-4" strokeWidth={2} />
                     {selectedLanguages.size > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg">
+                      <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">
                         {selectedLanguages.size}
                       </span>
                     )}
@@ -901,9 +901,9 @@ function ExtensionCard({
                   at a glance, and "no way out of manga mode" was mostly nobody seeing which cards
                   belong to which section. Colored to the section's own accent (play = anime,
                   read = manga), sitting where the eye already is. */}
-              <span className={cn("shrink-0 rounded px-1 py-px text-[9.5px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
+              <span className={cn("shrink-0 rounded px-1 py-px text-[11px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
               {/* An Aniyomi extension (Android): runs natively, installed as one package with its sibling sources. */}
-              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[9.5px] font-bold tracking-wide text-muted">APK</span>}
+              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-bold tracking-wide text-muted">APK</span>}
               {extension.capabilities.length > 0 && (
                 <div className="flex shrink-0 items-center gap-1">
                   {shownCapabilities.map((capability) => {
@@ -919,7 +919,7 @@ function ExtensionCard({
                     // grey glyphs nobody can tell apart at 12px anyway.
                     <span
                       title={hiddenCapabilities.map((capability) => t(CAPABILITY_LABEL_KEYS[capability])).join(", ")}
-                      className="text-[10px] font-bold text-muted"
+                      className="text-[11px] font-bold text-muted"
                     >
                       +{hiddenCapabilities.length}
                     </span>
