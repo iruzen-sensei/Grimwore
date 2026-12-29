@@ -189,6 +189,12 @@ export const downloadedChapters = sqliteTable(
     // tell "finished" from "partly there" - a chapter cut short by a rate limit used to wear the
     // same "Downloaded" badge as a whole one.
     complete: integer("complete").notNull().default(0),
+    // The folder the pages were actually written to, relative to the downloads root (0025).
+    // Reading and removing used to re-derive it from the title cache's CURRENT name for the
+    // title - a cache miss or a source-side rename pointed both at a folder that never existed
+    // (the reader silently refetched online and errored offline; removal orphaned the files).
+    // Null on rows from before 0025: those keep the legacy derivation.
+    dir: text("dir"),
   },
   (t) => [primaryKey({ columns: [t.sourceId, t.mangaId, t.chapterId] })],
 );

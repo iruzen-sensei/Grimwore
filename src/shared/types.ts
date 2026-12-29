@@ -329,6 +329,9 @@ export interface DownloadedChapter {
   /** False while a run is still going or was cut short (pages exist, the chapter is not whole);
    *  the reader still serves the pages that did land. */
   complete: boolean;
+  /** The folder the pages were written to, relative to the downloads root (null on rows from
+   *  before it was recorded - those keep the title-cache derivation). */
+  dir: string | null;
   mangaTitle: string;
   mangaPosterUrl: string | null;
 }

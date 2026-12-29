@@ -21,6 +21,7 @@ import {
   saveReadProgress,
   setChapterRead,
   startChapterDownload,
+  removeDownloadedChapter,
 } from "./manga";
 
 vi.mock("../logger", () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -69,7 +70,10 @@ async function setup(options: {
       readBytes: async (path: string) => files.get(path) ?? new Uint8Array(),
       writeBytes: async (path: string, data: Uint8Array) => void files.set(path, data),
       mkdir: async (_dir: string) => undefined,
-      remove: async (path: string) => void files.delete(path),
+      // Recursive, like the real platform's fs.rm(target, { recursive: true, force: true }).
+      remove: async (path: string) => {
+        for (const key of [...files.keys()]) if (key === path || key.startsWith(`${path}/`)) files.delete(key);
+      },
       rename: async (from: string, to: string) => {
         if (files.has(from)) {
           files.set(to, files.get(from)!);
@@ -111,7 +115,7 @@ async function setup(options: {
     getById: vi.fn(async () => ({ id: "m1", sourceId: "apkm:1", originalName: "Test Manga" })),
   } as unknown as ExtensionRuntime;
 
-  return { runtime, files, events, setOffline: (value: boolean) => (offline = value) };
+  return { runtime, files, events, sqlite, setOffline: (value: boolean) => (offline = value) };
 }
 
 describe("read progress", () => {
@@ -211,5 +215,66 @@ describe("chapter downloads", () => {
     expect(done?.pagesTotal).toBe(8);
     expect(peak).toBeGreaterThan(1);
     expect(peak).toBeLessThanOrEqual(4);
+  });
+});
+
+// The folder a chapter's pages live in must be the one the DOWNLOAD wrote them to - recorded in
+// the row - not one re-derived at read time from the title cache's current spelling of the
+// title. A cache miss made the old derivation look in downloads/<mangaId>/ (a UUID as a folder
+// name, never written), so the reader silently refetched online and errored offline, and
+// removal deleted a folder that never existed, orphaning the pages.
+describe("downloaded chapter folders", () => {
+  const done = (events: ChapterDownloadProgress[]) =>
+    new Promise<void>((resolve) => {
+      const timer = setInterval(() => {
+        if (events.some((event) => event.status === "done" || event.status === "error")) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 10);
+      setTimeout(() => {
+        clearInterval(timer);
+        resolve();
+      }, 5_000);
+    });
+
+  it("opens a downloaded chapter offline even when the title cache has no entry for it", async () => {
+    const { runtime, events, sqlite, setOffline } = await setup({});
+    // The download is started with the title page's own name; the runtime would later report a
+    // different one, and the cache row can be gone entirely (cleared, evicted, never written).
+    await startChapterDownload(runtime, { sourceId: "apkm:1", mangaId: "m1", chapterId: "c1", chapterNumber: "1", chapterTitle: "Chapter 1", mangaTitle: "Manga" });
+    await done(events);
+    sqlite.exec("DELETE FROM cached_anime");
+    setOffline(true);
+
+    const callsBefore = (runtime.getPageList as ReturnType<typeof vi.fn>).mock.calls.length;
+    const pages = await pagesOf(runtime, "apkm:1", "m1", "c1");
+    // The pages come from disk, in the folder the download itself wrote to.
+    expect(pages).toHaveLength(2);
+    expect(pages.every((page) => page.url.startsWith("/dl/Manga/Chapter 1/"))).toBe(true);
+    // Not a silent online refetch: the source was never asked again.
+    expect((runtime.getPageList as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBefore);
+  });
+
+  it("removes the folder the pages actually live in, not a re-derived one", async () => {
+    const { runtime, events, files, sqlite } = await setup({});
+    await startChapterDownload(runtime, { sourceId: "apkm:1", mangaId: "m1", chapterId: "c1", chapterNumber: "1", chapterTitle: "Chapter 1", mangaTitle: "Manga" });
+    await done(events);
+    sqlite.exec("DELETE FROM cached_anime");
+
+    await removeDownloadedChapter("apkm:1", "m1", "c1");
+    expect([...files.keys()].filter((path) => path.startsWith("/dl/"))).toHaveLength(0);
+  });
+
+  it("a row from before the folder was recorded keeps the legacy derivation (cache-aligned)", async () => {
+    const { runtime, events, sqlite } = await setup({});
+    // Written with the same name the cache holds, as every pre-0025 row effectively was.
+    await startChapterDownload(runtime, { sourceId: "apkm:1", mangaId: "m1", chapterId: "c1", chapterNumber: "1", chapterTitle: "Chapter 1", mangaTitle: "Test Manga" });
+    await done(events);
+    sqlite.exec("UPDATE downloaded_chapters SET dir = NULL");
+
+    const pages = await pagesOf(runtime, "apkm:1", "m1", "c1");
+    expect(pages).toHaveLength(2);
+    expect(pages.every((page) => page.url.startsWith("/dl/Test Manga/Chapter 1/"))).toBe(true);
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE `downloaded_chapters` ADD `dir` text;

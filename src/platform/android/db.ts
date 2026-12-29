@@ -4,6 +4,8 @@
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import * as schema from "../../core/db/schema";
 import { applyMigrations, type MigrationJournal } from "../../core/db/migrate";
+import { pendingHealStatements } from "../../core/db/heal";
+import { logger } from "../../core/logger";
 import type { DbPort, HibikiDatabase } from "../types";
 import journal from "../../core/db/migrations/meta/_journal.json";
 import { HibikiDb } from "./native";
@@ -53,7 +55,7 @@ export function createAndroidDb(databasePath: string): DbPort & { migrate(): Pro
     },
     async migrate() {
       await ensureOpen();
-      return applyMigrations(
+      const applied = await applyMigrations(
         journal as MigrationJournal,
         sqlByTag(),
         {
@@ -62,6 +64,18 @@ export function createAndroidDb(databasePath: string): DbPort & { migrate(): Pro
         },
         sha256Hex,
       );
+      // The self-repair for installs that silently skipped a migration (core/db/heal.ts - the
+      // 0024 journal-order bug). Idempotent, after the migrations at every boot; a failure is
+      // logged and swallowed - a broken heal must never take every DB-backed call down with it.
+      try {
+        const { rows } = await HibikiDb.query({ sql: "SELECT name FROM pragma_table_info('downloaded_chapters')", params: [], method: "values" });
+        for (const statement of pendingHealStatements(rows.map((row) => String(row[0])))) {
+          await HibikiDb.exec({ sql: statement });
+        }
+      } catch (error) {
+        logger.warn("db", `schema heal did not run: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return applied;
     },
   };
 }

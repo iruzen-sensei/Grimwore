@@ -152,7 +152,7 @@ export async function chaptersOf(runtime: ExtensionRuntime, sourceId: string, ma
 export async function pagesOf(runtime: ExtensionRuntime, sourceId: string, mangaId: string, chapterId: string): Promise<MangaPage[]> {
   const downloaded = await getDownloadedChapter(sourceId, mangaId, chapterId);
   if (downloaded) {
-    const dir = chapterDir(downloaded.mangaTitle, downloaded.chapterTitle);
+    const dir = downloadedChapterDir(downloaded);
     const names = (await getPlatform().files.list(dir)).sort();
     if (names.length > 0) {
       return names.map((name, index) => ({ index, url: getPlatform().files.join(dir, name) }));
@@ -171,8 +171,25 @@ function chapterKey(sourceId: string, mangaId: string, chapterId: string): strin
  * episode videos (one tree on the "Downloaded" screen). */
 function chapterDir(mangaTitle: string, chapterTitle: string): string {
   const { files, paths } = getPlatform();
+  return files.join(paths.downloads, chapterDirSegments(mangaTitle, chapterTitle));
+}
+
+/** The same folder RELATIVE to the downloads root - what the row's dir column records at
+ * download time. Reading and removing must never re-derive the folder from the title cache's
+ * current spelling of the title: a cache miss made that derivation look in
+ * downloads/<mangaId>/ (a UUID as a folder name, never written), so the reader silently
+ * refetched online and errored offline, and removal orphaned the files. */
+function chapterDirSegments(mangaTitle: string, chapterTitle: string): string {
+  const { files } = getPlatform();
   const safe = (name: string, fallback: string) => name.replace(/[\\/:*?"<>|]/g, "_").trim() || fallback;
-  return files.join(paths.downloads, safe(mangaTitle, "manga"), safe(chapterTitle, "chapter"));
+  return files.join(safe(mangaTitle, "manga"), safe(chapterTitle, "chapter"));
+}
+
+/** The folder a DOWNLOADED chapter's pages live in: the one its own row recorded, or - for rows
+ * from before the dir column existed - the legacy derivation from the title cache's name. */
+function downloadedChapterDir(downloaded: DownloadedChapter): string {
+  const { files, paths } = getPlatform();
+  return downloaded.dir ? files.join(paths.downloads, downloaded.dir) : chapterDir(downloaded.mangaTitle, downloaded.chapterTitle);
 }
 
 function pageFileName(index: number, url: string): string {
@@ -205,6 +222,7 @@ function toDownloadedChapter(row: typeof downloadedChapters.$inferSelect, titles
     fileSizeBytes: row.fileSizeBytes,
     downloadedAt: row.downloadedAt,
     complete: row.complete === 1,
+    dir: row.dir ?? null,
     mangaTitle: cached?.title ?? row.mangaId,
     mangaPosterUrl: cached?.posterUrl ?? null,
   };
@@ -376,6 +394,7 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
           sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
           chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
           pageCount: pages.length, fileSizeBytes: bytes, complete: false,
+          dir: chapterDirSegments(state.mangaTitle, state.chapterTitle),
         });
       },
     });
@@ -388,6 +407,7 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
       sourceId: state.sourceId, mangaId: state.mangaId, chapterId: state.chapterId,
       chapterNumber: state.chapterNumber, chapterTitle: state.chapterTitle,
       pageCount: pages.length, fileSizeBytes: bytes, complete: true,
+      dir: chapterDirSegments(state.mangaTitle, state.chapterTitle),
     });
     activeChapters.delete(key);
     logger.info("download", `${label}: ${pages.length} pages, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
@@ -415,6 +435,9 @@ async function runChapterDownload(state: ChapterState, runtime: ExtensionRuntime
 async function recordDownloadedChapter(entry: {
   sourceId: string; mangaId: string; chapterId: string; chapterNumber: string; chapterTitle: string; pageCount: number; fileSizeBytes: number;
   complete: boolean;
+  /** The folder the pages are being written to, relative to the downloads root - recorded so
+   *  reading and removing never depend on the title cache's later spelling of the title. */
+  dir: string;
 }): Promise<void> {
   await getDb()
     .insert(downloadedChapters)
@@ -428,6 +451,7 @@ async function recordDownloadedChapter(entry: {
         fileSizeBytes: entry.fileSizeBytes,
         downloadedAt: Date.now(),
         complete: entry.complete ? 1 : 0,
+        dir: entry.dir,
       },
     })
     .run();
@@ -526,7 +550,7 @@ export async function removeDownloadedChapter(sourceId: string, mangaId: string,
   if (row) {
     const titles = await cachedTitlesMap();
     const entry = toDownloadedChapter(row, titles);
-    await getPlatform().files.remove(chapterDir(entry.mangaTitle, entry.chapterTitle)).catch(() => undefined);
+    await getPlatform().files.remove(downloadedChapterDir(entry)).catch(() => undefined);
   }
 }
 

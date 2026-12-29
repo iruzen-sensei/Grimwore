@@ -4,11 +4,30 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { app } from "electron";
 import * as schema from "../../core/db/schema";
+import { pendingHealStatements } from "../../core/db/heal";
+import { logger } from "../../core/logger";
 
 let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 let sqliteInstance: Database.Database | null = null;
 
 export const DB_PATH = path.join(app.getPath("userData"), "hibiki.db");
+
+/** The self-repair for installs that silently skipped a migration (core/db/heal.ts - the 0024
+ *  journal-order bug: an update from the 0023 era never got the complete column, and every
+ *  manga-downloads query died on "no such column"). Idempotent, after the migrations at every
+ *  open; a failure is logged and swallowed - the migrations themselves already ran by the time
+ *  this could throw, and a broken heal must never take every DB-backed call down with it. */
+function healAfterMigrations(sqlite: Database.Database): void {
+  try {
+    const columns = sqlite
+      .prepare("SELECT name FROM pragma_table_info('downloaded_chapters')")
+      .all()
+      .map((row) => String((row as { name: string }).name));
+    for (const statement of pendingHealStatements(columns)) sqlite.exec(statement);
+  } catch (error) {
+    logger.warn("db", `schema heal did not run: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 export function getDb() {
   if (dbInstance) return dbInstance;
@@ -20,6 +39,7 @@ export function getDb() {
     ? path.join(process.resourcesPath, "migrations")
     : path.join(app.getAppPath(), "src/core/db/migrations");
   migrate(dbInstance, { migrationsFolder });
+  healAfterMigrations(sqlite);
   return dbInstance;
 }
 
