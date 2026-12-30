@@ -203,7 +203,8 @@ function MangaDetailPage() {
       <div className={cn("mx-auto flex w-full max-w-6xl gap-7 px-8 pt-6 mobile:flex-col mobile:gap-5 mobile:px-4 mobile:pt-4")}>
         <button
           onClick={() => undefined}
-          className="relative mx-auto aspect-[2/3] w-44 shrink-0 overflow-hidden rounded-2xl border border-text/10 bg-text/[.04] shadow-xl mobile:w-32"
+          className="squircle-poster squircle-ring relative mx-auto aspect-[2/3] w-44 shrink-0 overflow-hidden rounded-2xl bg-text/[.04] drop-shadow-xl mobile:w-32"
+          style={{ "--squircle-ring-color": "rgb(var(--color-text) / 0.1)" } as React.CSSProperties}
           aria-hidden
           tabIndex={-1}
         >

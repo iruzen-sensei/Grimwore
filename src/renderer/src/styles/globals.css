@@ -343,10 +343,58 @@ textarea {
 .press:active {
   transform: scale(0.97);
 }
+
+/* A page arrives with a fade rather than a hard cut: the platform's own push transitions are
+   never instantaneous, and a raw swap of full screens reads as a flicker. 180ms, ease-out -
+   short enough to never delay the eye, long enough to be seen. The persisted pages keep their
+   DOM between visits, so the animation re-runs from the class being re-added on activation. */
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-fade-in {
+  animation: page-fade-in 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-fade-in {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .press {
     transition: none;
   }
+}
+
+/* Apple's squircle for the covers (see lib/squircle.ts for the geometry): the frame keeps its
+   border-radius as the shape an engine without clip-path falls back to (and what the design
+   audit measures), and the clip bends the corner into continuous curvature on top. A clip cuts
+   box-shadows away with it - elevation and hover shadows belong on a WRAPPER of a squircle
+   element, never on the element itself. */
+.squircle-poster {
+  clip-path: url(#hibiki-squircle-poster);
+}
+.squircle-frame {
+  clip-path: url(#hibiki-squircle-frame);
+}
+/* The 1px edge a ring-1 drew: a ring would follow border-radius's circular corner inside the
+   squircle and miss it. This layer carries the clip of its own, so its inset shadow hugs the
+   continuous corner exactly - the same path as the frame beneath it. */
+.squircle-ring {
+  position: relative;
+}
+.squircle-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--squircle-ring-color, rgb(var(--color-border)));
+}
+.squircle-poster.squircle-ring::after {
+  clip-path: url(#hibiki-squircle-poster);
+}
+.squircle-frame.squircle-ring::after {
+  clip-path: url(#hibiki-squircle-frame);
 }
 
 /* Display type (headings, hero titles, big numerals): SF Pro Rounded on Apple hardware

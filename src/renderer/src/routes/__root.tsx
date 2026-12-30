@@ -2,6 +2,7 @@ import { type CSSProperties, lazy, Suspense, useEffect, useLayoutEffect, useRef,
 import { createRootRoute, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUiStore } from "@/stores/uiStore";
+import { SQUIRCLE_FRAME_PATH, SQUIRCLE_POSTER_PATH } from "@/lib/squircle";
 import { useKnownSourcesStore } from "@/stores/knownSourcesStore";
 import { usePlayerPrefsStore } from "@/stores/playerPrefsStore";
 import { applyAccentColor, applyBackgroundTheme, DEFAULT_MOBILE_ACCENT, DEFAULT_MOBILE_ACCENT_LIGHT, BACKGROUND_THEME_PRESETS, CUSTOM_BACKGROUND_THEME_ID, customBackgroundGradientCss } from "@/lib/theme";
@@ -335,6 +336,14 @@ function RootLayoutContent() {
 
   // The gradient also as a variable: the phone's status-bar scrim repaints this exact backdrop (see globals.css).
   return <div className="flex h-screen w-screen flex-col overflow-hidden bg-app-bg text-text" style={{ backgroundImage: backgroundGradient, ...(backgroundGradient ? { "--app-backdrop": backgroundGradient } as CSSProperties : {}) }}>
+    {/* The covers' squircle clips (lib/squircle.ts): referenced by url(#) from globals.css, so
+        they live once in this document and scale to every card that wears them. */}
+    <svg aria-hidden width="0" height="0" style={{ position: "absolute" }}>
+      <defs>
+        <clipPath id="hibiki-squircle-poster" clipPathUnits="objectBoundingBox"><path d={SQUIRCLE_POSTER_PATH} /></clipPath>
+        <clipPath id="hibiki-squircle-frame" clipPathUnits="objectBoundingBox"><path d={SQUIRCLE_FRAME_PATH} /></clipPath>
+      </defs>
+    </svg>
     {!isMobile && <TitleBar />}
     <AchievementToast />
     <SearchSpotlight />
@@ -387,7 +396,9 @@ function RootLayoutContent() {
               // Phone: clear of the status bar above and the floating tab bar below.
               // Never sideways: one over-wide line (a long link in a comment) must not let the page pan.
               "mobile:overflow-x-hidden mobile:pb-[var(--tabbar-space)] mobile:pt-[var(--safe-top)]",
-              isActive ? "flex-1" : "hidden",
+              // A fade on activation: the wrapper is display:none while inactive, so the
+              // animation's first frame is never a flash of the wrong page.
+              isActive ? "page-fade-in flex-1" : "hidden",
             )}
           >
             <PageActiveContext.Provider value={isActive}><Suspense fallback={<PageShellFallback path={path} />}><Page /></Suspense></PageActiveContext.Provider>
@@ -404,7 +415,7 @@ function RootLayoutContent() {
         {!(pathname in PERSISTED_PAGES) && (
           // The player fills its box itself (own black background, own fullscreen) and must not scroll
           // inside it; every other param route (anime details) scrolls here as before.
-          <div className={cn("min-h-0 flex-1", isWatching ? "bg-black" : "no-scrollbar overflow-y-auto mobile:overflow-x-hidden mobile:pb-[var(--tabbar-space)] mobile:pt-[var(--safe-top)]")} data-scroll-restoration-id="app-main" data-player-fullscreen-root={isWatching ? "" : undefined}>
+          <div className={cn("page-fade-in min-h-0 flex-1", isWatching ? "bg-black" : "no-scrollbar overflow-y-auto mobile:overflow-x-hidden mobile:pb-[var(--tabbar-space)] mobile:pt-[var(--safe-top)]")} data-scroll-restoration-id="app-main" data-player-fullscreen-root={isWatching ? "" : undefined}>
             <Outlet />
           </div>
         )}

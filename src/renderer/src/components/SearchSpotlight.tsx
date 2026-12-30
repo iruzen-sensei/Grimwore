@@ -327,7 +327,7 @@ function SpotlightPanel() {
               const meta = [anime.type ? anime.type.toUpperCase() : null, anime.year || null].filter(Boolean).join(" · ");
               return (
                 <button key={`${anime.sourceId}:${anime.id}`} data-row={index} onMouseMove={() => pointAt(index)} onClick={() => openTitle(anime)} className={cn("flex w-full items-center gap-4 rounded-2xl px-3 py-2 text-left transition-colors", effectiveSelected === index && "bg-text/[.08]")}>
-                  <div className="h-[54px] w-9 shrink-0 overflow-hidden rounded-md bg-surface ring-1 ring-border">
+                  <div className="squircle-poster squircle-ring h-[54px] w-9 shrink-0 overflow-hidden rounded-md bg-surface">
                     {anime.posterUrl && <SmoothImage lazy src={anime.posterUrl} srcSet={posterSrcSet(anime.posterVariants)} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">

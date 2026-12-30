@@ -86,7 +86,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
           // Phone: a chip that sits in the line of scores, not a button of its own.
           "mobile:h-7 mobile:gap-1 mobile:rounded-full mobile:px-3 mobile:text-xs",
           current != null
-            ? "border-amber-400/40 bg-amber-400/15 text-amber-500 dark:text-amber-300"
+            ? "border-accent/40 bg-accent/[.14] text-accent-text"
             : "border-border bg-text/[.05] text-muted hover:bg-text/[.09] mobile:border-text/15 mobile:bg-text/[.09] mobile:text-text/85",
         )}
         aria-label={t("detail.rating.rate")}

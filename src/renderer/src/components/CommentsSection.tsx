@@ -320,7 +320,7 @@ function Votes({
         active={current === 1}
         disabled={vote.isPending}
         onClick={() => cast(current === 1 ? 0 : 1)}
-        activeClassName="text-emerald-400"
+        activeClassName="text-accent-text"
       />
       <VoteButton
         icon={ThumbsDown}

@@ -108,6 +108,15 @@ appears only when it means something (semantic state, chart series).
 **Contrast floor.** Body and label text ≥ 4.5:1 against their actual background; icons and
 large text ≥ 3:1. On tinted or translucent surfaces, measure against the composited result.
 
+### One accent
+
+**One accent color exists.** Every painted color in the app is neutral (the text/surface/border
+ladder), the accent, or one of three semantic hues — rose for errors, emerald for success,
+amber for warnings (Apple HIG's own trio, and that is all three are ever used for). No second
+accent, no decorative reds or blues or greens; the design audit measures this per element
+(`violations.hue`). A color picker's swatches are the palette of choice itself, not the app
+painting — they are the one exemption (`data-audit="palette"`).
+
 ## Typography
 
 Two voices, the "cutesy premium" pairing: a **rounded display face** for headings, hero
@@ -119,14 +128,25 @@ license forbids shipping SF fonts inside non-Apple apps, which is why the stack 
 platform-first rather than bundled.
 
 The ladder is Apple's: **300/400/600/700 — weight 500 does not exist** (no `font-medium`;
-Apple's own scale skips it).
+Apple's own scale skips it). The sizes are the Figma iOS / Apple HIG roles, at the smaller end
+Apple allows for compact cards and dense lists — a streaming app is a dense-list app, not a
+settings page:
+
+| Apple role | iOS pt | Here | Used for |
+|---|---|---|---|
+| Caption 2 / Caption 1 | 11 / 12 | 11–12 | badges, counts, meta |
+| Footnote | 13 | 13 | card captions, phone card titles, chips |
+| Subhead | 15 | 14–15 | body text, desktop card titles |
+| Callout / Body | 16 / 17 | 16 | nav, prominent body |
+| Title 3 / Title 2 | 20 / 22 | 18–20 | section titles |
+| Title 1 / Large Title | 28 / 34 | 24+ (display face) | page titles, hero |
 
 | Role | Size | Weight | Notes |
 |---|---|---|---|
 | Meta / badges / counts | 11 | 400–600 | **the floor — nothing smaller** |
 | Chips / captions / secondary | 12–13 | 400–600 | 13px is the phone caption size |
 | Body / nav | 14 | 400 | line-height 1.5 (≈20px) |
-| Titles on cards | 13–16 | 600 | never 700 at these sizes — Apple's emphasis is 600 |
+| Titles on cards | 13–15 | 600 | 15px is the App Store card title (iOS Subhead); never 700 at these sizes |
 | Page/section titles | 18–24 | 600–700 | 700 only from 16px up; title text clamps to 2 lines |
 | Display (hero, onboarding) | 28–44 | 600–700 | tracking may tighten to −0.02em, never below |
 
@@ -188,6 +208,28 @@ soft neutral scrims. Zero-offset colored glows are decoration — banned.
   Not everything is a pill.
 - **Nested radius:** inner = outer − padding, never below 4. A 24px card with 8px padding
   holds 16px-radius items.
+
+### The squircle (Apple's continuous corner)
+
+Cover frames — posters, video frames, their skeletons — wear Apple's continuous-curvature
+corner, not a circular `border-radius`: a superellipse of exponent 5 (`lib/squircle.ts`),
+clipped by an SVG `clipPath` (Chromium has no `corner-shape` yet). The radius is proportional
+to the card (18% of a poster's width, 12% of a frame's height), the way an iOS icon's corner
+is — the same curve at every card size. Use the classes, never a hand-rolled clip:
+
+- `.squircle-poster` (2:3 artwork) / `.squircle-frame` (16:9 artwork) — the clip
+- `.squircle-ring` — the 1px edge a `ring-1` drew, as an inset shadow that follows the
+  squircle (a ring would draw border-radius's circle inside the clip and miss it)
+- Elevation and hover shadows go on a **wrapper** (`drop-shadow` traces the clipped child's
+  silhouette); a `box-shadow` on the clipped element itself is cut away with the corners.
+
+The classes keep `border-radius` underneath as the fallback and the audited shape.
+
+### Motion
+
+- **Pages** arrive with a 180ms ease-out fade (`.page-fade-in`) — never a hard cut.
+- **Covers** fade in over 300ms as they load (`PosterImage` owns this; every cover inherits).
+  Both stop entirely under `prefers-reduced-motion`.
 
 ## Pills & chips (Apple scale)
 

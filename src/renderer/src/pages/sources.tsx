@@ -947,9 +947,9 @@ function ExtensionCard({
                   at a glance, and "no way out of manga mode" was mostly nobody seeing which cards
                   belong to which section. Colored to the section's own accent (play = anime,
                   read = manga), sitting where the eye already is. */}
-              <span className={cn("shrink-0 rounded px-1 py-px text-[11px] font-semibold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
+              <span className={cn("shrink-0 rounded px-1 py-0 text-[11px] font-semibold tracking-wide", "bg-accent/[.14] text-accent-text")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
               {/* An Aniyomi extension (Android): runs natively, installed as one package with its sibling sources. */}
-              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-semibold tracking-wide text-muted">APK</span>}
+              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-0 text-[11px] font-semibold tracking-wide text-muted">APK</span>}
               {extension.capabilities.length > 0 && (
                 <div className="flex shrink-0 items-center gap-1">
                   {shownCapabilities.map((capability) => {

@@ -47,7 +47,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (slot.anime === undefined) {
-    return <div><div className="aspect-video animate-pulse rounded-xl bg-text/[.06]" /><div className="mt-3 h-3.5 w-4/5 animate-pulse rounded bg-text/[.06]" /><div className="mt-2 h-3 w-2/5 animate-pulse rounded bg-text/[.05]" /></div>;
+    return <div><div className="squircle-frame aspect-video animate-pulse rounded-xl bg-text/[.06]" /><div className="mt-3 h-3.5 w-4/5 animate-pulse rounded bg-text/[.06]" /><div className="mt-2 h-3 w-2/5 animate-pulse rounded bg-text/[.05]" /></div>;
   }
   if (slot.anime === null && !showUnresolved) return null;
 
@@ -107,7 +107,8 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               `groupId` is known), which TanStack Router's own `to`-driven prop inference can't
               narrow from a plain conditional like that; both branches are well-formed on their own. */}
           <Link {...(linkProps as any)} className="group block">
-            <div ref={frameRef} className="relative aspect-video overflow-hidden rounded-xl bg-surface ring-1 ring-border transition-shadow duration-300 group-hover:shadow-[0_16px_40px_rgba(0,0,0,.45)]">
+            <div className="transition-[filter] duration-300 group-hover:drop-shadow-[0_16px_40px_rgba(0,0,0,.45)]">
+              <div ref={frameRef} className="squircle-frame squircle-ring relative aspect-video overflow-hidden rounded-xl bg-surface">
               {progress.thumbnailDataUrl ? (
                 <img src={progress.thumbnailDataUrl} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
               ) : anime?.posterUrl && nearScreen ? (
@@ -138,8 +139,9 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               {percent > 0 && (
                 // Always shown on the phone: there is no hover to reveal it, and a row there holds a
                 // frame or two, not a wall of them.
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/15 opacity-0 transition-opacity duration-200 group-hover:opacity-100 mobile:opacity-100"><div className="h-full bg-red-500" style={{ width: `${percent}%` }} /></div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/15 opacity-0 transition-opacity duration-200 group-hover:opacity-100 mobile:opacity-100"><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></div>
               )}
+              </div>
             </div>
           </Link>
           <Link to="/anime/$sourceId/$animeId" params={{ sourceId, animeId: titleId }} className="group mt-3 block">

@@ -201,7 +201,7 @@ function TitleCard({ group, locale, onRemoveEpisode, onRemoveTitle }: {
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
       <div className="flex items-center gap-4 p-4 pb-3">
         <Link to="/anime/$sourceId/$animeId" params={{ sourceId: group.sourceId, animeId: group.animeId }} className="group flex min-w-0 flex-1 items-center gap-4">
-          <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
+          <span className="squircle-poster squircle-ring h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06]">
             {group.animePosterUrl && <PosterImage lazy src={group.animePosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
           <span className="min-w-0 flex-1">
@@ -296,7 +296,7 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
       <div className="flex items-center gap-4 p-4 pb-3">
         <Link to="/manga/$sourceId/$mangaId" params={{ sourceId: group.sourceId, mangaId: group.mangaId }} className="group flex min-w-0 flex-1 items-center gap-4">
-          <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
+          <span className="squircle-poster squircle-ring h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06]">
             {group.mangaPosterUrl && <PosterImage lazy src={group.mangaPosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
           <span className="min-w-0 flex-1">

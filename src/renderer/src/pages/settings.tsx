@@ -120,6 +120,9 @@ function AccentSwatch({ color, active, onClick }: { color: string; active: boole
       type="button"
       onClick={onClick}
       title={color}
+      // The audit's one-accent check skips these: a picker's swatches are the palette of
+      // choices, not the app painting with a second accent.
+      data-audit="palette"
       style={{ backgroundColor: color }}
       className={cn(
         "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border transition-transform hover:scale-110 mobile:h-11 mobile:w-11",
@@ -188,6 +191,8 @@ function GradientStopSwatch({ value, onCommit, label }: { value: string; onCommi
   return (
     <label
       className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border transition-transform hover:scale-110 mobile:h-11 mobile:w-11"
+      // A picker's swatch, like AccentSwatch's - the audit's one-accent check skips these.
+      data-audit="palette"
       style={{ backgroundColor: value }}
       title={label}
     >
@@ -1038,10 +1043,10 @@ function ProxyRow() {
         spellCheck={false}
         className={cn(
           "mt-3 w-full rounded-lg border bg-text/[.03] px-3 py-2 text-sm text-text outline-none placeholder:text-muted/60 focus:border-accent",
-          valid ? "border-text/10" : "border-red-500/60",
+          valid ? "border-text/10" : "border-rose-400/60",
         )}
       />
-      {!valid && <p className="mt-2 text-xs text-red-400">{t("settings.network.proxyInvalid")}</p>}
+      {!valid && <p className="mt-2 text-xs text-rose-400">{t("settings.network.proxyInvalid")}</p>}
     </SettingsRow>
   );
 }

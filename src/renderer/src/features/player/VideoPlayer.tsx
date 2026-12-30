@@ -3213,7 +3213,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         {/* A tall strip to land a thumb on; the visible track stays thin, the thumb always shown. */}
         <div className="relative min-w-0 flex-1">
           {seeking && hoverRatio !== null && duration > 0 && (
-            <div className="absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-red-600 px-2 py-1 text-xs font-semibold tabular-nums text-white shadow-lg" style={{ left: `${hoverRatio * 100}%` }}>
+            <div className="absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-accent px-2 py-1 text-xs font-semibold tabular-nums text-accent-fg shadow-lg" style={{ left: `${hoverRatio * 100}%` }}>
               {formatTime(hoverRatio * duration)}
             </div>
           )}
@@ -3234,9 +3234,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
           <div ref={seekBarRef} onPointerDown={onSeekPointerDown} className="relative flex h-9 touch-none items-center">
             <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25 shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
               <div className="absolute inset-y-0 left-0 bg-white/45" style={{ width: `${bufferedPercent}%` }} />
-              <div className="absolute inset-y-0 left-0 bg-red-600" style={{ width: `${playedPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${playedPercent}%` }} />
             </div>
-            <div className={cn("absolute -translate-x-1/2 rounded-full bg-red-600 shadow-[0_1px_4px_rgba(0,0,0,0.8)] transition-[width,height]", seeking ? "h-4 w-4" : "h-3 w-3")} style={{ left: `${playedPercent}%` }} />
+            <div className={cn("absolute -translate-x-1/2 rounded-full bg-accent shadow-[0_1px_4px_rgba(0,0,0,0.8)] transition-[width,height]", seeking ? "h-4 w-4" : "h-3 w-3")} style={{ left: `${playedPercent}%` }} />
           </div>
         </div>
         <button onClick={(e) => { stop(e); toggleRemainingTime(); }} className="shrink-0 py-2 text-right text-[13px] font-semibold tabular-nums text-zinc-100" style={{ minWidth: `${timeLabelChars + 1}ch` }}>
@@ -3625,7 +3625,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         <div className="relative" onMouseMove={onSeekAreaMouseMove} onMouseLeave={onSeekAreaMouseLeave}>
           {hoverRatio !== null && duration > 0 && (
             <div
-              className="absolute bottom-full mb-3 -translate-x-1/2 select-text rounded-md bg-red-600 px-2 py-1 text-xs font-semibold tabular-nums text-white shadow-lg"
+              className="absolute bottom-full mb-3 -translate-x-1/2 select-text rounded-md bg-accent px-2 py-1 text-xs font-semibold tabular-nums text-accent-fg shadow-lg"
               style={{ left: `${hoverRatio * 100}%` }}
               onClick={stop}
             >
@@ -3644,12 +3644,12 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
             <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/20 shadow-[0_1px_3px_rgba(0,0,0,0.7)] transition-[height] group-hover/seek:h-[5px]">
               <div className="absolute inset-y-0 left-0 bg-white/45" style={{ width: `${bufferedPercent}%` }} />
               <div
-                className="absolute inset-y-0 left-0 bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.75)]"
+                className="absolute inset-y-0 left-0 bg-accent shadow-[0_0_8px_rgb(var(--color-accent)/0.75)]"
                 style={{ width: `${playedPercent}%` }}
               />
             </div>
             <div
-              className="absolute h-3 w-3 -translate-x-1/2 rounded-full bg-red-600 opacity-0 shadow-[0_1px_4px_rgba(0,0,0,0.8)] ring-2 ring-black/25 transition-opacity group-hover/seek:opacity-100"
+              className="absolute h-3 w-3 -translate-x-1/2 rounded-full bg-accent opacity-0 shadow-[0_1px_4px_rgba(0,0,0,0.8)] ring-2 ring-black/25 transition-opacity group-hover/seek:opacity-100"
               style={{ left: `${playedPercent}%` }}
             />
           </div>
@@ -3723,7 +3723,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
                   value={muted ? 0 : volume}
                   onChange={onVolumeInput}
                   onClick={stop}
-                  className="h-6 w-20 shrink-0 cursor-pointer accent-red-600"
+                  className="h-6 w-20 shrink-0 cursor-pointer accent-accent"
                 />
               </div>
               <button onClick={onMuteButtonClick} className="relative z-10 flex h-8 w-8 items-center justify-center text-white/80 transition-colors hover:text-white">

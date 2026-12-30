@@ -202,7 +202,7 @@ function MediaCard({ media, caption }: { media: TrackerMedia; caption?: string }
   const facts = [media.year, media.format?.replace("_", " "), media.episodes ? t("tracking.link.episodes", { count: media.episodes }) : null].filter(Boolean);
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <div className="aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-md bg-text/10">
+      <div className="squircle-poster squircle-ring aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-md bg-text/10" style={{ "--squircle-ring-color": "rgb(var(--color-text) / 0.1)" } as React.CSSProperties}>
         {media.coverUrl && <img src={media.coverUrl} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="min-w-0">

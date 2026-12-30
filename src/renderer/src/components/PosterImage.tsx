@@ -1,6 +1,7 @@
-import { useCallback, useState, type ImgHTMLAttributes, type SyntheticEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type SyntheticEvent } from "react";
 import { useNearViewport } from "@/lib/useNearViewport";
 import { originalOfResizedImage } from "@/lib/imageProxy";
+import { cn } from "@/lib/cn";
 import type { PosterVariant } from "@shared/types";
 
 /**
@@ -53,14 +54,22 @@ export function posterSizes(width: number, devicePixelRatio: number): string {
  * card ~115px wide takes Yummy's 250px poster (~25 KB) instead of the 570px one (~55 KB) - a plain
  * sizes="auto" would have asked for 400px. A variant that fails drops the srcset, so src - and from
  * there the resize-proxy fallback - takes over.
+ *
+ * Every picture fades in on arrival (300ms, ease-out): a cover that pops in reads as a hitch next
+ * to the skeleton it replaces, and a fade is what the platform's own image views do. The state is
+ * keyed to the address actually shown, so a swap - the resize-proxy fallback, a srcset variant
+ * dropping out - fades in again from the start rather than jumping.
  */
-export function PosterImage({ src, srcSet, lazy = false, alt, onError, ...props }: PosterImageProps) {
+export function PosterImage({ src, srcSet, lazy = false, alt, onError, className, onLoad, ...props }: PosterImageProps) {
   const [nearRef, near] = useNearViewport<HTMLImageElement>();
   const [srcSetFailed, setSrcSetFailed] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const usingSrcSet = srcSet && srcSetFailed !== srcSet ? srcSet : undefined;
   // Measured once the element is laid out; until then (or at width 0) the browser's own guess.
   const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
+  const elementRef = useRef<HTMLImageElement | null>(null);
   const ref = useCallback((element: HTMLImageElement | null) => {
+    elementRef.current = element;
     if (lazy) nearRef(element);
     if (element && srcSet) {
       const width = element.getBoundingClientRect().width;
@@ -69,6 +78,17 @@ export function PosterImage({ src, srcSet, lazy = false, alt, onError, ...props 
   }, [lazy, nearRef, srcSet]);
   const [wanted, handleError] = useResizeProxyFallback(src, onError);
   const shown = lazy && !near ? undefined : wanted;
+  // A cached image can finish before React attaches onLoad (the load event has already fired
+  // by the time the src lands on the element), which would leave the picture at opacity-0
+  // forever: whenever the shown address changes, an element that is already complete counts
+  // as arrived. naturalWidth guards the no-src placeholder, which is also "complete".
+  useLayoutEffect(() => {
+    const element = elementRef.current;
+    if (shown !== undefined && loadedSrc !== shown && element?.complete && element.naturalWidth > 0) {
+      setLoadedSrc(shown);
+    }
+  }, [shown, loadedSrc]);
+  const arrived = shown !== undefined && loadedSrc === shown;
   return (
     <img
       {...props}
@@ -80,6 +100,14 @@ export function PosterImage({ src, srcSet, lazy = false, alt, onError, ...props 
       sizes={usingSrcSet ? (layoutWidth ? posterSizes(layoutWidth, window.devicePixelRatio || 1) : "auto, (max-width: 640px) 34vw, 220px") : undefined}
       loading={usingSrcSet ? "lazy" : props.loading}
       alt={shown ? alt : ""}
+      // The transition covers transform too: a caller's hover-scale (AnimeCard) rides the same
+      // transition instead of fighting this one over transition-property - one of the two
+      // shorthands would win by stylesheet order, silently killing the other's motion.
+      className={cn("transition-[opacity,transform] duration-300 ease-out", arrived ? "opacity-100" : "opacity-0", className)}
+      onLoad={(event) => {
+        setLoadedSrc(shown ?? null);
+        onLoad?.(event);
+      }}
       onError={(event) => {
         if (usingSrcSet) setSrcSetFailed(usingSrcSet);
         else handleError(event);

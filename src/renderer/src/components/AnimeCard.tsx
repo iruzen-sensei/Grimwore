@@ -48,7 +48,7 @@ export function PosterRowSkeleton({ count = 4 }: { count?: number }) {
 // still-loading slots doesn't visibly hitch when a skeleton flips over to the real thing.
 export function SkeletonCard() {
   return <div>
-    <div className="skeleton aspect-[2/3] rounded-xl" />
+    <div className="skeleton squircle-poster aspect-[2/3] rounded-xl" />
     <div className="skeleton mt-3 h-3.5 w-4/5 rounded" />
     <div className="skeleton mt-2 h-3 w-2/5 rounded" />
   </div>;
@@ -122,7 +122,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
   // The poster downloads once its card nears the screen - see useNearViewport.
   const [frameRef, nearScreen] = useNearViewport<HTMLDivElement>();
   return <>
-    <div ref={frameRef} className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface ring-1 ring-border">
+    <div ref={frameRef} className="squircle-poster squircle-ring relative aspect-[2/3] overflow-hidden rounded-xl bg-surface">
       {posterUrl ? <SmoothImage
         src={nearScreen ? posterUrl : undefined}
         srcSet={posterSrcSet}
@@ -133,7 +133,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
         // transform. That layer bookkeeping cost scales with how many cards have accumulated as
         // more catalog pages load, working against scroll performance instead of for it - the
         // opposite of what `will-change` is supposed to buy here.
-        className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.035] group-hover:will-change-transform"
+        className="h-full w-full group-hover:scale-[1.035] group-hover:will-change-transform"
       /> : <div className="flex h-full items-center justify-center px-3 text-center text-sm text-muted">{t("common.noPoster")}</div>}
       <SourceBadge source={source} />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -158,9 +158,9 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
             places is the same information twice (DESIGN.md). No description, no genres, no
             meta - the reveal simply shows less. */}
       </div>
-      {progress !== undefined && <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15 opacity-0 transition-opacity duration-300 group-hover:opacity-100"><div className="h-full bg-red-500" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} /></div>}
+      {progress !== undefined && <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15 opacity-0 transition-opacity duration-300 group-hover:opacity-100"><div className="h-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} /></div>}
     </div>
-    <p className="mt-3 line-clamp-2 select-text text-base font-semibold leading-snug tracking-[-.01em] text-text/90 transition-colors group-hover:text-text mobile:mt-2 mobile:text-[13px] mobile:leading-[1.25]">{title}</p>
+    <p className="mt-3 line-clamp-2 select-text text-[15px] font-semibold leading-snug tracking-[-.01em] text-text/90 transition-colors group-hover:text-text mobile:mt-2 mobile:text-[13px] mobile:leading-[1.25]">{title}</p>
     <div className="mt-1 flex items-center gap-2 mobile:mt-1">
       {type && <span className="shrink-0 rounded-md bg-text/10 px-2 py-1 text-[11px] font-semibold text-muted mobile:hidden">{type}</span>}
       <p className="line-clamp-1 text-sm text-muted mobile:text-[11.5px]">{meta || t("common.anime")}</p>

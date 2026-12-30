@@ -147,8 +147,8 @@ function TitleStrip({ items, sourceId, currentAnimeId, heading }: { items: Relat
         // The name lives on the poster itself, over a gradient that is always there - not repeated
         // under it, and not something that only shows on hover; the line below it says what kind of
         // title it is, when it came out and how it stands.
-        const cover = <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-          {item.posterUrl ? <SmoothImage lazy src={item.posterUrl} alt={item.title} className={cn("h-full w-full transition-transform duration-500 ease-out", isCurrent ? "opacity-50 grayscale" : "group-hover:scale-[1.05] group-hover:will-change-transform")} /> : <div className="flex h-full items-center justify-center px-3 text-center text-xs text-muted">{t("common.noPoster")}</div>}
+        const cover = <div className="squircle-poster squircle-ring relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface">
+          {item.posterUrl ? <SmoothImage lazy src={item.posterUrl} alt={item.title} className={cn("h-full w-full", isCurrent ? "opacity-50 grayscale" : "group-hover:scale-[1.05] group-hover:will-change-transform")} /> : <div className="flex h-full items-center justify-center px-3 text-center text-xs text-muted">{t("common.noPoster")}</div>}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/55 to-transparent transition-opacity duration-300" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3">
             <p className="line-clamp-3 text-[13px] font-semibold leading-snug text-white drop-shadow">{item.title}</p>
@@ -571,7 +571,7 @@ function AnimeDetailPage() {
                     src={url}
                     alt=""
                     onError={() => setFailedScreenshots((prev) => new Set(prev).add(url))}
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                    className="h-full w-full object-cover group-hover:scale-[1.035]"
                   />
                 </div>
               </button>
