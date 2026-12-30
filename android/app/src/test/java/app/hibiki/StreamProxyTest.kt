@@ -55,8 +55,7 @@ class StreamProxyTest {
         return out.toByteArray()
     }
 
-    private fun headers(vararg pairs: String): Map<String, String> =
-        pairs.toList().chunked(2).associate { (key, value) -> key to value }
+    private fun headers(vararg pairs: Pair<String, String>): Map<String, String> = pairs.toMap()
 
     @Test
     fun `loopback serve maps status, headers and body`() {
