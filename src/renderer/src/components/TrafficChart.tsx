@@ -97,7 +97,7 @@ export function TrafficChart({ history, range, onRangeChange }: { history: Traff
       {/* Legend with totals: identity and numbers never rest on color alone. */}
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         {totals.map((k) => (
-          <span key={k.kind} className="flex items-center gap-1.5 text-xs text-muted">
+          <span key={k.kind} className="flex items-center gap-2 text-xs text-muted">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: k.color }} />
             {t(k.label)} <span className="text-text">{formatBytes(k.bytes)}</span>
           </span>
@@ -172,7 +172,7 @@ export function TrafficChart({ history, range, onRangeChange }: { history: Traff
             <p className="font-semibold text-text">{dateLabel(hovered.date)}</p>
             {kinds.map((k) => (
               <p key={k.kind} className="mt-1 flex items-center justify-between gap-3 text-muted">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-sm" style={{ background: k.color }} />
                   {t(k.label)}
                 </span>

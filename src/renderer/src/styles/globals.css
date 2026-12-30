@@ -210,10 +210,13 @@ body,
 }
 
 body {
+  /* SF Pro on Apple hardware, its bundled stand-in (Inter Variable) everywhere else. */
   font-family:
+    -apple-system,
+    "SF Pro Text",
+    "Inter Variable",
     "Inter",
     system-ui,
-    -apple-system,
     "Segoe UI",
     sans-serif;
   overflow: hidden;
@@ -344,4 +347,25 @@ textarea {
   .press {
     transition: none;
   }
+}
+
+/* Display type (headings, hero titles, big numerals): SF Pro Rounded on Apple hardware
+   (ui-rounded resolves to it), its bundled OFL stand-in Nunito everywhere else - the
+   "cutesy premium" voice of the display face over the neutral body face. */
+:root {
+  --font-display:
+    ui-rounded,
+    "SF Pro Rounded",
+    "Nunito Variable",
+    "Nunito",
+    -apple-system,
+    "Inter Variable",
+    system-ui,
+    sans-serif;
+}
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+}
+.font-display {
+  font-family: var(--font-display);
 }

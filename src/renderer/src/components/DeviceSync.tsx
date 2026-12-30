@@ -57,7 +57,7 @@ export function DeviceSyncSection() {
   const devicesAndActions = (
     <>
       {list.length > 0 && (
-        <div className="mt-3 space-y-1.5">
+        <div className="mt-3 space-y-2">
           {list.map((device) => <DeviceRow key={device.deviceId} device={device} />)}
         </div>
       )}
@@ -77,12 +77,12 @@ export function DeviceSyncSection() {
   return (
     <section className="rounded-2xl border border-border bg-text/[.03] p-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">
+        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">
           <Wifi className="h-[18px] w-[18px]" strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-text">{t("deviceSync.title")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t(isMobile ? "deviceSync.hintPhone" : "deviceSync.hint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t(isMobile ? "deviceSync.hintPhone" : "deviceSync.hint")}</p>
           {!isMobile && devicesAndActions}
           {!isMobile && <MissingSourcesNotice />}
         </div>
@@ -106,8 +106,8 @@ function DeviceRow({ device }: { device: SyncDevice }) {
   const failed = sync.error instanceof Error ? sync.error.message : null;
 
   return (
-    <div className="rounded-xl bg-text/[.04] px-3 py-2.5">
-      <div className="flex items-center gap-2.5">
+    <div className="rounded-xl bg-text/[.04] px-3 py-3">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-text">{device.name}</p>
           <p className="text-xs text-muted">{t("deviceSync.lastSync", { when: relative(device.lastSyncAt) })}</p>
@@ -135,11 +135,11 @@ function DeviceRow({ device }: { device: SyncDevice }) {
           <Trash2 className="h-4 w-4" strokeWidth={2} />
         </button>
       </div>
-      {failed && <p className="mt-1.5 text-xs leading-relaxed text-rose-500">{syncErrorText(failed, t)}</p>}
+      {failed && <p className="mt-2 text-xs leading-relaxed text-rose-500">{syncErrorText(failed, t)}</p>}
       {confirming && (
         <div className="mt-2 flex items-center gap-2">
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted">{t("deviceSync.forgetConfirm")}</p>
-          <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="shrink-0 rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60 mobile:rounded-full">
+          <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="shrink-0 rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60 mobile:rounded-full">
             {t("deviceSync.forgetAction")}
           </button>
         </div>
@@ -205,7 +205,7 @@ function ShowCode() {
         }}
         className={isMobile
           ? "flex h-10 w-full items-center justify-center rounded-full text-sm font-semibold text-muted active:bg-text/[.06]"
-          : "rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"}
+          : "rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"}
       >
         {t(isMobile ? "deviceSync.showCodePhone" : "deviceSync.connectPhone")}
       </button>
@@ -240,7 +240,7 @@ function ConnectToDevice({ paired }: { paired: boolean }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text"
+          className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text"
         >
           {t("deviceSync.connectComputer")}
         </button>
@@ -298,13 +298,13 @@ function PairFlow({ onDone }: { onDone: () => void }) {
     return (
       <div>
         <p className="text-[13px] leading-relaxed text-muted">{t("deviceSync.findHint")}</p>
-        <div className="mt-3 space-y-1.5">
+        <div className="mt-3 space-y-2">
           {list.map((candidate) => (
             <button
               key={candidate.deviceId}
               type="button"
               onClick={() => setTarget(candidate)}
-              className="flex w-full items-center gap-3 rounded-xl bg-text/[.05] px-3.5 py-3 text-left active:bg-text/[.09]"
+              className="flex w-full items-center gap-3 rounded-xl bg-text/[.05] px-4 py-3 text-left active:bg-text/[.09]"
             >
               {candidate.kind === "phone"
                 ? <Smartphone className="h-[18px] w-[18px] shrink-0 text-text" strokeWidth={2} />
@@ -380,7 +380,7 @@ function PairModePicker({ mode, onChange, otherName }: { mode: SyncPairMode; onC
   return (
     <fieldset className="mt-4">
       <legend className="text-[13px] font-semibold text-text">{t("deviceSync.mode.title")}</legend>
-      <div className="mt-2 space-y-1.5" role="radiogroup">
+      <div className="mt-2 space-y-2" role="radiogroup">
         {options.map((option) => {
           const selected = option.value === mode;
           return (
@@ -391,7 +391,7 @@ function PairModePicker({ mode, onChange, otherName }: { mode: SyncPairMode; onC
               aria-checked={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                "flex w-full items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
                 selected ? "border-accent/60 bg-accent/[.06]" : "border-border bg-text/[.03] hover:bg-text/[.06]",
               )}
             >
@@ -400,7 +400,7 @@ function PairModePicker({ mode, onChange, otherName }: { mode: SyncPairMode; onC
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-text">{option.title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted">{option.hint}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted">{option.hint}</span>
               </span>
             </button>
           );

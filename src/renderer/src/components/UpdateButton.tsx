@@ -88,7 +88,7 @@ export function UpdateButton() {
         onClick={() => setOpen((value) => !value)}
         aria-label={t("update.available")}
         title={t("update.availableVersion", { version: update.version })}
-        className="app-no-drag flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-600"
+        className="app-no-drag flex h-8 shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-600"
       >
         <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={2.5} />
         {t("update.button")}
@@ -146,7 +146,7 @@ function UpdatePanel({
       >
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{t("update.dialogTitle")}</p>
-          <p className="mt-0.5 select-text text-xs text-muted">
+          <p className="mt-1 select-text text-xs text-muted">
             {t("update.versionLine", { version: update.version, size: formatBytes(update.sizeBytes) })}
           </p>
         </div>
@@ -167,29 +167,29 @@ function UpdatePanel({
         ) : (
           <>
             {error && (
-              <p className="mt-3 flex items-start gap-1.5 select-text text-xs leading-relaxed text-rose-500">
-                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <p className="mt-3 flex items-start gap-2 select-text text-xs leading-relaxed text-rose-500">
+                <TriangleAlert className="mt-1 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                 {t("update.failed", { message: error })}
               </p>
             )}
-            <div className="mt-3 flex items-center gap-1.5">
+            <div className="mt-3 flex items-center gap-2">
               <button
                 onClick={onInstall}
-                className="flex items-center gap-1.5 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-600"
+                className="flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-600"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" strokeWidth={2.5} />
                 {error ? t("update.retry") : t("update.download")}
               </button>
               <button
                 onClick={onClose}
-                className="rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.06]"
+                className="rounded-lg px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.06]"
               >
                 {t("update.close")}
               </button>
             </div>
             <button
               onClick={() => void hibiki.updates.openRelease(update.releaseUrl)}
-              className="mt-2.5 flex items-center gap-1 text-xs text-muted transition-colors hover:text-text"
+              className="mt-3 flex items-center gap-1 text-xs text-muted transition-colors hover:text-text"
             >
               {t("update.releaseNotes")}
               <ExternalLink className="h-3 w-3" strokeWidth={2} />

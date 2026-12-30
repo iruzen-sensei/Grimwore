@@ -98,7 +98,7 @@ function LibraryCard({ entry, source }: { entry: LibraryEntry; source?: AnimeCar
               >
                 <ContextMenu.Item
                   onSelect={onRemove}
-                  className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
                   {t("detail.removeFromLibrary")}
@@ -129,7 +129,7 @@ function CategoryChip({
     <button
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors mobile:min-h-11 mobile:shrink-0 mobile:rounded-full mobile:px-3.5 mobile:py-2",
+        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors mobile:min-h-11 mobile:shrink-0 mobile:rounded-full mobile:px-4 mobile:py-2",
         active ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
       )}
     >
@@ -155,5 +155,5 @@ function EmptyState({ text }: { text: string }) {
 
 function ErrorBanner({ message }: { message: string }) {
   const { t } = useTranslation();
-  return <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} /><span>{t("common.loadFailed", { message })}</span></div>;
+  return <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200"><TriangleAlert className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} /><span>{t("common.loadFailed", { message })}</span></div>;
 }

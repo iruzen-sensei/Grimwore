@@ -48,12 +48,12 @@ export function pickedCount(defs: SearchFilterDef[], filters: SearchFilters): nu
 export function FiltersControl({ count, open, onToggle, onClear }: { count: number; open: boolean; onToggle: () => void; onClear: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex gap-0.5">
+    <div className="flex gap-1">
       <button
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
-          "flex min-h-10 items-center gap-2 rounded-l-lg px-3.5 py-2 text-sm font-semibold transition-[background-color,border-radius] duration-200 mobile:min-h-11 mobile:rounded-l-full mobile:text-[13px]",
+          "flex min-h-10 items-center gap-2 rounded-l-lg px-4 py-2 text-sm font-semibold transition-[background-color,border-radius] duration-200 mobile:min-h-11 mobile:rounded-l-full mobile:text-[13px]",
           count > 0 ? "rounded-r" : "rounded-r-lg mobile:rounded-r-full",
           open ? "bg-text/[.12] text-text" : "bg-text/[.06] text-text/80 hover:bg-text/[.1]",
         )}
@@ -157,8 +157,8 @@ export function CatalogFilters({
           className="h-[85vh]"
           footer={
             <div className="flex items-center justify-between gap-2">
-              <button onClick={reset} disabled={pickedCount(defs, draft) === 0} className="min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
-              <button onClick={() => { apply(); setOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
+              <button onClick={reset} disabled={pickedCount(defs, draft) === 0} className="min-h-11 rounded-full px-4 py-3 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
+              <button onClick={() => { apply(); setOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-3 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
             </div>
           }
         >
@@ -200,8 +200,9 @@ export function CatalogFilters({
                 style={popoverTheme}
                 className="absolute inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-border bg-app-popover shadow-2xl"
               >
-                <div className="flex items-center justify-between px-5 pb-2 pt-4">
-                  <h2 className="text-base font-bold text-text">{t("search.filters.button")}</h2>
+                {/* No "Filters" heading: the Filters button that opened this sheet is right
+                    there on the page behind it - a second label states it twice. */}
+                <div className="flex items-center justify-end px-5 pb-2 pt-4">
                   <button onClick={() => setOpen(false)} aria-label={t("common.close")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.08] hover:text-text">
                     <X className="h-4 w-4" strokeWidth={2.25} />
                   </button>
@@ -213,11 +214,11 @@ export function CatalogFilters({
                   <button
                     onClick={() => onChange({})}
                     disabled={count === 0}
-                    className="flex min-h-10 items-center rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-40"
+                    className="flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-40"
                   >
                     {t("search.filters.reset")}
                   </button>
-                  <button onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg bg-text px-5 py-1.5 text-sm font-semibold text-bg transition-opacity hover:opacity-90">
+                  <button onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg bg-text px-5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90">
                     {t("search.filters.done")}
                   </button>
                 </div>

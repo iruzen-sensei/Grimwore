@@ -295,7 +295,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
             <button
               type="button"
               onClick={() => pagesQuery.refetch()}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20"
             >
               <RotateCw className="h-4 w-4" strokeWidth={2} />
               {t("common.retry")}
@@ -303,7 +303,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
             <button
               type="button"
               onClick={() => navigate({ to: "/manga/$sourceId/$mangaId", params: { sourceId, mangaId } })}
-              className="rounded-xl px-5 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+              className="rounded-xl px-5 py-3 text-sm font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
               {t("manga.reader.backToTitle")}
             </button>
@@ -462,7 +462,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur"
+            className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-5 py-3 text-sm font-semibold text-white shadow-lg backdrop-blur"
           >
             {t("manga.reader.noNext")}
           </motion.div>

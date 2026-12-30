@@ -98,7 +98,7 @@ export function TitleBar() {
   return (
     <div className={cn("app-drag relative flex h-10 shrink-0 items-center bg-app-surface", mac && !fullScreen ? MAC_LIGHTS_INSET : "pl-3")} onMouseDown={onBarMouseDown} onDoubleClick={onBarDoubleClick}>
       <div className="flex shrink-0 items-center gap-1">
-        <img src={appIcon} alt="" className="mr-1.5 h-6 w-6 rounded-[7px]" />
+        <img src={appIcon} alt="" className="mr-2 h-6 w-6 rounded-[7px]" />
         <button
           onClick={() => router.history.back()}
           disabled={!canGoBack}

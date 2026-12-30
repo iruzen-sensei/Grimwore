@@ -34,7 +34,7 @@ export function CloudflareCheckButton({ error, onPassed, className }: { error: u
     <button
       onClick={() => solve.mutate(check.url)}
       disabled={solve.isPending}
-      className={cn("inline-flex items-center gap-1.5 disabled:opacity-60", className)}
+      className={cn("inline-flex items-center gap-2 disabled:opacity-60", className)}
     >
       {solve.isPending ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} /> : <ShieldCheck className="h-4 w-4" strokeWidth={2} />}
       {solve.isPending ? t("common.cloudflareSolving") : t("common.cloudflareSolve")}

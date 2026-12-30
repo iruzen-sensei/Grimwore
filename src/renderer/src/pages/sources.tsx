@@ -29,6 +29,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
+import { isMarketplaceExtensionInstalled, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
 import { useUiStore } from "@/stores/uiStore";
 import { Switch } from "@/components/Switch";
 import { cn } from "@/lib/cn";
@@ -40,6 +41,7 @@ import { Modal } from "@/components/Modal";
 import { BottomSheet, SheetOption } from "@/components/BottomSheet";
 import type { MarketplaceExtension, RepositoryFetchResult, SourceCapability } from "@shared/types";
 import { isRepositoryAlreadyAdded } from "@shared/repositoryErrors";
+import { isApkSourceId } from "@shared/apkSource";
 
 type Tab = "extensions" | "repositories";
 
@@ -200,24 +202,20 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const repoResults = marketplace.data ?? [];
   const resultByUrl = useMemo(() => new Map(repoResults.map((r) => [r.url, r])), [repoResults]);
 
-  // First repository (in stored order) to list an id owns it - mirrors the Android client, and
-  // matters for ScriptExtensionRepository's origin guard (see runtime.ts install()).
+  // First repository (in stored order) to list an id - or an Android package - owns its card
+  // (see lib/marketplaceMerge.ts, shared with the sidebar's update badge so the two can never
+  // disagree about what "the same extension" is). The origin map keeps the id rule alone: it is
+  // the guard ScriptExtensionRepository's install() depends on.
   const { mergedExtensions, originByExtensionId } = useMemo(() => {
     const origins = new Map<string, string>();
-    const seen = new Set<string>();
-    const merged: MarketplaceExtension[] = [];
     for (const url of repositoryUrls) {
       const result = resultByUrl.get(url);
       if (!result?.ok) continue;
       for (const extension of result.extensions) {
         if (!origins.has(extension.id)) origins.set(extension.id, url);
-        if (!seen.has(extension.id)) {
-          seen.add(extension.id);
-          merged.push(extension);
-        }
       }
     }
-    return { mergedExtensions: merged, originByExtensionId: origins };
+    return { mergedExtensions: mergeMarketplaceExtensions(repositoryUrls, resultByUrl), originByExtensionId: origins };
   }, [repositoryUrls, resultByUrl]);
 
   // The cards come from the repositories' indexes, so a source installed from none of them (the
@@ -226,8 +224,16 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const sourceExtensions = useMemo(() => {
     const listed = mergedExtensions.filter((e) => e.type === "source");
     const known = new Set(mergedExtensions.map((e) => e.id));
+    // An installed APK source's id is "apkm:<source id>" while the marketplace card's is
+    // "apk:<source id>" - comparing ids alone would list every installed APK extension twice
+    // (its marketplace card beside an "unlisted" card of its own). The stem is the identity.
+    const listedStems = new Set(mergedExtensions.map((e) => e.id.replace(/^apk:/, "")));
+    // An installed APK source never gets an "unlisted" card of its own: its marketplace card
+    // (matched by package above) or, for a package no repository lists, the one package card
+    // built below covers it - without this, every installed APK extension showed as both its
+    // marketplace card and an unlisted one (or, for MangaDex, fifty of them).
     const unlisted: MarketplaceExtension[] = (installedSources.data ?? [])
-      .filter((source) => !known.has(source.id))
+      .filter((source) => !known.has(source.id) && !listedStems.has(source.id.replace(/^apkm:/, "")) && !isApkSourceId(source.id))
       .map((source) => ({
         id: source.id,
         name: source.name,
@@ -241,7 +247,30 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
         type: "source",
         manifestUrl: "",
       }));
-    return [...listed, ...unlisted];
+    // An installed Android package no repository lists any more: one card from its own
+    // manifest data, so it stays visible and removable (the manifest is what the installed
+    // source itself reports - the marketplace index has nothing to do with it).
+    const listedPackages = new Set(mergedExtensions.map((e) => e.apkPackage).filter(Boolean) as string[]);
+    const packageCards: MarketplaceExtension[] = [...new Set((installedSources.data ?? []).filter((source) => isApkSourceId(source.id)).map((source) => source.packageName ?? null).filter(Boolean) as string[])]
+      .filter((pkg) => !listedPackages.has(pkg))
+      .map((pkg) => {
+        const source = (installedSources.data ?? []).find((s) => s.packageName === pkg)!;
+        return {
+          id: source.id,
+          name: source.name.replace(/\s+\|.*$/, ""),
+          version: source.version,
+          website: source.website ?? null,
+          iconUrl: source.iconUrl,
+          lang: source.lang ?? "all",
+          capabilities: source.capabilities,
+          resolverDependencies: [],
+          isNsfw: source.isNsfw === true,
+          type: "source",
+          manifestUrl: "",
+          apkPackage: pkg,
+        } satisfies MarketplaceExtension;
+      });
+    return [...listed, ...unlisted, ...packageCards];
   }, [mergedExtensions, installedSources.data]);
   const installed = useQuery({
     queryKey: ["installedVersions"],
@@ -251,6 +280,20 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
     () => new Map(Object.entries(installed.data?.sources ?? {})),
     [installed.data],
   );
+  // One installed APK package is one row, whichever of its (possibly ~50, one per language)
+  // sources the marketplace card happens to match - the package is the extension the person
+  // chose; its language variants are settings of it, not fifty look-alike installs.
+  const installedApkSources = useMemo(
+    () => new Set(Object.values(installed.data?.packages ?? {})),
+    [installed.data],
+  );
+  /** A marketplace card is installed when its own id is, or when the Android package it points
+   *  at has any source installed: the card's id is one language variant of the package, and the
+   *  package is what the person actually installed. */
+  const isInstalledExtension = useCallback(
+    (extension: MarketplaceExtension) => isMarketplaceExtensionInstalled(extension, installedVersions, installedApkSources),
+    [installedVersions, installedApkSources],
+  );
 
   // The Extensions tab lists only what is installed; everything a repository offers is under that
   // repository, so many repositories don't pile into one list.
@@ -258,8 +301,8 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const pool = useMemo(
     () => openRepository
       ? (openRepositoryResult?.ok ? openRepositoryResult.extensions.filter((e) => e.type === "source") : [])
-      : sourceExtensions.filter((e) => installedVersions.has(e.id)),
-    [openRepository, openRepositoryResult, sourceExtensions, installedVersions],
+      : sourceExtensions.filter((e) => isInstalledExtension(e)),
+    [openRepository, openRepositoryResult, sourceExtensions, isInstalledExtension],
   );
   const languages = useMemo(() => [...new Set(pool.map((e) => e.lang).filter(Boolean))].sort(), [pool]);
   // One snapshot of everything installed, sources and resolvers together. They used to be two
@@ -286,12 +329,12 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
     const matchesLanguage = selectedLanguages.size === 0 || selectedLanguages.has(extension.lang);
     return matchesQuery && matchesLanguage;
   });
-  const installedExtensions = visibleExtensions.filter((e) => installedVersions.has(e.id));
+  const installedExtensions = visibleExtensions.filter(isInstalledExtension);
   const updateAvailableExtensions = installedExtensions.filter((e) =>
     isExtensionUpdateAvailable(e, installedVersions, installed.data?.resolvers ?? {}, mergedExtensions),
   );
   const upToDateExtensions = installedExtensions.filter((e) => !updateAvailableExtensions.includes(e));
-  const availableExtensions = visibleExtensions.filter((e) => !installedVersions.has(e.id));
+  const availableExtensions = visibleExtensions.filter((e) => !isInstalledExtension(e));
 
   // Installed sources need no index to be listed; an open repository waits for its own.
   const listState: "loading" | "error" | "loaded" = !openRepository
@@ -464,7 +507,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                       onClose={() => setLanguageFilterOpen(false)}
                       title={t("sources.filterLanguages")}
                       footer={selectedLanguages.size > 0 ? (
-                        <button onClick={() => setSelectedLanguages(new Set())} className="w-full rounded-xl bg-text/[.07] py-3 text-sm font-semibold text-text active:bg-text/[.12]">
+                        <button onClick={() => setSelectedLanguages(new Set())} className="w-full rounded-2xl bg-text/[.07] py-3 text-sm font-semibold text-text active:bg-text/[.12]">
                           {t("search.filters.reset")}
                         </button>
                       ) : undefined}
@@ -736,7 +779,7 @@ function ExtensionsTab({
         <>
           <SectionHeader
             title={t("sources.updatesSection")}
-            action={<button onClick={onUpdateAll} disabled={updateAllInProgress} className={cn("flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text/80 transition-colors", updateAllInProgress ? "cursor-wait opacity-60" : "hover:bg-text/[.06]")}><RefreshCw className={cn("h-3.5 w-3.5", updateAllInProgress && "animate-spin")} strokeWidth={2} />{t("sources.updateAll")}</button>}
+            action={<button onClick={onUpdateAll} disabled={updateAllInProgress} className={cn("flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text/80 transition-colors", updateAllInProgress ? "cursor-wait opacity-60" : "hover:bg-text/[.06]")}><RefreshCw className={cn("h-3.5 w-3.5", updateAllInProgress && "animate-spin")} strokeWidth={2} />{t("sources.updateAll")}</button>}
           />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
             <AnimatePresence initial={false}>
@@ -865,12 +908,12 @@ function ExtensionCard({
       transition={{ duration: 0.18, ease: "easeOut" }}
       style={isMobile ? MOBILE_CARD_STYLE : undefined}
       className={cn(
-        "flex flex-col gap-1.5 rounded-xl border p-2.5 transition-colors",
+        "flex flex-col gap-2 rounded-xl border p-3 transition-colors",
         selected ? "border-accent/40 bg-accent/[.06]" : "border-border bg-text/[.03]",
       )}
     >
-      <div className="flex items-center gap-2.5">
-        <div onClick={clickable ? onSelect : undefined} className={cn("flex min-w-0 flex-1 items-center gap-2.5", clickable && "cursor-pointer")}>
+      <div className="flex items-center gap-3">
+        <div onClick={clickable ? onSelect : undefined} className={cn("flex min-w-0 flex-1 items-center gap-3", clickable && "cursor-pointer")}>
           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text/[.06]">
             {extension.iconUrl ? <img src={extension.iconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-4 w-4 text-muted" strokeWidth={1.75} />}
           </div>
@@ -892,7 +935,7 @@ function ExtensionCard({
                 )}
               </AnimatePresence>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <p className={cn("truncate text-[11px] font-semibold", installedVersion && !upToDate ? "text-accent-text" : "text-muted")}>
                 {languageBadge(extension.lang)} · {versionLabel}
                 {extension.isNsfw && <span className="ml-1 font-bold text-rose-400">· {t("sources.nsfwBadge")}</span>}
@@ -934,7 +977,7 @@ function ExtensionCard({
             onClick={onInstall}
             disabled={installing || needsNewerApp}
             title={needsNewerApp ? t("sources.needsNewerApp") : undefined}
-            className="shrink-0 rounded-lg bg-text px-2.5 py-1.5 text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-text px-3 py-2 text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {t("sources.install")}
           </button>
@@ -943,7 +986,7 @@ function ExtensionCard({
             <button
               onClick={() => setMenuOpen((v) => !v)}
               disabled={installing}
-              className="min-h-10 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:min-h-11"
+              className="min-h-10 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:min-h-11"
             >
               {t("sources.manage")}
             </button>
@@ -1036,12 +1079,12 @@ function RepositoryCard({ url, result, onOpen, onRemove }: { url: string; result
       className="cursor-pointer overflow-hidden rounded-2xl border border-border bg-text/[.03] p-4 transition-colors hover:border-accent/40 hover:bg-text/[.05]"
     >
       <div className="flex items-start gap-3">
-        <Globe className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
+        <Globe className="mt-1 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-text">{repositoryDisplayName(url)}</p>
-          <p className={cn("mt-0.5 text-xs", result && !result.ok ? "text-rose-400" : "text-muted")}>{statusText}</p>
+          <p className={cn("mt-1 text-xs", result && !result.ok ? "text-rose-400" : "text-muted")}>{statusText}</p>
         </div>
-        <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
+        <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
       </div>
       <div onClick={(e) => e.stopPropagation()} className="mt-3 flex items-center justify-end gap-1">
         <a href={url} target="_blank" rel="noreferrer" title={t("sources.openInBrowser")} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-text/[.06] hover:text-text">
@@ -1095,8 +1138,8 @@ function AddRepositoryDialog({ onAdd, onClose }: { onAdd: (url: string) => Promi
         <p className="mt-2 select-text break-all text-sm font-semibold text-text/80">{repositoryDisplayName(url.trim())}</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("sources.repositoriesTrustMessage")}</p>
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={() => setConfirming(false)} disabled={validating} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
-          <button onClick={submit} disabled={validating} className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("sources.repositoriesTrustConfirm")}</button>
+          <button onClick={() => setConfirming(false)} disabled={validating} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
+          <button onClick={submit} disabled={validating} className="rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("sources.repositoriesTrustConfirm")}</button>
         </div>
       </Modal>
     );
@@ -1116,8 +1159,8 @@ function AddRepositoryDialog({ onAdd, onClose }: { onAdd: (url: string) => Promi
       />
       {error && <p className="mt-2 select-text text-xs text-rose-400">{error}</p>}
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onClose} disabled={validating} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
-        <button onClick={submit} disabled={validating || !url.trim()} className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("common.save")}</button>
+        <button onClick={onClose} disabled={validating} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
+        <button onClick={submit} disabled={validating || !url.trim()} className="rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("common.save")}</button>
       </div>
     </Modal>
   );
@@ -1130,8 +1173,8 @@ function RemoveRepositoryDialog({ url, onConfirm, onDismiss }: { url: string; on
       <h2 className="text-base font-bold text-text">{t("sources.repositoriesRemoveConfirmTitle")}</h2>
       <p className="mt-2 select-text text-sm leading-relaxed text-muted">{t("sources.repositoriesRemoveConfirmMessage", { name: repositoryDisplayName(url) })}</p>
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onDismiss} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("sources.repositoriesRemove")}</button>
+        <button onClick={onDismiss} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
+        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("sources.repositoriesRemove")}</button>
       </div>
     </Modal>
   );
@@ -1145,7 +1188,7 @@ function CenteredMessage({ text, detail, onRetry }: { text: string; detail?: str
       <p className="max-w-sm select-text text-sm text-muted">{text}</p>
       {detail && <p className="max-w-sm select-text text-xs text-muted/70">{detail}</p>}
       {onRetry && (
-        <button onClick={onRetry} className="mt-1 rounded-lg border border-border px-3.5 py-1.5 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06]">
+        <button onClick={onRetry} className="mt-1 rounded-lg border border-border px-4 py-2 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06]">
           {t("sources.repositoryRetry")}
         </button>
       )}

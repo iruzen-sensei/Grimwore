@@ -1028,6 +1028,17 @@ export class ExtensionRuntime {
     return this.apkSources.find((source) => source.id === sourceId)?.packageName ?? null;
   }
 
+  /** Every Android package with at least one installed source, to the id one of its sources
+   *  carries - a UI grouping key, so a package that registers one source per language
+   *  (MangaDex registers ~50) can be shown as the one extension it is, not fifty rows. */
+  installedPackages(): Map<string, string> {
+    const byPackage = new Map<string, string>();
+    for (const source of this.apkSources) {
+      if (!byPackage.has(source.packageName)) byPackage.set(source.packageName, source.id);
+    }
+    return byPackage;
+  }
+
   /** Resolvers aren't user-installable, so they never appear in list() - but the Sources screen
    * still has to know their versions to notice that one of them has an update waiting. */
   installedResolverVersions(): Record<string, string> {

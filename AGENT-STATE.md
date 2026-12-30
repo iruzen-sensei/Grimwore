@@ -900,3 +900,45 @@ size on scale {11,12,13,14,16,18,20,24,36,60}. Geometry sweep re-run clean both 
 
 Open: the single remaining 14px/700 element (in-ladder, cosmetic); Android stream-pipe fix
 needs on-device verification; one 11px/600 count grew (eyebrows now 600 - intentional).
+
+## Session 2026-12-30 (part 41): the user's four goals - all four at ZERO, measured; the cutesy-premium type system landed
+
+User's goal statement: no information twice, all spacing multiples of 4, card radius 24 with
+inner 16, SF Pro Rounded display + SF Pro body (Structured-app feel). One legal correction:
+Apple's SF license forbids bundling SF fonts in non-Apple apps, so the stacks are
+platform-first - real SF Pro Rounded (ui-rounded) / SF Pro on Apple hardware, bundled OFL
+stand-ins Nunito Variable (display) / Inter Variable (body) everywhere else. Nothing was
+bundled before this session (Android silently fell back to Roboto); both families now ship
+(fontsource-variable), CSP-clean.
+
+THE AUDIT GREW TEETH (scripts/design-audit.mjs): now measures, per route at mobile-360 AND
+desktop-1280 - weights (ladder), 11px floor, tracking rules, pill paddings (4px grid),
+SPACING grid (every computed padding/margin/gap a multiple of 4), RADIUS system (containers
+>=100x60 must be 24 or 16), and DUPLICATED INFORMATION (same normalized text visible 2+,
+informational elements only - controls may share labels; nav landmarks excluded; hover
+reveals/zero-size/off-viewport excluded). Self-provisioning (installs MangaDex) so it audits
+real content. Found and fixed along the way:
+- 545 half-step spacing utilities normalized (0.5->1 etc, 49 files) - spacing is now ALL 4px.
+- rounded-xl re-pointed 14->24 (cards), interactive controls moved to rounded-2xl (16).
+- The card hover overlay repeated the title under a poster with no description - removed.
+- "Filters" headings inside the filter sheets/spotlight panel - removed (the opener button
+  still says it); sidebar "Downloaded episodes" -> "Downloads"; settings "Home" -> "Home feed"
+  (all 3 locales).
+- THE BIG ONE: installed APK extensions listed one row PER LANGUAGE SOURCE (MangaDex: ~50
+  rows, "MangaDex AF/SQ/AR/..."). Root fix: runtime.installedPackages() (package -> one source
+  id) + InstalledVersions.packages; the Sources screen and the sidebar badge (lib/
+  sourceUpdates.ts) now share ONE merge + ONE isInstalled (lib/marketplaceMerge.ts) - the two
+  had drifted and could disagree; one card per Android package across repositories; a package
+  no repository lists gets one card from its manifest (SourceInfo gained packageName).
+- Marketplace test added (MangaDex fifty-ids case); marketplaceMerge is the shared seam.
+
+FINAL MEASURED STATE: mobile-360: 265 texts/108 pills, ZERO violations. desktop-1280: 430
+texts/135 pills, ZERO violations. Geometry sweep clean at both widths (26 route scans, 0
+findings). Gates: typecheck 0, main 516+3, web 384, build OK.
+
+Debugging lesson recorded: dist/ went stale mid-session (vite emptyOutDir refuses to clean an
+outDir outside root with leftover chunks; the old entry chunk kept its name and the app loaded
+the old code while tests passed) - rm -rf dist && npx vite build is the reliable sequence; the
+'22ms build' output means nothing transformed. Also: grep hits inside the entry chunk misled
+the hunt - locale tables inline there made old-code patterns match; verify the SPECIFIC
+function shape, not a substring.

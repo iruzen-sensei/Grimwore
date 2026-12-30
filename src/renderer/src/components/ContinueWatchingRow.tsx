@@ -113,7 +113,7 @@ export function ContinueWatchingCard({ slot, sourceById, compact }: { slot: Cont
               >
                 <ContextMenu.Item
                   onSelect={onRemoveProgress}
-                  className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
                   {t("catalog.removeProgress")}

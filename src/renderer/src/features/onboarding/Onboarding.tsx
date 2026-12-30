@@ -80,7 +80,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
       </div>
       <h1 className="mt-8 text-3xl font-bold text-text">{t("onboarding.welcome.title")}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">{t("onboarding.welcome.description")}</p>
-      <button onClick={onNext} className="mt-8 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90">
+      <button onClick={onNext} className="mt-8 rounded-2xl bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90">
         {t("onboarding.getStarted")}
       </button>
     </div>
@@ -121,7 +121,7 @@ function OnboardingFooter({
       <button onClick={onBack} className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text">
         {t("onboarding.back")}
       </button>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         {Array.from({ length: total }).map((_, i) => (
           <span key={i} className={cn("h-1.5 rounded-full transition-all duration-300", i === index ? "w-6 bg-accent" : "w-1.5 bg-text/[.15]")} />
         ))}
@@ -199,7 +199,7 @@ function MobileWelcomeStep({ intro, onNext }: { intro: boolean; onNext: () => vo
         <div className="mb-2 text-[11px] font-semibold text-accent-text">{t("onboarding.welcome.kicker")}</div>
         <h1 className="text-[44px] font-bold leading-none tracking-[-.02em] text-text">hibiki</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-text/75">{t("onboarding.welcome.lead")}</p>
-        <p className="mt-4 flex gap-2.5 text-[12.5px] leading-snug text-muted">
+        <p className="mt-4 flex gap-3 text-[12.5px] leading-snug text-muted">
           <Info className="mt-px h-4 w-4 shrink-0" strokeWidth={2} />
           {t("onboarding.welcome.note")}
         </p>

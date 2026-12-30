@@ -17,7 +17,7 @@ export interface SelectDropdownOption {
 
 function OptionContent({ option }: { option: SelectDropdownOption }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-3">
       {option.icon && <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text/[.06]">{option.icon}</span>}
       <span className="truncate">{option.label}</span>
       {option.badge && <span className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-semibold text-muted">{option.badge}</span>}
@@ -101,7 +101,7 @@ export function SelectDropdown({ options, value, onChange, placeholder, disabled
                 key={option.id}
                 type="button"
                 onClick={() => { onChange(option.id); setOpen(false); }}
-                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
               >
                 <OptionContent option={option} />
                 {option.id === value && <Check className="h-4 w-4 shrink-0 text-accent-text" strokeWidth={2.5} />}

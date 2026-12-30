@@ -47,7 +47,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (slot.anime === undefined) {
-    return <div><div className="aspect-video animate-pulse rounded-xl bg-text/[.06]" /><div className="mt-2.5 h-3.5 w-4/5 animate-pulse rounded bg-text/[.06]" /><div className="mt-1.5 h-3 w-2/5 animate-pulse rounded bg-text/[.05]" /></div>;
+    return <div><div className="aspect-video animate-pulse rounded-xl bg-text/[.06]" /><div className="mt-3 h-3.5 w-4/5 animate-pulse rounded bg-text/[.06]" /><div className="mt-2 h-3 w-2/5 animate-pulse rounded bg-text/[.05]" /></div>;
   }
   if (slot.anime === null && !showUnresolved) return null;
 
@@ -129,7 +129,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               )}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-lg">
-                  <Play className="ml-0.5 h-5 w-5 fill-current" strokeWidth={0} />
+                  <Play className="ml-1 h-5 w-5 fill-current" strokeWidth={0} />
                 </span>
               </div>
               {/* Hover-only: the row is a wall of frames, and a red bar burned across the bottom of
@@ -142,15 +142,15 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               )}
             </div>
           </Link>
-          <Link to="/anime/$sourceId/$animeId" params={{ sourceId, animeId: titleId }} className="group mt-2.5 block">
+          <Link to="/anime/$sourceId/$animeId" params={{ sourceId, animeId: titleId }} className="group mt-3 block">
             <p className="line-clamp-1 text-sm font-semibold text-text/90 underline-offset-2 transition-colors group-hover:text-text group-hover:underline">{title}</p>
           </Link>
           <div className="mt-1 flex items-center justify-between gap-2">
             <p className="min-h-4 min-w-0 line-clamp-1 text-xs text-muted">{playbackLabel}</p>
             {dateLabel && <p className="shrink-0 text-xs text-muted">{dateLabel}</p>}
           </div>
-          <div className="mt-1.5 flex min-h-4 items-center gap-1.5 text-xs text-muted mobile:hidden">
-            {anime?.type && <span className="rounded-md bg-text/10 px-1.5 py-0.5 text-[11px] font-semibold "> {anime.type}</span>}
+          <div className="mt-2 flex min-h-4 items-center gap-2 text-xs text-muted mobile:hidden">
+            {anime?.type && <span className="rounded-md bg-text/10 px-2 py-1 text-[11px] font-semibold "> {anime.type}</span>}
             {anime?.year ? <span>{anime.year}</span> : null}
             {rating != null && Number.isFinite(rating) && <span>{anime?.type || anime?.year ? "· " : ""}★ {Number.isInteger(rating) ? rating : rating.toFixed(2)}</span>}
           </div>
@@ -170,7 +170,7 @@ export function WatchFrameCard({ slot, sourceById, dateLabel, showWatchedBadge, 
               >
                 <ContextMenu.Item
                   onSelect={onRemoveProgress}
-                  className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
                   {remove ? remove.label : t("catalog.removeProgress")}

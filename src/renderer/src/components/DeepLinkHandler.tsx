@@ -66,13 +66,13 @@ export function DeepLinkHandler() {
               <div className="mt-5 flex justify-end gap-2">
                 <button
                   onClick={() => setMissingSourceId(null)}
-                  className="rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06]"
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06]"
                 >
                   {t("common.cancel")}
                 </button>
                 <button
                   onClick={() => { setMissingSourceId(null); void navigate({ to: "/sources" }); }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
+                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
                 >
                   <Download className="h-4 w-4" strokeWidth={2.25} />
                   {t("sources.installPrompt.action")}

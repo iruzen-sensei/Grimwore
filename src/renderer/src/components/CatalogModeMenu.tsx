@@ -50,7 +50,7 @@ export function CatalogModeMenu<T extends string>({
   if (isMobile) {
     return (
       <>
-        <button onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-2 rounded-full bg-text/[.07] px-3.5 py-2 text-[13px] font-semibold text-text/85 active:bg-text/[.12]">
+        <button onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-2 rounded-full bg-text/[.07] px-4 py-2 text-[13px] font-semibold text-text/85 active:bg-text/[.12]">
           <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
           <span className="max-w-[40vw] truncate">{selected.label}</span>
         </button>
@@ -67,7 +67,7 @@ export function CatalogModeMenu<T extends string>({
     <div ref={root} className="relative">
       <button
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.1]"
+        className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-4 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.1]"
       >
         <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
         {selected.label}
@@ -90,7 +90,7 @@ export function CatalogModeMenu<T extends string>({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
                 >
                   {option.label}
                   {option.value === value && <Check className="h-4 w-4 text-accent-text" strokeWidth={2.5} />}

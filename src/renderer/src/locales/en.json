@@ -807,7 +807,7 @@
       "hint": "Loads the next page as you scroll"
     },
     "home": {
-      "title": "Home",
+      "title": "Home feed",
       "sort": "Home page sort",
       "sortHint": "Which of {{source}}'s own orderings fills the hero and \"Popular\" row",
       "sortAuto": "Auto"

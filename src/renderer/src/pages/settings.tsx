@@ -51,7 +51,7 @@ function SettingsSection({ children }: { children: React.ReactNode }) {
 function SettingsRow({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-border bg-text/[.03] p-4">
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">{icon}</span>
+      <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">{icon}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -74,7 +74,7 @@ function SettingsToggleRow({ icon, title, hint, checked, onChange, indent }: { i
       {!indent && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted">{icon}</span>}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-text">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{hint}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{hint}</p>
       </div>
       <Switch checked={checked} onChange={onChange} />
     </div>
@@ -101,7 +101,7 @@ function ThemeOption({ active, icon: Icon, label, onClick }: { active: boolean; 
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-10 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors",
+        "flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors",
         active ? "bg-accent text-accent-fg" : "text-muted hover:text-text",
       )}
     >
@@ -244,7 +244,7 @@ function SettingsCategoryButton({ active, icon: Icon, label, onClick }: { active
       className={cn(
         "relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-muted transition-colors hover:bg-text/[.05] hover:text-text",
         // Phone: a chip in a row, not a line in a rail.
-        "mobile:w-auto mobile:shrink-0 mobile:gap-2 mobile:rounded-full mobile:bg-text/[.05] mobile:px-3.5",
+        "mobile:w-auto mobile:shrink-0 mobile:gap-2 mobile:rounded-full mobile:bg-text/[.05] mobile:px-4",
         active && "text-text mobile:text-accent-solid-fg",
       )}
     >
@@ -316,26 +316,26 @@ function DiagnosticsSection() {
     <SettingsSection>
       <SettingsRow icon={<ScrollText className="h-[18px] w-[18px]" strokeWidth={2} />}>
         <p className="text-sm font-semibold text-text">{t("settings.diagnostics.export")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.diagnostics.exportHint")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.diagnostics.exportHint")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {/* On the phone the export goes to the system share sheet; there is no folder to open. */}
           <button
             onClick={handleExport}
             disabled={busy}
-            className="rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
+            className="rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
           >
             {t("settings.diagnostics.exportAction")}
           </button>
           {!isMobile && <button
             onClick={() => hibiki.logs.openFolder()}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
           >
             <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
             {t("settings.diagnostics.openFolder")}
           </button>}
           <button
             onClick={() => setExpanded((value) => !value)}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
           >
             <FileText className="h-3.5 w-3.5" strokeWidth={2} />
             {expanded ? t("settings.diagnostics.hide") : t("settings.diagnostics.show")}
@@ -405,18 +405,18 @@ function MemoryDiagnostics() {
     <SettingsSection>
       <SettingsRow icon={<MemoryStick className="h-[18px] w-[18px]" strokeWidth={2} />}>
         <p className="text-sm font-semibold text-text">{t("settings.diagnostics.memory")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.diagnostics.memoryHint")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.diagnostics.memoryHint")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={() => setOpen((value) => !value)}
-            className="rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"
+            className="rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"
           >
             {open ? t("settings.diagnostics.memoryHide") : t("settings.diagnostics.memoryShow")}
           </button>
           {open && (
             <button
               onClick={() => { void hibiki.logs.memory(true).then(() => setRecorded(true)); }}
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]"
             >
               {recorded ? t("settings.diagnostics.memoryRecorded") : t("settings.diagnostics.memoryRecord")}
             </button>
@@ -429,7 +429,7 @@ function MemoryDiagnostics() {
               <span>{Math.round(snapshot.totalMb)} MB</span>
             </div>
             {snapshot.processes.map((process) => (
-              <div key={process.pid} className="flex justify-between gap-3 py-0.5 text-muted">
+              <div key={process.pid} className="flex justify-between gap-3 py-1 text-muted">
                 <span className="truncate">{processLabel(process)}</span>
                 <span className="shrink-0 tabular-nums">{Math.round(process.workingSetMb)} MB</span>
               </div>
@@ -441,11 +441,11 @@ function MemoryDiagnostics() {
           <div className="mt-4 flex items-start justify-between gap-4 border-t border-border pt-4">
             <div>
               <p className="text-sm font-semibold text-text">{t("settings.diagnostics.saveMemory")}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.diagnostics.saveMemoryHint")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.diagnostics.saveMemoryHint")}</p>
               {changed && (
                 <button
                   onClick={() => hibiki.app.relaunch()}
-                  className="mt-2 rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"
+                  className="mt-2 rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14]"
                 >
                   {t("settings.diagnostics.saveMemoryRestart")}
                 </button>
@@ -522,11 +522,11 @@ function BackupSection() {
     <SettingsSection>
       <SettingsRow icon={<DatabaseBackup className="h-[18px] w-[18px]" strokeWidth={2} />}>
         <p className="text-sm font-semibold text-text">{t("settings.data.backup")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.data.backupHint")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.data.backupHint")}</p>
         <button
           onClick={handleCreate}
           disabled={busy}
-          className="mt-3 rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
+          className="mt-3 rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
         >
           {t("settings.data.backupAction")}
         </button>
@@ -534,18 +534,18 @@ function BackupSection() {
 
       <SettingsRow icon={<RotateCcw className="h-[18px] w-[18px]" strokeWidth={2} />}>
         <p className="text-sm font-semibold text-text">{t("settings.data.restore")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.data.restoreHint")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.data.restoreHint")}</p>
         {confirmingRestore ? (
           <div className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 dark:border-rose-400/20 dark:bg-rose-400/5">
-            <p className="flex items-start gap-1.5 text-xs leading-relaxed text-rose-700 dark:text-rose-200">
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-rose-700 dark:text-rose-200">
+              <TriangleAlert className="mt-1 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               {t("settings.data.restoreConfirm")}
             </p>
-            <div className="mt-2.5 flex gap-2">
-              <button onClick={handleRestore} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+            <div className="mt-3 flex gap-2">
+              <button onClick={handleRestore} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
                 {t("settings.data.restoreConfirmAction")}
               </button>
-              <button onClick={() => setConfirmingRestore(false)} disabled={busy} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">
+              <button onClick={() => setConfirmingRestore(false)} disabled={busy} className="rounded-lg px-3 py-2 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">
                 {t("common.cancel")}
               </button>
             </div>
@@ -554,7 +554,7 @@ function BackupSection() {
           <button
             onClick={() => setConfirmingRestore(true)}
             disabled={busy}
-            className="mt-3 rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
+            className="mt-3 rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50"
           >
             {t("settings.data.restoreAction")}
           </button>
@@ -568,7 +568,7 @@ function BackupSection() {
       )}
 
       {version && (
-        <p className="flex select-text items-center gap-1.5 px-1 text-xs text-muted">
+        <p className="flex select-text items-center gap-2 px-1 text-xs text-muted">
           <Info className="h-3 w-3 shrink-0" strokeWidth={2} />
           {/* The build id (commit + day, baked in by vite) makes two builds of the same version
               tellable apart - the line to read out when reporting "nothing changed". */}
@@ -611,21 +611,21 @@ function TrackingSection() {
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text">AniList</p>
             {user ? (
-              <div className="mt-2 flex items-center gap-2.5">
+              <div className="mt-2 flex items-center gap-3">
                 {user.avatarUrl
                   ? <img src={user.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                   : <span className="h-8 w-8 shrink-0 rounded-full bg-text/10" />}
                 <span className="truncate text-sm font-semibold text-text">{user.name}</span>
               </div>
             ) : (
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">{data.configured ? t("tracking.anilist.signedOutHint") : t("tracking.anilist.notConfigured")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{data.configured ? t("tracking.anilist.signedOutHint") : t("tracking.anilist.notConfigured")}</p>
             )}
           </div>
           {user && (
             <button
               onClick={() => signOut.mutate()}
               disabled={signOut.isPending}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-50"
+              className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={2} />
               {t("tracking.anilist.signOut")}
@@ -633,8 +633,8 @@ function TrackingSection() {
           )}
         </div>
         {data.needsSignIn && (
-          <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-amber-600 dark:text-amber-300">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-amber-600 dark:text-amber-300">
+            <TriangleAlert className="mt-1 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             {t("tracking.anilist.expired")}
           </p>
         )}
@@ -642,7 +642,7 @@ function TrackingSection() {
           <button
             onClick={() => signIn.mutate()}
             disabled={signIn.isPending}
-            className="mt-3 flex items-center gap-2 rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2"
+            className="mt-3 flex items-center gap-2 rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2"
           >
             <LogIn className="h-4 w-4" strokeWidth={2} />
             {data.needsSignIn ? t("tracking.anilist.signInAgain") : t("tracking.anilist.signIn")}
@@ -651,8 +651,8 @@ function TrackingSection() {
         {waiting && !user && <p className="mt-2 text-xs leading-relaxed text-muted">{t("tracking.anilist.waiting")}</p>}
         {data.signInError && <p className="mt-2 select-text text-xs leading-relaxed text-rose-500">{t("tracking.anilist.signInFailed", { error: data.signInError })}</p>}
         {user && !data.needsSignIn && (
-          <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted">
+            <Info className="mt-1 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             {t("tracking.anilist.howItWorks")}
           </p>
         )}
@@ -691,7 +691,7 @@ function TrackingImportRow() {
   return (
     <SettingsRow icon={<ArrowDownToLine className="h-[18px] w-[18px]" strokeWidth={2} />}>
       <p className="text-sm font-semibold text-text">{t("tracking.import.title")}</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("tracking.import.hint")}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{t("tracking.import.hint")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <SelectDropdown
           className="min-w-[12rem] flex-1"
@@ -710,7 +710,7 @@ function TrackingImportRow() {
         <button
           onClick={() => run.mutate()}
           disabled={run.isPending || !sourceId}
-          className="rounded-lg bg-text/[.08] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2"
+          className="rounded-lg bg-text/[.08] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2"
         >
           {t("tracking.import.action")}
         </button>
@@ -718,7 +718,7 @@ function TrackingImportRow() {
       {run.isPending && progress && progress.total > 0 && (
         <div className="mt-3">
           <p className="text-xs tabular-nums text-muted">{t("tracking.import.running", { done: progress.done, total: progress.total })}</p>
-          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-text/10">
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-text/10">
             <div className="h-full rounded-full bg-accent-solid transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
           </div>
         </div>
@@ -730,11 +730,11 @@ function TrackingImportRow() {
           {report.failed > 0 && <p className="mt-1 text-muted">{t("tracking.import.failed", { count: report.failed })}</p>}
           {report.unmatched.length > 0 && (
             <>
-              <button onClick={() => setUnmatchedOpen((v) => !v)} className="mt-1.5 inline-flex items-center gap-1 font-semibold text-muted transition-colors hover:text-text">
+              <button onClick={() => setUnmatchedOpen((v) => !v)} className="mt-2 inline-flex items-center gap-1 font-semibold text-muted transition-colors hover:text-text">
                 {t("tracking.import.unmatched", { source: sourceName })}
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", unmatchedOpen && "rotate-180")} strokeWidth={2.5} />
               </button>
-              {unmatchedOpen && <ul className="mt-1.5 max-h-56 select-text list-disc space-y-0.5 overflow-y-auto pl-4 text-muted">{report.unmatched.map((name) => <li key={name}>{name}</li>)}</ul>}
+              {unmatchedOpen && <ul className="mt-2 max-h-56 select-text list-disc space-y-1 overflow-y-auto pl-4 text-muted">{report.unmatched.map((name) => <li key={name}>{name}</li>)}</ul>}
             </>
           )}
         </div>
@@ -762,7 +762,7 @@ function HomeSortSection() {
     <SettingsSection>
       <SettingsRow icon={<ArrowUpDown className="h-[18px] w-[18px]" strokeWidth={2} />}>
         <p className="text-sm font-semibold text-text">{t("settings.home.sort")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.home.sortHint", { source: source.name })}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.home.sortHint", { source: source.name })}</p>
         <SelectDropdown
           className="mt-3"
           value={homeSortBySource[source.id] ?? ""}
@@ -787,7 +787,7 @@ function ChoiceButtons<T extends string>({ value, options, onChange }: { value: 
           key={option.id}
           onClick={() => onChange(option.id)}
           className={cn(
-            "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+            "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
             value === option.id ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
           )}
         >
@@ -828,7 +828,7 @@ function ChoiceRow<T extends string>({ icon, title, hint, status, value, options
         {tile}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-text">{title}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{hint}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{hint}</p>
           {status && <p className="mt-1 text-xs text-muted">{status}</p>}
         </div>
         <SelectDropdown className="w-44 shrink-0" value={value} placeholder="" options={options} onChange={(id) => onChange(id as T)} />
@@ -841,7 +841,7 @@ function ChoiceRow<T extends string>({ icon, title, hint, status, value, options
         {tile}
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-text">{title}</span>
-          {status && <span className="mt-0.5 block text-xs text-muted">{status}</span>}
+          {status && <span className="mt-1 block text-xs text-muted">{status}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-1 text-sm text-muted">
           {current}
@@ -905,7 +905,7 @@ function CacheRow() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{t("settings.network.cache")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+          <p className="mt-1 text-xs leading-relaxed text-muted">
             {t(hibiki.app.clearHttpCache ? "settings.network.cacheHint" : "settings.network.cacheHintMobile")}
           </p>
           <p className="mt-1 text-xs text-muted">{size.data === undefined ? "…" : t("settings.network.cacheSize", { size: formatBytes(size.data) })}</p>
@@ -913,7 +913,7 @@ function CacheRow() {
         <button
           onClick={() => clear.mutate()}
           disabled={clear.isPending}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
         >
           {t("settings.network.cacheClear")}
         </button>
@@ -937,7 +937,7 @@ function DownloadsStorageRow() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{t("downloads.title")}</p>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted">
             {episodes.data === undefined
               ? "…"
               : list.length === 0
@@ -947,14 +947,14 @@ function DownloadsStorageRow() {
         </div>
         <button
           onClick={() => void navigate({ to: "/downloads" })}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
         >
           {t("settings.network.downloadsOpen")}
         </button>
       </div>
       {/* Each title's share, the biggest first. */}
       {shares.length > 0 && (
-        <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+        <div className="mt-3 flex h-1.5 gap-1 overflow-hidden rounded-full">
           {shares.map(([key, bytes], index) => (
             <span key={key} className="h-full rounded-full bg-accent" style={{ flexGrow: Math.max(bytes, 1), flexBasis: 0, opacity: Math.max(0.25, 1 - index * 0.2) }} />
           ))}
@@ -978,11 +978,11 @@ function TrafficRow() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{t("settings.network.trafficTitle")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.network.trafficHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.network.trafficHint")}</p>
         </div>
         <button
           onClick={resetTrafficStats}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.08]"
         >
           {t("settings.network.trafficReset")}
         </button>
@@ -1002,12 +1002,12 @@ function CloudflareResetRow() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{t("settings.network.cloudflareReset")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t(reset.isSuccess ? "settings.network.cloudflareResetDone" : "settings.network.cloudflareResetHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t(reset.isSuccess ? "settings.network.cloudflareResetDone" : "settings.network.cloudflareResetHint")}</p>
         </div>
         <button
           onClick={() => reset.mutate()}
           disabled={reset.isPending}
-          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-text/[.05] px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-text/[.08] disabled:opacity-50"
         >
           {t("settings.network.cloudflareResetButton")}
         </button>
@@ -1028,7 +1028,7 @@ function ProxyRow() {
   return (
     <SettingsRow icon={<Globe className="h-[18px] w-[18px]" strokeWidth={2} />}>
       <p className="text-sm font-semibold text-text">{t("settings.network.proxy")}</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.network.proxyHint")}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.network.proxyHint")}</p>
       <input
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -1041,7 +1041,7 @@ function ProxyRow() {
           valid ? "border-text/10" : "border-red-500/60",
         )}
       />
-      {!valid && <p className="mt-1.5 text-xs text-red-400">{t("settings.network.proxyInvalid")}</p>}
+      {!valid && <p className="mt-2 text-xs text-red-400">{t("settings.network.proxyInvalid")}</p>}
     </SettingsRow>
   );
 }
@@ -1058,7 +1058,7 @@ function UpscaleRow() {
   return (
     <SettingsRow icon={<Sparkles className="h-[18px] w-[18px]" strokeWidth={2} />}>
       <p className="text-sm font-semibold text-text">{t("settings.player.upscale")}</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">{t(available ? "settings.player.upscaleHint" : "settings.player.upscaleUnavailable")}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{t(available ? "settings.player.upscaleHint" : "settings.player.upscaleUnavailable")}</p>
       {available && (
         <ChoiceButtons
           value={upscale}
@@ -1150,7 +1150,7 @@ function AiSection() {
       <SettingsGroup>
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.baseUrl")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.baseUrlHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.ai.baseUrlHint")}</p>
           <input
             value={baseUrl}
             onChange={(e) => { setBaseUrl(e.target.value); if (status.kind === "ok") setStatus({ kind: "idle" }); }}
@@ -1161,7 +1161,7 @@ function AiSection() {
         </div>
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.key")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{hasStoredKey ? t("settings.ai.keyHintStored") : t("settings.ai.keyHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{hasStoredKey ? t("settings.ai.keyHintStored") : t("settings.ai.keyHint")}</p>
           <input
             value={apiKey}
             onChange={(e) => { setApiKey(e.target.value); if (status.kind === "ok") setStatus({ kind: "idle" }); }}
@@ -1173,7 +1173,7 @@ function AiSection() {
         </div>
         <div className="px-4 py-3">
           <p className="text-sm font-semibold text-text">{t("settings.ai.model")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.modelHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.ai.modelHint")}</p>
           {models.length > 1 ? (
             <select
               value={models.includes(model) ? model : ""}
@@ -1198,7 +1198,7 @@ function AiSection() {
             type="button"
             onClick={() => void test()}
             disabled={status.kind === "testing" || !configured}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" strokeWidth={2} />
             {status.kind === "testing" ? t("settings.ai.testing") : t("settings.ai.test")}
@@ -1211,12 +1211,12 @@ function AiSection() {
         <SettingsGroup>
           <div className="px-4 py-3">
             <p className="text-sm font-semibold text-text">{t("settings.ai.summaryTitle")}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.ai.summaryHint")}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.ai.summaryHint")}</p>
             <button
               type="button"
               onClick={() => void askSummary()}
               disabled={summaryBusy || !configured}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-3 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
             >
               {summaryBusy ? t("settings.ai.thinking") : t("settings.ai.askSummary")}
             </button>
@@ -1444,7 +1444,7 @@ export function SettingsPage() {
       <MobilePageHeader title={mobileOpen?.label ?? t("nav.settings")} parent="/profile" onBack={mobileOpen ? () => openMobileCategory(null) : undefined} />
     </div>}
     {isMobile && !mobileOpen && <MobileSettingsList categories={categories} onOpen={openMobileCategory} />}
-    <nav className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border px-3 py-8 mobile:hidden">
+    <nav className="flex w-56 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border px-3 py-8 mobile:hidden">
       {categories.map((c) => (
         <SettingsCategoryButton key={c.id} active={activeCategory === c.id} icon={c.icon} label={c.label} onClick={() => setCategory(c.id)} />
       ))}
@@ -1469,9 +1469,9 @@ export function SettingsPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-text">{t("settings.appearance.theme")}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.appearance.themeHint")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.appearance.themeHint")}</p>
             </div>
-            <div className="flex shrink-0 rounded-lg bg-text/[.05] p-0.5">
+            <div className="flex shrink-0 rounded-lg bg-text/[.05] p-1">
               <ThemeOption active={theme === "light"} icon={Sun} label={t("settings.appearance.light")} onClick={() => setTheme("light")} />
               <ThemeOption active={theme === "dark"} icon={Moon} label={t("settings.appearance.dark")} onClick={() => setTheme("dark")} />
             </div>
@@ -1480,7 +1480,7 @@ export function SettingsPage() {
 
         <SettingsRow icon={<Palette className="h-[18px] w-[18px]" strokeWidth={2} />}>
           <p className="text-sm font-semibold text-text">{t("settings.appearance.accentColor")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.appearance.accentColorHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.appearance.accentColorHint")}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {ACCENT_PRESETS.map((color) => (
               <AccentSwatch key={color} color={color} active={(accentColor ?? defaultAccent) === color} onClick={() => setAccentColor(color === defaultAccent ? null : color)} />
@@ -1498,7 +1498,7 @@ export function SettingsPage() {
 
         <SettingsRow icon={<Sparkles className="h-[18px] w-[18px]" strokeWidth={2} />}>
           <p className="text-sm font-semibold text-text">{t("settings.appearance.backgroundTheme")}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("settings.appearance.backgroundThemeHint")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.appearance.backgroundThemeHint")}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <BackgroundThemeSwatch active={backgroundTheme === null} onClick={() => setBackgroundTheme(null)} label={t("settings.appearance.backgroundThemeNone")} />
             {BACKGROUND_THEME_PRESETS.map((preset) => (
@@ -1512,7 +1512,7 @@ export function SettingsPage() {
               label={t("settings.appearance.backgroundThemeCustom")}
             />
             {backgroundTheme === CUSTOM_BACKGROUND_THEME_ID && (
-              <div className="flex items-center gap-1.5 pl-1">
+              <div className="flex items-center gap-2 pl-1">
                 <GradientStopSwatch
                   value={customBackgroundGradient?.from ?? DEFAULT_ACCENT}
                   onCommit={(from) => setCustomBackgroundGradient({ from, to: customBackgroundGradient?.to ?? DEFAULT_ACCENT })}
@@ -1534,14 +1534,14 @@ export function SettingsPage() {
       {activeCategory === "general" && (
       <SettingsSection>
         {isMobile ? <MobileLanguagePicker /> : <SettingsRow icon={<Languages className="h-[18px] w-[18px]" strokeWidth={2} />}>
-          <p className="mb-2.5 text-sm font-semibold text-text">{t("settings.language")}</p>
+          <p className="mb-3 text-sm font-semibold text-text">{t("settings.language")}</p>
           <div className="flex flex-wrap gap-2">
             {SUPPORTED_LOCALES.map((locale) => (
               <button
                 key={locale}
                 onClick={() => setLocale(locale)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+                  "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
                   i18n.language === locale ? "bg-accent text-accent-fg" : "bg-text/[.05] text-muted hover:bg-text/[.08] hover:text-text",
                 )}
               >
@@ -1686,7 +1686,7 @@ function MobileSettingsList({ categories, onOpen }: {
             key={id}
             type="button"
             onClick={() => onOpen(id)}
-            className={cn("flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-text/[.06]", index > 0 && "border-t border-border")}
+            className={cn("flex w-full items-center gap-4 px-4 py-4 text-left active:bg-text/[.06]", index > 0 && "border-t border-border")}
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-text/[.07] text-text"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">{label}</span>
@@ -1721,7 +1721,7 @@ function MobileVersionRow() {
       ? <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-400" />
       : <ChevronRight className="h-5 w-5 shrink-0 text-muted" strokeWidth={2} />)}
   </>;
-  const shell = "mt-3 flex w-full items-center gap-3.5 rounded-2xl border border-border bg-text/[.03] px-4 py-3.5 text-left";
+  const shell = "mt-3 flex w-full items-center gap-4 rounded-2xl border border-border bg-text/[.03] px-4 py-4 text-left";
   return update
     ? <button type="button" onClick={openSheet} className={cn(shell, "active:bg-text/[.06]")}>{content}</button>
     : <div className={shell}>{content}</div>;

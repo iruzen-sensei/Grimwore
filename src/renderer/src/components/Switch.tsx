@@ -27,7 +27,7 @@ export function Switch({ checked, onChange }: { checked: boolean; onChange: (che
           // (see AccentSwatch) otherwise blends straight into the card's own near-black background
           // or the white thumb sitting on top of it, leaving no visible edge to tell the switch is
           // even there, let alone which state it's in.
-          "inline-flex h-6 w-10 items-center rounded-full border border-border p-0.5 transition-colors",
+          "inline-flex h-6 w-10 items-center rounded-full border border-border p-1 transition-colors",
           checked ? "bg-accent" : "bg-text/[.12]",
         )}
       >

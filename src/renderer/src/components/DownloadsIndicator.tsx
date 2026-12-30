@@ -121,11 +121,11 @@ export function DownloadsButton({ variant, className }: { variant: "artwork" | "
                 transition={{ type: "spring", stiffness: 500, damping: 45 }}
                 className="app-no-drag absolute right-0 top-9 z-50 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
               >
-                <div className="px-4 pb-1 pt-3.5 text-sm font-semibold text-text"><PanelHeader /></div>
+                <div className="px-4 pb-1 pt-4 text-sm font-semibold text-text"><PanelHeader /></div>
                 <div className="max-h-[min(68vh,560px)] overflow-y-auto px-4 pb-2">
                   <DownloadsPanel onNavigate={() => setOpen(false)} />
                 </div>
-                <div className="border-t border-border px-4 py-2.5">
+                <div className="border-t border-border px-4 py-3">
                   <SavedLink onNavigate={() => setOpen(false)} />
                 </div>
               </motion.div>
@@ -201,7 +201,7 @@ function ModeIcon({ mode, small }: { mode: Mode; small: boolean }) {
 function SavedLink({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation();
   return (
-    <Link to="/downloads" onClick={onNavigate} className="flex items-center gap-2.5 py-1 text-[13px] font-semibold text-muted transition-colors hover:text-text">
+    <Link to="/downloads" onClick={onNavigate} className="flex items-center gap-3 py-1 text-[13px] font-semibold text-muted transition-colors hover:text-text">
       <HardDrive className="h-4 w-4 shrink-0" strokeWidth={2} />
       <span className="flex-1">{t("downloads.title")}</span>
       <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
@@ -316,7 +316,7 @@ function PillButton({ onClick, danger = false, icon: Icon, filled = false, child
       type="button"
       onClick={onClick}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-3 text-[12px] font-semibold transition-colors",
+        "flex shrink-0 items-center gap-2 rounded-full py-1 pl-3 pr-3 text-[12px] font-semibold transition-colors",
         danger ? "bg-rose-500/15 text-rose-400 hover:bg-rose-500/25" : "bg-text/[.06] text-text/80 hover:bg-text/[.1] hover:text-text active:bg-text/[.12]",
       )}
     >
@@ -356,7 +356,7 @@ function TitleSection({ group, posterUrl, onNavigate }: { group: TitleGroup; pos
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" strokeWidth={2.2} />
       </button>
-      <div className="mt-1.5 pl-[52px]">
+      <div className="mt-2 pl-[52px]">
         <AnimatePresence initial={false}>
           {shown.map((item) => <EpisodeRow key={downloadKeyId(item)} item={item} />)}
         </AnimatePresence>
@@ -386,7 +386,7 @@ function EpisodeRow({ item }: { item: ActiveDownload }) {
       transition={{ duration: 0.2 }}
       className="overflow-hidden"
     >
-      <div className="flex items-center gap-2 py-1.5">
+      <div className="flex items-center gap-2 py-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-[13px] font-semibold text-text/90">{item.episodeLabel}</span>
@@ -398,7 +398,7 @@ function EpisodeRow({ item }: { item: ActiveDownload }) {
               )}
             </span>
           </div>
-          <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-text/[.08]">
+          <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-text/[.08]">
             <div
               className={cn("h-full rounded-full transition-[width] duration-300", downloading ? "bg-accent" : "bg-text/30")}
               style={{ width: `${item.status === "queued" ? 0 : Math.max(2, item.percent)}%` }}
@@ -444,14 +444,14 @@ function FailedSection({ failed }: { failed: FailedDownload[] }) {
   const dismiss = useActiveDownloadsStore((s) => s.dismiss);
   return (
     <section className="mt-1 border-t border-border/70 pt-3">
-      <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-rose-400">
+      <p className="mb-1 flex items-center gap-2 text-[12px] font-semibold text-rose-400">
         <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2.4} />
         {t("downloadsPanel.failed")}
       </p>
       {failed.map((item) => {
         const key = downloadKeyId(item);
         return (
-          <div key={key} className="flex items-center gap-2 py-1.5">
+          <div key={key} className="flex items-center gap-2 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold text-text/90">{item.animeTitle} · {item.episodeLabel}</p>
               <p className="truncate text-[12px] text-muted">{item.message ?? t("detail.episodeMenu.downloadUnsupported")}</p>

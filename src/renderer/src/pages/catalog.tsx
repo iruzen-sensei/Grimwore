@@ -139,9 +139,9 @@ function CatalogBody() {
       <PullToRefresh onRefresh={() => (source ? refetchFromFirstPage(queryClient, browseKey) : sources.refetch())} />
       {browseQuery && source && (
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-text">
+          <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-text">
             {t("catalog.tagResults", { tag: browseQuery })}
-            <button type="button" aria-label={t("catalog.clearTag")} onClick={() => setBrowseQuery("")} className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-accent/25">✕</button>
+            <button type="button" aria-label={t("catalog.clearTag")} onClick={() => setBrowseQuery("")} className="ml-1 rounded-full p-1 transition-colors hover:bg-accent/25">✕</button>
           </span>
         </div>
       )}
@@ -175,7 +175,7 @@ function CatalogBody() {
                     <button
                       onClick={() => fetchNextPage()}
                       disabled={isFetchingNextPage}
-                      className="rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50"
+                      className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50"
                     >
                       {t("catalogPage.loadMore")}
                     </button>
@@ -286,5 +286,5 @@ function VirtualGrid({ items }: { items: AnimeTitle[] }) {
   );
 }
 function EmptyState({ text }: { text: string }) { return <div className="py-16 text-center text-sm text-muted">{text}</div>; }
-function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }
+function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }
 

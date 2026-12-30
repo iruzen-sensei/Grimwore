@@ -116,7 +116,7 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 }
 
 // Same "6 full + a peek of the 7th" ratio the old hand-rolled version used (60px = 6 gaps of
-// gap-2.5/0.625rem, for a row that shows 7 cards' worth of width) - just expressed as a plain
+// gap-3/0.625rem, for a row that shows 7 cards' worth of width) - just expressed as a plain
 // Tailwind width class, like HorizontalScrollRow's other callers, instead of a CSS custom property.
 const RELATED_CARD_WIDTH_CLASSES = "w-[calc((100%-6*0.625rem)/6.2)] mobile:w-[30vw]";
 
@@ -157,7 +157,7 @@ function TitleStrip({ items, sourceId, currentAnimeId, heading }: { items: Relat
           {/* The hover frame is its own layer inside the clip, not a ring on the outside of it: drawn
               by the same box on all four sides, so it is even all the way round. */}
           <div className="pointer-events-none absolute inset-0 rounded-xl border-[1.7px] border-transparent transition-colors duration-200 group-hover:border-accent" />
-          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-1 text-[11px] font-semibold text-white/85">
+          {isCurrent && <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-[11px] font-semibold text-white/85">
             <Eye className="h-3 w-3" strokeWidth={2.5} />
             {t("detail.relatedHere")}
           </div>}
@@ -423,7 +423,7 @@ function AnimeDetailPage() {
               <div className="flex min-w-0 flex-1">
                 {groups.length > 1 && <GroupDropdown groups={groups} activeGroupId={activeGroup?.id} onSelect={setActiveGroupId} />}
                 {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
-                  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-text/[.06] px-3 py-1.5 text-[13px] font-semibold text-muted">
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-text/[.06] px-3 py-2 text-[13px] font-semibold text-muted">
                     <Mic className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span className="truncate">{groups[0].title}{groups[0].qualityLabel ? ` · ${groups[0].qualityLabel}` : ""}</span>
                   </span>
@@ -457,13 +457,13 @@ function AnimeDetailPage() {
             {groups.length > 1 && <GroupDropdown groups={groups} activeGroupId={activeGroup?.id} onSelect={setActiveGroupId} align="right" />}
             {/* One dub is not a choice: named, but not something to press. */}
             {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
-              <span className="flex items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted">
+              <span className="flex items-center gap-2 rounded-lg bg-text/[.06] px-4 py-2 text-sm font-semibold text-muted">
                 <Mic className="h-4 w-4" strokeWidth={2} />
                 {groups[0].title}{groups[0].qualityLabel ? ` · ${groups[0].qualityLabel}` : ""}
               </span>
             )}
             {activeGroup && activeGroup.episodes.length > 1 && (
-              <div className="flex rounded-lg bg-text/[.06] p-0.5">
+              <div className="flex rounded-lg bg-text/[.06] p-1">
                 {([["tiles", LayoutGrid], ["list", List]] as const).map(([view, Icon]) => (
                   <button
                     key={view}
@@ -480,7 +480,7 @@ function AnimeDetailPage() {
             {activeGroup && activeGroup.episodes.length > 1 && (
               <button
                 onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)}
-                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 <ArrowUpDown className="h-4 w-4" strokeWidth={2} />
                 {episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")}
@@ -501,7 +501,7 @@ function AnimeDetailPage() {
         {groupsQuery.isLoading && <div className="text-sm text-muted">{t("detail.loadingEpisodes")}</div>}
         {groupsQuery.isError && <ErrorBanner message={(groupsQuery.error as Error).message} />}
         {groups.length === 0 && !groupsQuery.isLoading && !groupsQuery.isError && <div className="text-sm text-muted">{t("detail.noEpisodesYet")}</div>}
-        {activeGroup && <div className={cn("grid gap-2.5 mobile:gap-2", episodesView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(72px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
+        {activeGroup && <div className={cn("grid gap-3 mobile:gap-2", episodesView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(72px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
           {foldEpisodes(orderEpisodes(activeGroup.episodes, episodesNewestFirst), episodesView, episodesExpanded).map((ep) => (
             <EpisodeChip
               key={ep.id}
@@ -548,7 +548,7 @@ function AnimeDetailPage() {
         {isMobile && activeGroup && activeGroup.episodes.length > foldedCount(episodesView) && (
           <button
             onClick={() => setEpisodesExpanded((open) => !open)}
-            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-text/15 bg-text/[.06] py-2.5 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-text/15 bg-text/[.06] py-3 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
           >
             {episodesExpanded ? t("detail.relatedShowLess") : t("detail.relatedShowMore", { count: activeGroup.episodes.length - foldedCount(episodesView) })}
             <ChevronDown className={cn("h-4 w-4 transition-transform", episodesExpanded && "rotate-180")} strokeWidth={2.25} />
@@ -601,7 +601,7 @@ function AnimeDetailPage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-          className="fixed inset-x-3 z-40 flex items-center gap-2.5"
+          className="fixed inset-x-3 z-40 flex items-center gap-3"
           style={{ bottom: "calc(0.75rem + var(--safe-bottom))" }}
         >
           <LibraryButton category={libraryEntry?.category ?? null} onSelect={setLibraryCategory} onRemove={removeFromLibrary} />
@@ -611,7 +611,7 @@ function AnimeDetailPage() {
               params={{ sourceId, animeId, groupId: activeGroup.id, episodeId: continueTarget.episode.id }}
               className="flex h-[3.25rem] min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold text-zinc-900 shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-[0.98]"
             >
-              <Play className="ml-0.5 h-4 w-4 shrink-0 fill-current" strokeWidth={0} />
+              <Play className="ml-1 h-4 w-4 shrink-0 fill-current" strokeWidth={0} />
               <span className="truncate">{continueTarget.label}</span>
             </Link>
           ) : (
@@ -741,7 +741,7 @@ function EpisodeChip({
           params={{ sourceId, animeId, groupId, episodeId: episode.id }}
           className={cn(
             "group relative flex overflow-hidden rounded-xl border transition-colors",
-            view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-3.5 px-3.5",
+            view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-4 px-4",
             isNext ? "border-accent/70 bg-accent/[.09]" : watched ? "border-border bg-text/[.02] opacity-60 hover:opacity-100" : "border-border bg-text/[.04] hover:border-accent/40 hover:bg-text/[.07]",
           )}
         >
@@ -752,7 +752,7 @@ function EpisodeChip({
             <span className="relative flex h-9 w-full items-center justify-center">
               <span className={cn("text-xl font-bold leading-none tabular-nums transition-[opacity,transform] duration-200 group-hover:scale-75 group-hover:opacity-0", isNext || percent > 0 ? "text-accent-text" : watched ? "text-muted" : "text-text")}>{episode.number}</span>
               <span className="absolute flex h-9 w-9 scale-75 items-center justify-center rounded-full bg-accent text-accent-fg opacity-0 shadow-lg transition-[opacity,transform] duration-200 group-hover:scale-100 group-hover:opacity-100">
-                <Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />
+                <Play className="ml-1 h-4 w-4 fill-current" strokeWidth={0} />
               </span>
             </span>
           )}
@@ -761,7 +761,7 @@ function EpisodeChip({
               <span className="line-clamp-1 select-text text-sm font-semibold text-text/90">{subtitle ?? t("detail.episodeFallback", { number: episode.number })}</span>
               {/* What became of it, in words: the row has room for one short line and this is the one worth having. */}
               {(watched || percent > 0 || isNext || isDownloaded || download?.status === "done") && (
-                <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">
+                <span className="mt-1 line-clamp-1 text-[11px] text-muted">
                   {watched ? t("detail.episodeStatus.watched") : percent > 0 ? t("detail.episodeStatus.progress", { percent: Math.round(percent) }) : isNext ? t("detail.episodeStatus.next") : t("detail.episodeStatus.downloaded")}
                 </span>
               )}
@@ -774,7 +774,7 @@ function EpisodeChip({
           {isFavorite && view === "tiles" && <Heart className="absolute left-1.5 top-1.5 h-3 w-3 shrink-0 fill-rose-400 text-rose-400" strokeWidth={0} />}
           <span
             className={cn(
-              "flex items-center gap-1.5 transition-transform duration-200",
+              "flex items-center gap-2 transition-transform duration-200",
               view === "tiles" ? "absolute right-1.5 top-1.5 gap-1" : "shrink-0",
               // Pinned to the row's right edge same as always; on hover they just make room for
               // the play button rather than it landing on top of them or them vanishing outright.
@@ -835,7 +835,7 @@ function EpisodeChip({
                     {!queued && (
                       <ContextMenu.Item
                         onSelect={() => (downloading ? hibiki.downloads.pause(sourceId, animeId, episode.id) : hibiki.downloads.resume(sourceId, animeId, episode.id))}
-                        className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                        className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                       >
                         {downloading ? <Pause className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} /> : <Play className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />}
                         {(downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload"))} · {downloadPercent}%
@@ -843,7 +843,7 @@ function EpisodeChip({
                     )}
                     <ContextMenu.Item
                       onSelect={() => hibiki.downloads.cancel(sourceId, animeId, episode.id)}
-                      className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                      className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                     >
                       <X className="h-4 w-4 shrink-0" strokeWidth={2} />
                       {t("detail.episodeMenu.cancelDownload")}
@@ -852,7 +852,7 @@ function EpisodeChip({
                 ) : isDownloaded ? (
                   <ContextMenu.Item
                     onSelect={onRemoveDownload}
-                    className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
                     {t("detail.episodeMenu.removeDownload")}
@@ -860,7 +860,7 @@ function EpisodeChip({
                 ) : (
                   <ContextMenu.Item
                     onSelect={onDownload}
-                    className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                   >
                     <Download className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
                     {t("detail.episodeMenu.download")}
@@ -868,7 +868,7 @@ function EpisodeChip({
                 )}
                 <ContextMenu.Item
                   onSelect={() => toggleFavorite(favoriteKey)}
-                  className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                 >
                   <Heart className={cn("h-4 w-4 shrink-0", isFavorite ? "fill-rose-400 text-rose-400" : "text-muted")} strokeWidth={2} />
                   {isFavorite ? t("detail.episodeMenu.favoriteRemove") : t("detail.episodeMenu.favoriteAdd")}
@@ -879,7 +879,7 @@ function EpisodeChip({
                 {!watched && (
                   <ContextMenu.Item
                     onSelect={onMarkWatched}
-                    className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                   >
                     <Eye className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
                     {t("detail.episodeMenu.markWatched")}
@@ -888,7 +888,7 @@ function EpisodeChip({
                 {progress && (
                   <ContextMenu.Item
                     onSelect={onClearProgress}
-                    className="flex cursor-default items-center gap-2.5 px-3.5 py-2.5 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
                   >
                     <Eraser className="h-4 w-4 shrink-0" strokeWidth={2} />
                     {t("detail.episodeMenu.clearProgress")}
@@ -963,30 +963,30 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
       <TitleCover anime={anime} title={title} onPosterClick={onPosterClick} className="w-[34vw] max-w-[9rem]" />
       <div className="flex min-w-0 flex-1 flex-col items-start text-left">
       <h1 className={cn("flex select-text items-center text-[22px] font-bold leading-[1.12] tracking-[-.02em] text-text", headingReserve)}>{titleHeading}</h1>
-      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-medium text-muted">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
         {anime.year ? <span>{anime.year}</span> : null}
         {anime.type && <>{anime.year ? <Dot /> : null}<span className="uppercase">{anime.type}</span></>}
         {episodesLabel && <><Dot /><span>{episodesLabel}</span></>}
         {/* The status belongs with the year and type: a badge on a line of its own read as stranded. */}
-        {statusLabel && <span className={cn("ml-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", anime.status === "ongoing" ? "bg-accent/15 text-accent-text" : "bg-text/10 text-muted")}>{statusLabel}</span>}
+        {statusLabel && <span className={cn("ml-1 rounded-md px-2 py-1 text-[11px] font-semibold", anime.status === "ongoing" ? "bg-accent/15 text-accent-text" : "bg-text/10 text-muted")}>{statusLabel}</span>}
       </div>
       {/* The crowd's scores belong with the title's facts, so even a single one reads as part of
           them - a line of its own below looked stranded on the many sources with no Rate button. */}
-      {(anime.ratings?.length ?? 0) > 0 && <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-muted">
+      {(anime.ratings?.length ?? 0) > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
         <SourceRatings ratings={anime.ratings ?? []} />
       </div>}
       {/* This user's own score (a chip, first so its star panel opens on screen), the next episode. */}
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs empty:hidden">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs empty:hidden">
         {source && <RatingButton source={source} animeId={animeId} />}
         <TrackerLinkButton sourceId={sourceId} animeId={animeId} searchName={anime.englishName || anime.originalName || title} inLibrary={libraryCategory !== null} />
-        {nextEpisodeLabel && <span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span>}
+        {nextEpisodeLabel && <span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-2 py-1 text-[11px] font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span>}
       </div>
       </div>
     </div>
     {/* One line the thumb scrolls, instead of genres wrapping into a block of chips. */}
-    {anime.genres && anime.genres.length > 0 && <div className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
+    {anime.genres && anime.genres.length > 0 && <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
     <RecommendationNote sourceId={sourceId} animeId={animeId} className="mt-3 text-left" />
-    {anime.description && <div className="mt-3.5 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
+    {anime.description && <div className="mt-4 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
       <p ref={descriptionRef} className="select-text text-[13.5px] leading-[1.55] text-muted">{anime.description}</p>
     </div>}
     {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1 flex min-h-11 items-center gap-1 py-1 text-xs font-semibold text-text/70">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
@@ -1008,23 +1008,23 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
           {anime.year ? <span>{anime.year}</span> : null}
           {anime.type && <>{anime.year ? <Dot /> : null}<span className="uppercase">{anime.type}</span></>}
-          {statusLabel && <><Dot /><span className={cn("rounded-md px-1.5 py-0.5 font-semibold", anime.status === "ongoing" ? "bg-accent/15 text-accent-text" : "bg-text/10 text-muted")}>{statusLabel}</span></>}
+          {statusLabel && <><Dot /><span className={cn("rounded-md px-2 py-1 font-semibold", anime.status === "ongoing" ? "bg-accent/15 text-accent-text" : "bg-text/10 text-muted")}>{statusLabel}</span></>}
           {episodesLabel && <><Dot /><span>{episodesLabel}</span></>}
           {/* Fixed emerald, not the app's own accent color - mirrors Android's "next episode"
               pill, which is deliberately always green regardless of the current theme. */}
-          {nextEpisodeLabel && <><Dot /><span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-1.5 py-0.5 font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span></>}
+          {nextEpisodeLabel && <><Dot /><span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-2 py-1 font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span></>}
           {/* The scores a card in any list already shows - the page that a card leads to was the
               one place they were missing. */}
           {(anime.ratings?.length ?? 0) > 0 && <><Dot /><SourceRatings ratings={anime.ratings ?? []} /></>}
         </div>
-        {anime.genres && anime.genres.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
-        <RecommendationNote sourceId={sourceId} animeId={animeId} className="mt-3.5 text-left" />
+        {anime.genres && anime.genres.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
+        <RecommendationNote sourceId={sourceId} animeId={animeId} className="mt-4 text-left" />
         {anime.description && <div className="mt-4 max-w-2xl overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
           <p ref={descriptionRef} className="select-text text-sm leading-6 text-muted">{anime.description}</p>
         </div>}
-        {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted transition hover:text-text">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
+        {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted transition hover:text-text">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          {continueTarget ? <Link to="/watch/$sourceId/$animeId/$groupId/$episodeId" params={{ sourceId, animeId, groupId: continueTarget.groupId, episodeId: continueTarget.episodeId }} className="inline-flex items-center gap-2 rounded-xl bg-text px-5 py-3 text-sm font-semibold text-bg transition-opacity hover:opacity-90"><Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />{continueTarget.label}</Link>
+          {continueTarget ? <Link to="/watch/$sourceId/$animeId/$groupId/$episodeId" params={{ sourceId, animeId, groupId: continueTarget.groupId, episodeId: continueTarget.episodeId }} className="inline-flex items-center gap-2 rounded-xl bg-text px-5 py-3 text-sm font-semibold text-bg transition-opacity hover:opacity-90"><Play className="ml-1 h-4 w-4 fill-current" strokeWidth={0} />{continueTarget.label}</Link>
             : <span className="inline-flex items-center gap-2 rounded-xl bg-text/10 px-5 py-3 text-sm font-semibold text-muted">{t("detail.noEpisodes")}</span>}
           <LibraryButton category={libraryCategory} onSelect={onSetLibraryCategory} onRemove={onRemoveFromLibrary} />
           {source && <RatingButton source={source} animeId={animeId} />}
@@ -1098,10 +1098,10 @@ function FranchiseStrip({ related, sourceId, animeId, className }: { related: Re
           </div>
           <div className="min-w-0 flex-1 text-left">
             <p className="line-clamp-2 text-xs font-semibold leading-snug text-text">{item.title}</p>
-            {meta && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{meta}</p>}
+            {meta && <p className="mt-1 line-clamp-1 text-[11px] text-muted">{meta}</p>}
           </div>
         </>;
-        const base = "flex w-[11.5rem] shrink-0 items-center gap-2.5 rounded-xl p-1.5";
+        const base = "flex w-[11.5rem] shrink-0 items-center gap-3 rounded-xl p-2";
         return item.id === animeId
           ? <div key={item.id} ref={currentRef as React.RefObject<HTMLDivElement>} aria-current="true" className={cn(base, "bg-accent/15 ring-1 ring-accent/60")}>{inner}</div>
           : <Link key={item.id} to="/anime/$sourceId/$animeId" params={{ sourceId, animeId: item.id }} title={item.title} className={cn(base, "bg-text/[.04] opacity-75 ring-1 ring-border transition hover:bg-text/[.08] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none")}>{inner}</Link>;
@@ -1225,7 +1225,7 @@ function LibraryButton({ category, onSelect, onRemove }: { category: LibraryCate
                   <button
                     key={option}
                     onClick={() => { onSelect(option); setOpen(false); }}
-                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-text transition-colors hover:bg-text/[.06]"
                   >
                     <OptionIcon className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
                     <span className="flex-1">{t(LIBRARY_CATEGORY_LABEL_KEYS[option])}</span>
@@ -1236,7 +1236,7 @@ function LibraryButton({ category, onSelect, onRemove }: { category: LibraryCate
               {category && (
                 <button
                   onClick={() => { onRemove(); setOpen(false); }}
-                  className="flex w-full items-center gap-3 border-t border-border px-3.5 py-2.5 text-left text-sm text-rose-400 transition-colors hover:bg-text/[.06]"
+                  className="flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left text-sm text-rose-400 transition-colors hover:bg-text/[.06]"
                 >
                   <X className="h-4 w-4 shrink-0" strokeWidth={2} />
                   {t("detail.removeFromLibrary")}
@@ -1335,20 +1335,20 @@ function DownloadDialog({
 
       {groups.length > 1 && (
         <div className="mt-4">
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.translation")}</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.translation")}</p>
           <GroupDropdown groups={groups} activeGroupId={groupId} onSelect={(id) => { setGroupId(id); setVariantId(null); }} />
         </div>
       )}
 
       {!episode && offerUnwatched && (
         <div className="mt-4">
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.episodes")}</p>
-          <div className="flex rounded-lg bg-text/[.06] p-0.5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.episodes")}</p>
+          <div className="flex rounded-lg bg-text/[.06] p-1">
             {([[true, unwatched.length, "unwatched"], [false, missing.length, "all"]] as const).map(([value, count, key]) => (
               <button
                 key={key}
                 onClick={() => { setOnlyUnwatched(value); setVariantId(null); }}
-                className={cn("flex-1 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors", onlyUnwatched === value ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
+                className={cn("flex-1 rounded-md px-3 py-2 text-sm font-semibold transition-colors", onlyUnwatched === value ? "bg-text/[.12] text-text" : "text-muted hover:text-text")}
               >
                 {t(`detail.downloadDialog.${key}`)} <span className="tabular-nums opacity-60">{count}</span>
               </button>
@@ -1360,13 +1360,13 @@ function DownloadDialog({
       {!probe ? (
         <p className="mt-4 text-sm text-muted">{t("detail.downloadDialog.allDownloaded")}</p>
       ) : <div className="mt-4">
-        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.quality")}</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t("detail.downloadDialog.quality")}</p>
         {linksQuery.isLoading ? (
           <p className="text-sm text-muted">{t("detail.downloadDialog.loadingQualities")}</p>
         ) : linksQuery.isError ? (
           <div className="text-sm text-rose-400">
             <p>{cloudflareCheckOf(linksQuery.error) ? t("common.cloudflareBlocked", { host: cloudflareCheckOf(linksQuery.error)!.host }) : t("common.loadFailed", { message: (linksQuery.error as Error).message })}</p>
-            <CloudflareCheckButton error={linksQuery.error} className="mt-1.5 font-semibold underline underline-offset-2" />
+            <CloudflareCheckButton error={linksQuery.error} className="mt-2 font-semibold underline underline-offset-2" />
           </div>
         ) : unsupported ? (
           <p className="text-sm text-rose-400">{t("detail.episodeMenu.downloadUnsupported")}</p>
@@ -1378,7 +1378,7 @@ function DownloadDialog({
           <SelectDropdown options={variantOptions} value={selected?.id ?? ""} onChange={setVariantId} placeholder={t("detail.downloadDialog.quality")} />
         )}
         {linksQuery.isSuccess && !unsupported && subtitleNames.length > 0 && (
-          <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted">
             <Captions className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             {t("detail.downloadDialog.subtitles", { list: subtitleNames.join(", ") })}
           </p>
@@ -1390,11 +1390,11 @@ function DownloadDialog({
       )}
 
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onClose} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
+        <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
         {probe && <button
           onClick={onConfirm}
           disabled={!linksQuery.isSuccess || unsupported}
-          className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {onMobileData ? t("detail.downloadDialog.downloadAnyway") : episode ? t("detail.episodeMenu.download") : t("detail.downloadDialog.downloadCount", { count: targets.length })}
         </button>}
@@ -1442,7 +1442,7 @@ function Modal({ onDismiss, children }: { onDismiss: () => void; children: React
 }
 
 function Dot() { return <span className="h-0.5 w-0.5 rounded-full bg-muted" />; }
-function ErrorBanner({ message }: { message: string }) { const { t } = useTranslation(); const cloudflare = useCloudflareText(message); return <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} /><div className="min-w-0"><p>{cloudflare ?? t("common.loadFailed", { message })}</p><CloudflareCheckButton error={message} className="mt-2 font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white" /></div></div>; }
+function ErrorBanner({ message }: { message: string }) { const { t } = useTranslation(); const cloudflare = useCloudflareText(message); return <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200"><TriangleAlert className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} /><div className="min-w-0"><p>{cloudflare ?? t("common.loadFailed", { message })}</p><CloudflareCheckButton error={message} className="mt-2 font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white" /></div></div>; }
 // Phone: the shape of the phone's own layout (MobileOverview) - the desktop one's big poster and
 // right-hand column ran off the side of the screen.
 function MobileDetailSkeleton() {
@@ -1453,10 +1453,10 @@ function MobileDetailSkeleton() {
         <div className="h-5 w-4/5 rounded bg-text/[.08]" />
         <div className="mt-2 h-5 w-3/5 rounded bg-text/[.08]" />
         <div className="mt-3 h-3 w-2/5 rounded bg-text/[.06]" />
-        <div className="mt-2.5 h-5 w-20 rounded-md bg-text/[.06]" />
+        <div className="mt-3 h-5 w-20 rounded-md bg-text/[.06]" />
       </div>
     </div>
-    <div className="mt-4 flex gap-1.5">{[64, 88, 56, 72].map((w) => <div key={w} className="h-7 rounded-full bg-text/[.06]" style={{ width: w }} />)}</div>
+    <div className="mt-4 flex gap-2">{[64, 88, 56, 72].map((w) => <div key={w} className="h-7 rounded-full bg-text/[.06]" style={{ width: w }} />)}</div>
     <div className="mt-4 space-y-2"><div className="h-3 w-full rounded bg-text/[.06]" /><div className="h-3 w-full rounded bg-text/[.06]" /><div className="h-3 w-2/3 rounded bg-text/[.06]" /></div>
     <div className="mt-7 h-5 w-32 rounded bg-text/[.08]" />
     <div className="mt-3 grid grid-cols-4 gap-2">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-square rounded-xl bg-text/[.06]" />)}</div>
@@ -1507,10 +1507,10 @@ function NewEpisodesBell({ sourceId, animeId, ongoing, inWatching }: { sourceId:
       {batteryHint && (
         <Modal onDismiss={() => closeBatteryHint(false)}>
           <h2 className="text-base font-bold text-text">{t("newEpisodes.battery.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted">{t("newEpisodes.battery.hint")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{t("newEpisodes.battery.hint")}</p>
           <div className="mt-5 flex justify-end gap-2">
-            <button type="button" onClick={() => closeBatteryHint(false)} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("newEpisodes.battery.later")}</button>
-            <button type="button" onClick={() => closeBatteryHint(true)} className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90">{t("newEpisodes.battery.open")}</button>
+            <button type="button" onClick={() => closeBatteryHint(false)} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("newEpisodes.battery.later")}</button>
+            <button type="button" onClick={() => closeBatteryHint(true)} className="rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90">{t("newEpisodes.battery.open")}</button>
           </div>
         </Modal>
       )}
@@ -1601,7 +1601,7 @@ function RecommendationNote({ sourceId, animeId, className }: { sourceId: string
     text = <>{t("detail.recommended.similarBefore")}{name(reason.to[0])}{reason.to.length > 1 ? t("detail.recommended.similarMore", { count: reason.to.length - 1 }) : ""}{t("detail.recommended.similarAfter")}</>;
   } else if (reason.genres.length > 0) text = t("detail.recommended.genres", { genres: reason.genres.join(", ") });
   else text = t("detail.recommended.taste");
-  return <p className={cn("flex items-start gap-1.5 text-xs leading-relaxed text-muted", className)}>
+  return <p className={cn("flex items-start gap-2 text-xs leading-relaxed text-muted", className)}>
     <Sparkles className="mt-[3px] h-3 w-3 shrink-0 opacity-70" strokeWidth={2} />
     <span className="min-w-0">{text}</span>
   </p>;

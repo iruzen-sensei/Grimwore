@@ -79,7 +79,7 @@ export function CommentsSection({ source, animeId }: { source: SourceInfo; anime
         <button
           onClick={() => thread.fetchNextPage()}
           disabled={thread.isFetchingNextPage}
-          className="mt-6 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-60"
+          className="mt-6 rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06] hover:text-text disabled:opacity-60"
         >
           {thread.isFetchingNextPage ? t("detail.comments.loading") : t("detail.comments.loadMore")}
         </button>
@@ -130,7 +130,7 @@ function Comment({
           <CommentText text={comment.text} />
         </div>
 
-        <div className="mt-1.5 flex items-center gap-4">
+        <div className="mt-2 flex items-center gap-4">
           <Votes source={source} animeId={animeId} comment={comment} signedIn={signedIn} />
           {
             <button
@@ -250,7 +250,7 @@ function Composer({
           }}
           rows={compact ? 2 : 3}
           placeholder={t(parentId ? "detail.comments.replyPlaceholder" : "detail.comments.placeholder")}
-          className="w-full resize-none rounded-xl border border-border bg-text/[.03] py-2.5 pl-3 pr-12 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent/70"
+          className="w-full resize-none rounded-xl border border-border bg-text/[.03] py-3 pl-3 pr-12 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent/70"
         />
         <button
           type="submit"
@@ -354,7 +354,7 @@ function VoteButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold transition-colors",
+        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors",
         active ? activeClassName : "text-muted",
         disabled ? "cursor-default" : "hover:bg-text/[.06] hover:text-text",
       )}
@@ -373,10 +373,10 @@ function CommentText({ text }: { text: string }) {
           <span key={index} className="font-semibold text-accent-text">@{part.name}</span>
         ) : part.type === "spoiler" ? (
           <details key={index} className="inline">
-            <summary className="inline cursor-pointer rounded bg-text/[.12] px-1.5 py-0.5 text-xs font-semibold text-text/80 marker:content-none hover:bg-text/[.18]">
+            <summary className="inline cursor-pointer rounded bg-text/[.12] px-2 py-1 text-xs font-semibold text-text/80 marker:content-none hover:bg-text/[.18]">
               {part.label}
             </summary>
-            <span className="rounded bg-text/[.08] px-1 py-0.5">{part.value}</span>
+            <span className="rounded bg-text/[.08] px-1 py-1">{part.value}</span>
           </details>
         ) : (
           part.value
@@ -408,8 +408,8 @@ function CommentsSkeleton() {
           <div className="h-9 w-9 shrink-0 rounded-full bg-text/[.06]" />
           <div className="flex-1">
             <div className="h-3.5 w-32 rounded bg-text/[.07]" />
-            <div className="mt-2.5 h-3 w-full rounded bg-text/[.05]" />
-            <div className="mt-1.5 h-3 w-3/5 rounded bg-text/[.05]" />
+            <div className="mt-3 h-3 w-full rounded bg-text/[.05]" />
+            <div className="mt-2 h-3 w-3/5 rounded bg-text/[.05]" />
           </div>
         </div>
       ))}

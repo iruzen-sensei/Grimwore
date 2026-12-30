@@ -76,7 +76,7 @@ export function BottomSheet({
       className={cn("absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-[1.5rem] border-t border-border bg-app-popover", className)}
       {...props}
     >
-      <div className="shrink-0 touch-none select-none pb-1 pt-2.5" onPointerDown={(event) => drag.start(event)}>
+      <div className="shrink-0 touch-none select-none pb-1 pt-3" onPointerDown={(event) => drag.start(event)}>
         <div className="mx-auto h-1 w-10 rounded-full bg-text/20" />
         {title && <div className="px-5 pb-1 pt-3 text-[15px] font-bold text-text">{title}</div>}
       </div>
@@ -218,7 +218,7 @@ export function SheetOption({ icon, label, detail, selected, danger, onClick }: 
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-[3rem] w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left text-[15px] transition-colors active:bg-text/[.08]",
+        "flex min-h-[3rem] w-full items-center gap-4 rounded-xl px-4 py-3 text-left text-[15px] transition-colors active:bg-text/[.08]",
         danger ? "text-rose-400" : "text-text",
         selected && "bg-text/[.06] font-semibold",
       )}
@@ -226,7 +226,7 @@ export function SheetOption({ icon, label, detail, selected, danger, onClick }: 
       {icon && <span className={cn("flex shrink-0", danger ? "text-rose-400" : "text-muted")}>{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-1">{label}</span>
-        {detail && <span className="mt-0.5 line-clamp-1 text-xs font-normal text-muted">{detail}</span>}
+        {detail && <span className="mt-1 line-clamp-1 text-xs font-normal text-muted">{detail}</span>}
       </span>
       {selected && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
     </button>

@@ -115,6 +115,7 @@ export function createExtensionsApi(runtime: ExtensionRuntime): Pick<HibikiApi["
     // Both halves read from the same runtime state in the same tick, so they cannot disagree.
     installedVersions: async (): Promise<InstalledVersions> => ({
       sources: Object.fromEntries(runtime.installedVersions()),
+      packages: Object.fromEntries(runtime.installedPackages()),
       resolvers: runtime.installedResolverVersions(),
     }),
 

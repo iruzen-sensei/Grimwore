@@ -59,13 +59,13 @@ function SheetBody({ update, phase }: { update: AppUpdate; phase: UpdatePhase })
 
   return (
     <div className="px-5 pb-4 pt-1">
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
           <ArrowDownToLine className="h-[22px] w-[22px]" strokeWidth={2.25} />
         </span>
         <div className="min-w-0">
           <p className="text-[18px] font-bold leading-tight tracking-[-.01em] text-text">{t("update.dialogTitle")}</p>
-          <p className="mt-0.5 text-[13px] tabular-nums text-muted">
+          <p className="mt-1 text-[13px] tabular-nums text-muted">
             {current
               ? t("update.versionChange", { from: current, to: update.version, size: formatBytes(update.sizeBytes) })
               : t("update.versionLine", { version: update.version, size: formatBytes(update.sizeBytes) })}
@@ -81,7 +81,7 @@ function SheetBody({ update, phase }: { update: AppUpdate; phase: UpdatePhase })
       {!releasePageIsTheWay(phase) && <button
         type="button"
         onClick={() => void hibiki.updates.openRelease(update.releaseUrl)}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-muted active:text-text"
+        className="mt-3 flex min-h-11 items-center gap-2 text-[13px] font-semibold text-muted active:text-text"
       >
         {t("update.releaseNotes")}
         <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
@@ -113,19 +113,19 @@ function Notice({ icon: Icon, tone, title, text }: { icon: typeof TriangleAlert;
   return (
     <div
       className={cn(
-        "mt-4 flex gap-3 rounded-2xl border p-3.5",
+        "mt-4 flex gap-3 rounded-2xl border p-4",
         tone === "good" && "border-emerald-400/20 bg-emerald-400/[.07]",
         tone === "bad" && "border-rose-400/20 bg-rose-400/[.07]",
         tone === "neutral" && "border-border bg-text/[.04]",
       )}
     >
       <Icon
-        className={cn("mt-0.5 h-[18px] w-[18px] shrink-0", tone === "good" ? "text-emerald-400" : tone === "bad" ? "text-rose-400" : "text-text")}
+        className={cn("mt-1 h-[18px] w-[18px] shrink-0", tone === "good" ? "text-emerald-400" : tone === "bad" ? "text-rose-400" : "text-text")}
         strokeWidth={2}
       />
       <div className="min-w-0">
         <p className="text-[14px] font-semibold text-text">{title}</p>
-        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{text}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
       </div>
     </div>
   );
@@ -139,15 +139,15 @@ function Footer({ update, phase, onLater }: { update: AppUpdate; phase: UpdatePh
   if (phase.kind === "downloading") {
     const percent = phase.total > 0 ? Math.min(100, (phase.received / phase.total) * 100) : 0;
     return (
-      <div className="px-1 pb-1 pt-0.5">
+      <div className="px-1 pb-1 pt-1">
         <div className="h-2 w-full overflow-hidden rounded-full bg-text/[.08]">
           <div className="h-full rounded-full bg-accent-solid transition-[width] duration-200" style={{ width: `${percent}%` }} />
         </div>
-        <div className="mt-2.5 flex items-baseline justify-between gap-3 text-[13px] tabular-nums">
+        <div className="mt-3 flex items-baseline justify-between gap-3 text-[13px] tabular-nums">
           <span className="font-semibold text-text">{t("update.downloadingMobile", { received: formatBytes(phase.received), total: formatBytes(phase.total) })}</span>
           <span className="text-muted">{Math.floor(percent)}%</span>
         </div>
-        <p className="mt-1.5 text-[12px] text-muted">{t("update.backgroundHint")}</p>
+        <p className="mt-2 text-[12px] text-muted">{t("update.backgroundHint")}</p>
       </div>
     );
   }
@@ -216,14 +216,14 @@ function ReleaseNotes({ text, fallback }: { text: string; fallback: string }) {
   if (lines.every((line) => line.trim() === "")) return <p className="mt-2 text-[14px] leading-relaxed text-muted">{fallback}</p>;
 
   return (
-    <div className="mt-2 select-text space-y-1.5 text-[14px] leading-relaxed text-text/85">
+    <div className="mt-2 select-text space-y-2 text-[14px] leading-relaxed text-text/85">
       {lines.map((line, index) => {
         const heading = /^#{1,6}\s+(.*)$/.exec(line);
-        if (heading) return <p key={index} className="pt-1.5 text-[14px] font-bold text-text">{heading[1]}</p>;
+        if (heading) return <p key={index} className="pt-2 text-[14px] font-bold text-text">{heading[1]}</p>;
         const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
         if (bullet) {
           return (
-            <p key={index} className="flex gap-2.5">
+            <p key={index} className="flex gap-3">
               <span className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-text/50" />
               <span className="min-w-0">{bullet[1]}</span>
             </p>

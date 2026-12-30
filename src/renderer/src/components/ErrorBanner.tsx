@@ -17,7 +17,7 @@ export function ErrorBanner({ message, error, className, onRetry }: { message: s
   const offline = typeof navigator !== "undefined" && !navigator.onLine;
   return (
     <div className={cn("flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200", className)}>
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+      <TriangleAlert className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} />
       <div className="min-w-0">
         <p>{cloudflare ?? t("common.loadFailed", { message })}</p>
         <CloudflareCheckButton
@@ -26,7 +26,7 @@ export function ErrorBanner({ message, error, className, onRetry }: { message: s
           className="mt-2 font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white"
         />
         {offline && !cloudflare && (
-          <p className="mt-1.5 text-rose-700/80 dark:text-rose-300/80">
+          <p className="mt-2 text-rose-700/80 dark:text-rose-300/80">
             {t("common.offlineHint")}{" "}
             <Link to="/downloads" className="font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white">
               {t("common.openDownloads")}

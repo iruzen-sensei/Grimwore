@@ -213,15 +213,15 @@ function MangaDetailPage() {
           <h1 className="text-2xl font-bold leading-tight tracking-[-.02em] text-text mobile:text-xl">{titleText}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             {source && (
-              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-2.5 text-xs font-semibold text-text/75">
+              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-3 text-xs font-semibold text-text/75">
                 {source.name}
               </span>
             )}
             {title?.status && (
-              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-2.5 text-xs font-semibold text-text/75">{t(`detail.status.${title.status}`)}</span>
+              <span className="inline-flex h-7 items-center rounded-full bg-text/[.06] px-3 text-xs font-semibold text-text/75">{t(`detail.status.${title.status}`)}</span>
             )}
             {unreadCount > 0 && (
-              <span className="inline-flex h-7 items-center rounded-full bg-accent/15 px-2.5 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
+              <span className="inline-flex h-7 items-center rounded-full bg-accent/15 px-3 text-xs font-semibold text-accent-text">{t("manga.newChapters", { count: unreadCount })}</span>
             )}
             {siteUrl && (
               <a href={siteUrl} target="_blank" rel="noreferrer" data-density="chip" className="inline-flex min-h-8 items-center gap-1 rounded-full bg-text/[.06] px-3 text-xs font-semibold text-text/75 transition-colors hover:bg-text/[.1] mobile:min-h-9 mobile:text-[13px]">
@@ -233,7 +233,7 @@ function MangaDetailPage() {
             <Link
               to="/read/$sourceId/$mangaId/$chapterId"
               params={{ sourceId, mangaId, chapterId: continueChapter.id }}
-              className="mt-4 inline-flex items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
+              className="mt-4 inline-flex items-center gap-3 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
             >
               <BookOpen className="h-4 w-4" strokeWidth={2.25} />
               {progressByChapter.size > 0 ? t("manga.continueReading") : t("manga.startReading")}
@@ -244,7 +244,7 @@ function MangaDetailPage() {
             <p className="mt-4 line-clamp-4 max-w-2xl text-sm leading-relaxed text-text/80">{title.description}</p>
           )}
           {title?.genres && title.genres.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {title.genres.slice(0, 6).map((genre) => (
                 <GenreChip key={genre} genre={genre} sourceId={sourceId} className="bg-text/[.06] text-xs font-semibold text-text/75 hover:bg-text/[.1] mobile:text-[13px]" />
               ))}
@@ -277,7 +277,7 @@ function MangaDetailPage() {
               {unreadOnly ? t("manga.unreadFilter") : t("manga.allFilter")}
             </button>
             {!isMobile && (
-              <div className="flex items-center gap-0.5 rounded-lg bg-text/[.06] p-0.5">
+              <div className="flex items-center gap-1 rounded-lg bg-text/[.06] p-1">
                 {([["list", List], ["tiles", LayoutGrid]] as const).map(([view, Icon]) => (
                   <button
                     key={view}
@@ -293,7 +293,7 @@ function MangaDetailPage() {
             {chapters.length > 1 && (
               <button
                 onClick={() => setChaptersNewestFirst(!chaptersNewestFirst)}
-                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-text/[.06] px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.1] hover:text-text mobile:min-h-11"
               >
                 {chaptersNewestFirst ? <ArrowDown10 className="h-4 w-4" strokeWidth={2} /> : <ArrowDown01 className="h-4 w-4" strokeWidth={2} />}
                 {chaptersNewestFirst ? t("manga.sortNewest") : t("manga.sortOldest")}
@@ -308,7 +308,7 @@ function MangaDetailPage() {
           <div className="text-sm text-muted">{t("manga.noChapters")}</div>
         )}
 
-        <div className={cn("grid gap-2.5 mobile:gap-2", chaptersView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(72px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
+        <div className={cn("grid gap-3 mobile:gap-2", chaptersView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(72px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
           {visibleChapters.map((chapter) => (
             <ChapterChip
               key={chapter.id}
@@ -330,7 +330,7 @@ function MangaDetailPage() {
         {isMobile && visibleChapters.length < chapters.length && (
           <button
             onClick={() => setChaptersExpanded(true)}
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-text/15 bg-text/[.06] py-2.5 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-text/15 bg-text/[.06] py-3 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
           >
             {t("detail.relatedShowMore", { count: chapters.length - visibleChapters.length })}
             <ChevronDown className="h-4 w-4" strokeWidth={2.25} />
@@ -460,7 +460,7 @@ function ChapterChip({
       params={{ sourceId, mangaId, chapterId: chapter.id }}
       className={cn(
         "group relative flex overflow-hidden rounded-xl border transition-colors",
-        view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-3.5 px-3.5",
+        view === "tiles" ? "h-[76px] flex-col items-center justify-center px-2 text-center" : "h-[62px] items-center gap-4 px-4",
         isNext ? "border-accent/70 bg-accent/[.09]" : read ? "border-border bg-text/[.02] opacity-60 hover:opacity-100" : "border-border bg-text/[.04] hover:border-accent/40 hover:bg-text/[.07]",
       )}
     >
@@ -471,9 +471,9 @@ function ChapterChip({
       )}
       <span className="flex min-w-0 flex-1 flex-col text-left">
         <span className={cn("line-clamp-1 select-text text-sm font-semibold", read ? "text-text/60" : "text-text/90")}>{label}</span>
-        <span className="mt-0.5 line-clamp-1 text-[11px] text-muted">{statusLine(t, read, !!inProgress, progress, isNext, isDownloaded, dateText, chapter.scanlator)}</span>
+        <span className="mt-1 line-clamp-1 text-[11px] text-muted">{statusLine(t, read, !!inProgress, progress, isNext, isDownloaded, dateText, chapter.scanlator)}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-2">
         {isDownloaded && !downloading && !paused && (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent-text" title={t("manga.downloaded")}>
             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -524,27 +524,27 @@ function ChapterChip({
             <Link
               to="/read/$sourceId/$mangaId/$chapterId"
               params={{ sourceId, mangaId, chapterId: chapter.id }}
-              className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]"
+              className="flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]"
             >
               <BookOpen className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.readChapter")}
             </Link>
           </ContextMenu.Item>
           {read ? (
-            <ContextMenu.Item onSelect={onMarkUnread} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
+            <ContextMenu.Item onSelect={onMarkUnread} className="flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
               <BookOpen className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.markUnread")}
             </ContextMenu.Item>
           ) : (
-            <ContextMenu.Item onSelect={onMarkRead} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
+            <ContextMenu.Item onSelect={onMarkRead} className="flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
               <Check className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.markRead")}
             </ContextMenu.Item>
           )}
           {isDownloaded ? (
-            <ContextMenu.Item onSelect={onRemoveDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-rose-500 outline-none data-[highlighted]:bg-rose-500/10">
+            <ContextMenu.Item onSelect={onRemoveDownload} className="flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-rose-500 outline-none data-[highlighted]:bg-rose-500/10">
               <Trash2 className="h-4 w-4" strokeWidth={2} /> {t("manga.deleteDownload")}
             </ContextMenu.Item>
           ) : (
             !downloading && !paused && (
-              <ContextMenu.Item onSelect={onDownload} className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
+              <ContextMenu.Item onSelect={onDownload} className="flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-text outline-none data-[highlighted]:bg-text/[.07]">
                 <Download className="h-4 w-4 text-muted" strokeWidth={2} /> {t("manga.downloadChapter")}
               </ContextMenu.Item>
             )
@@ -565,7 +565,7 @@ function MobileChrome({ title, posterUrl, siteUrl, onBack }: { title: string; po
         <button onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full active:bg-text/10" aria-label="Back">
           <ArrowLeft className="h-5 w-5" strokeWidth={2} />
         </button>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {posterUrl && <SmoothImage src={posterUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />}
           <span className="truncate text-[15px] font-bold text-text">{title}</span>
         </div>
@@ -584,7 +584,7 @@ function ErrorBanner({ message }: { message: string }) {
   const cloudflare = useCloudflareText(message);
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/5 dark:text-rose-200">
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+      <TriangleAlert className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} />
       <div className="min-w-0">
         <p>{cloudflare ?? t("common.loadFailed", { message })}</p>
         <CloudflareCheckButton error={message} className="mt-2 font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 dark:text-rose-100 dark:hover:text-white" />

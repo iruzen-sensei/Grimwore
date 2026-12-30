@@ -578,6 +578,10 @@ export interface SourceInfo {
   /** The source's own homepage, from its manifest - the fallback for a title page's "open on site"
    * button when the source doesn't supply that specific title's own pageUrl (see AnimeTitle). */
   website?: string | null;
+  /** The Android package an APK source came in (null for JavaScript sources). Several sources
+   *  can share one package - a package registers one source per language - and the Sources
+   *  screen groups them by it: the package is the extension the person installed. */
+  packageName?: string | null;
 }
 
 // A source-declared (id, display title) pair - options come from the source itself (e.g. its own
@@ -872,6 +876,9 @@ export interface UpdateDownloadProgress {
 export interface InstalledVersions {
   /** Source id -> installed version. */
   sources: Record<string, string>;
+  /** Android package -> one of its installed sources' ids. A package registers one source per
+   *  language (MangaDex: ~50); this is the key that shows it as the one extension it is. */
+  packages: Record<string, string>;
   /** Player-resolver id -> installed version. Resolvers never appear in the sources list. */
   resolvers: Record<string, string>;
 }

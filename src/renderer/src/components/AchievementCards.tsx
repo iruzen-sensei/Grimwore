@@ -83,12 +83,12 @@ function AchievementCard({ achievement, onOpen }: { achievement: Achievement; on
             </span>
           )}
         </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
+        <div className="mt-1 flex items-center justify-between gap-2">
           <p className="truncate text-xs text-text/60">{t(achievement.descriptionKey, { target: achievement.target })}</p>
           <span className="shrink-0 text-[11px] font-semibold text-accent-text">+{achievement.xpReward} {t("profile.xp")}</span>
         </div>
         {achievement.maxLevel > 1 && (
-          <div className="mt-1.5 flex items-center gap-1.5">
+          <div className="mt-2 flex items-center gap-2">
             <span className="text-[11px] text-text/60">{t("profile.achievementLevel", { level: achievement.level, maxLevel: achievement.maxLevel })}</span>
             <div className="flex gap-1">
               {Array.from({ length: achievement.maxLevel }).map((_, i) => (
@@ -158,7 +158,7 @@ function AchievementDetail({ achievement, onClose }: { achievement: Achievement;
                   const TierIcon = tier.icon;
                   const last = index === tiers.length - 1;
                   return (
-                    <div key={tier.id} className="flex gap-3.5">
+                    <div key={tier.id} className="flex gap-4">
                       <div className="flex flex-col items-center">
                         <div
                           className={cn(
@@ -175,7 +175,7 @@ function AchievementDetail({ achievement, onClose }: { achievement: Achievement;
                           <p className={cn("truncate text-sm font-semibold", cleared || current ? "text-text" : "text-text/60")}>{t(`profile.achievements.${tier.id}.title`)}</p>
                           <span className="shrink-0 text-[11px] font-semibold text-accent-text">+{tier.xp} {t("profile.xp")}</span>
                         </div>
-                        <p className="mt-0.5 text-xs text-text/55">{t(`profile.achievements.${tier.id}.description`, { target: tier.target })}</p>
+                        <p className="mt-1 text-xs text-text/55">{t(`profile.achievements.${tier.id}.description`, { target: tier.target })}</p>
                         {current && (
                           <>
                             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-text/10">

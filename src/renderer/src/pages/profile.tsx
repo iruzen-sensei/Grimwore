@@ -153,9 +153,9 @@ export function ProfilePage() {
       <>
         <MobileProfileLayout
           header={
-            <div className="flex items-end gap-3.5">
+            <div className="flex items-end gap-4">
               <AvatarPicker avatarDataUrl={avatarDataUrl} onChange={setAvatarDataUrl} />
-              <div className="min-w-0 flex-1 pb-1.5"><NameEditor name={name ?? DEFAULT_NAME} onChange={setName} streak={{ current: currentStreak, best: bestStreak, atRisk: streakAtRisk }} playStreakOnMount={playStreakOnMount} /></div>
+              <div className="min-w-0 flex-1 pb-2"><NameEditor name={name ?? DEFAULT_NAME} onChange={setName} streak={{ current: currentStreak, best: bestStreak, atRisk: streakAtRisk }} playStreakOnMount={playStreakOnMount} /></div>
             </div>
           }
           bannerFilename={bannerFilename}
@@ -348,7 +348,7 @@ function MobileProfileLayout({
       <div className="space-y-3 px-4 pt-4">
         <div className="mb-1"><LevelBar levelProgress={levelProgress} /></div>
 
-        <div className="grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-text/[.03] py-3.5 text-center">
+        <div className="grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-text/[.03] py-4 text-center">
           <MobileStat value={t("profile.hours", { hours: (watchedMs / 3_600_000).toFixed(1) })} label={t("profile.statWatchTime")} />
           <MobileStat value={episodes} label={t("profile.episodesCompleted")} />
           <MobileStat value={titles} label={t("profile.statCompletedTitles")} />
@@ -357,20 +357,20 @@ function MobileProfileLayout({
           {t("profile.statPace")}: {t("common.episodesShort", { count: weeklyPace })} · {t("profile.statLibrarySize")}: {librarySize}
         </p>
 
-        <section className="rounded-2xl border border-border bg-text/[.03] p-3.5">
+        <section className="rounded-2xl border border-border bg-text/[.03] p-4">
           <MobileActivityBars series={activitySeries} locale={i18n.language} />
         </section>
 
         <WatchStyleCard stats={watchStats} compact />
 
         <section className="pt-2">
-          <button onClick={() => setSheet("achievements")} className="mb-2.5 flex min-h-11 w-full items-center justify-between">
+          <button onClick={() => setSheet("achievements")} className="mb-3 flex min-h-11 w-full items-center justify-between">
             <h2 className="text-[15px] font-bold text-text">{t("profile.achievementsTitle")}</h2>
-            <span className="flex items-center gap-0.5 text-xs font-semibold text-muted">{unlocked} / {achievements.length}<ChevronRight className="h-4 w-4" strokeWidth={2.25} /></span>
+            <span className="flex items-center gap-1 text-xs font-semibold text-muted">{unlocked} / {achievements.length}<ChevronRight className="h-4 w-4" strokeWidth={2.25} /></span>
           </button>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
             {badges.map((a) => (
-              <button key={a.id} onClick={() => setSheet("achievements")} className="flex w-[4.25rem] shrink-0 flex-col items-center gap-1.5">
+              <button key={a.id} onClick={() => setSheet("achievements")} className="flex w-[4.25rem] shrink-0 flex-col items-center gap-2">
                 {/* A ring filled as far as the next tier is done - the same progress the full list shows. */}
                 <span className="rounded-full p-[2px]" style={{ background: `conic-gradient(rgb(var(--color-accent)) ${Math.min(1, a.current / Math.max(1, a.target)) * 360}deg, rgb(var(--color-text) / 0.08) 0deg)` }}>
                   <span className={cn("flex h-[52px] w-[52px] items-center justify-center rounded-full bg-app-bg", a.unlocked ? "text-accent-text" : "text-muted")}>
@@ -396,7 +396,7 @@ function MobileProfileLayout({
         open={sheet === "xp"}
         onClose={() => setSheet(null)}
         title={t("profile.xpHistoryTitle")}
-        footer={xpEvents.length > 0 ? <button onClick={onClearXpHistory} className="w-full rounded-full py-2.5 text-sm font-semibold text-rose-400 active:bg-text/[.06]">{t("profile.xpHistoryClear")}</button> : undefined}
+        footer={xpEvents.length > 0 ? <button onClick={onClearXpHistory} className="w-full rounded-full py-3 text-sm font-semibold text-rose-400 active:bg-text/[.06]">{t("profile.xpHistoryClear")}</button> : undefined}
       >
         {xpEvents.length === 0 ? <p className="px-4 py-6 text-center text-sm text-muted">{t("profile.xpHistoryEmpty")}</p> : xpEvents.map((event) => <XpHistoryRow key={event.id} event={event} locale={i18n.language} />)}
       </BottomSheet>
@@ -413,7 +413,7 @@ function MobileStat({ value, label }: { value: string | number; label: string })
   return (
     <div className="min-w-0 px-2">
       <p className="truncate text-[19px] font-bold tabular-nums text-text">{value}</p>
-      <p className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-muted">{label}</p>
+      <p className="mt-1 line-clamp-2 text-[11px] leading-tight text-muted">{label}</p>
     </div>
   );
 }
@@ -423,12 +423,12 @@ function MobileMenuRow({ icon: Icon, label, detail, badge, to, onClick }: { icon
     <>
       <Icon className="h-[19px] w-[19px] shrink-0 text-accent-text" strokeWidth={2} />
       <span className="min-w-0 flex-1 truncate text-[15px] text-text">{label}</span>
-      {badge ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">{badge > 9 ? "9+" : badge}</span> : null}
+      {badge ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-2 text-[11px] font-semibold text-white">{badge > 9 ? "9+" : badge}</span> : null}
       {detail ? <span className="text-sm tabular-nums text-muted">{detail}</span> : null}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted" strokeWidth={2.25} />
     </>
   );
-  const className = "flex min-h-[3.25rem] w-full items-center gap-3.5 border-t border-border px-4 text-left first:border-t-0 active:bg-text/[.06]";
+  const className = "flex min-h-[3.25rem] w-full items-center gap-4 border-t border-border px-4 text-left first:border-t-0 active:bg-text/[.06]";
   return to ? <Link to={to} className={className}>{body}</Link> : <button type="button" onClick={onClick} className={className}>{body}</button>;
 }
 
@@ -439,8 +439,8 @@ function ClearXpHistoryDialog({ onConfirm, onDismiss }: { onConfirm: () => void;
       <h2 className="text-base font-bold text-text">{t("profile.xpHistoryClearConfirmTitle")}</h2>
       <p className="mt-2 select-text text-sm leading-relaxed text-muted">{t("profile.xpHistoryClearConfirmMessage")}</p>
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onDismiss} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("profile.xpHistoryClear")}</button>
+        <button onClick={onDismiss} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
+        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("profile.xpHistoryClear")}</button>
       </div>
     </Modal>
   );
@@ -474,7 +474,7 @@ function ProfileSkeleton() {
           </div>
           <div>
             <div className="mb-4 h-4 w-32 rounded bg-text/[.08]" />
-            <div className="flex h-36 items-end gap-1.5">
+            <div className="flex h-36 items-end gap-2">
               {Array.from({ length: ACTIVITY_DAYS }).map((_, i) => (
                 <div key={i} className="flex-1 rounded-sm bg-text/[.06]" style={{ height: `${8 + ((i * 37) % 80)}%` }} />
               ))}
@@ -704,9 +704,9 @@ function LevelBar({ levelProgress }: { levelProgress: LevelProgress }) {
   const percent = Math.min(100, (levelProgress.xpIntoLevel / levelProgress.xpForLevel) * 100);
   const tier = levelTierFor(levelProgress.level);
   return (
-    <div className="mt-2.5 flex max-w-xs items-center gap-2.5 mobile:mt-0 mobile:max-w-none">
+    <div className="mt-3 flex max-w-xs items-center gap-3 mobile:mt-0 mobile:max-w-none">
       <span
-        className={cn("relative shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold transition-colors duration-500", tier.legendary && "legendary-glow")}
+        className={cn("relative shrink-0 rounded-md px-2 py-1 text-xs font-semibold transition-colors duration-500", tier.legendary && "legendary-glow")}
         style={{ background: tier.bg, color: tier.text }}
       >
         {tier.ring && <span className="pointer-events-none absolute -inset-[3px] rounded-md" style={{ border: `1.5px solid ${tier.text}`, opacity: 0.7 }} />}
@@ -865,7 +865,7 @@ function NameEditor({ name, onChange, streak, playStreakOnMount }: { name: strin
     );
   }
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3">
       <StreakBadge current={streak.current} best={streak.best} atRisk={streak.atRisk} playOnMount={playStreakOnMount} />
       <button onClick={() => { setDraft(name); setEditing(true); }} aria-label={t("profile.editName")} className="group flex min-h-11 min-w-0 items-center gap-2">
         <h1 className="select-text truncate text-2xl font-bold text-text">{name}</h1>
@@ -884,7 +884,7 @@ function StatCard({ icon: Icon, label, value, sub }: { icon: typeof Film; label:
     <div className="rounded-2xl border border-border bg-text/[.03] p-4">
       <Icon className="h-5 w-5 text-accent-text" strokeWidth={2} />
       <p className={cn("mt-3 truncate font-bold text-text", isLong ? "text-lg" : "text-2xl")}>{value}</p>
-      <p className="mt-0.5 text-xs text-muted">{label}</p>
+      <p className="mt-1 text-xs text-muted">{label}</p>
       {sub && <p className="mt-1 text-[11px] text-muted">{sub}</p>}
     </div>
   );
@@ -901,7 +901,7 @@ function RecentRow({ entry, locale }: { entry: LibraryEntry; locale: string }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="select-text truncate text-sm font-semibold text-text">{title}</p>
-        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+        <div className="mt-1 flex items-center gap-2 text-xs text-muted">
           <Icon className="h-3 w-3 shrink-0" strokeWidth={2} />
           <span>{t(LIBRARY_CATEGORY_LABEL_KEYS[entry.category])}</span>
         </div>
@@ -996,7 +996,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="no-scrollbar grid snap-x snap-mandatory grid-flow-col gap-1.5 overflow-x-auto overscroll-x-contain"
+        className="no-scrollbar grid snap-x snap-mandatory grid-flow-col gap-2 overflow-x-auto overscroll-x-contain"
         style={{ gridAutoColumns: `calc((100% - ${WEEK - 1} * 0.375rem) / ${WEEK})` }}
       >
         {series.map((d, i) => {
@@ -1051,7 +1051,7 @@ function ActivityBars({ series, locale }: { series: DailyActivity[]; locale: str
             <p className="text-muted">{t("profile.activityMinutes", { count: Math.round(hoveredDay.watchedMs / 60_000) })}</p>
           </div>
         )}
-        <div className="flex h-36 items-end gap-1.5 mobile:h-24 mobile:gap-1">
+        <div className="flex h-36 items-end gap-2 mobile:h-24 mobile:gap-1">
           {series.map((d, i) => (
             <motion.div
               key={d.date}
@@ -1071,7 +1071,7 @@ function ActivityBars({ series, locale }: { series: DailyActivity[]; locale: str
           ))}
         </div>
       </div>
-      <div className="mt-2 flex gap-1.5 mobile:gap-1">
+      <div className="mt-2 flex gap-2 mobile:gap-1">
         {series.map((d, i) => (
           <div key={d.date} className="flex-1 text-center text-[11px] text-muted">
             {(i % 5 === 0 || i === series.length - 1) ? shortDayLabel(d.date, locale) : ""}

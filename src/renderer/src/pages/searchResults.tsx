@@ -190,7 +190,7 @@ function MobileSearchPage() {
           </div>
           {recent.map((q) => (
             <div key={q} className="flex items-center">
-              <button onClick={() => setValue(q)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-3 text-left text-[15px] text-text active:bg-text/[.06]">
+              <button onClick={() => setValue(q)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-1 py-3 text-left text-[15px] text-text active:bg-text/[.06]">
                 <Clock className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={2} />
                 <span className="truncate">{q}</span>
               </button>
@@ -226,8 +226,8 @@ function MobileSearchPage() {
         className="h-[85vh]"
         footer={
           <div className="flex items-center justify-between gap-2">
-            <button onClick={reset} disabled={pickedCount(filterDefs, draft) === 0} className="min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
-            <button onClick={() => { apply(); setFiltersOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
+            <button onClick={reset} disabled={pickedCount(filterDefs, draft) === 0} className="min-h-11 rounded-full px-4 py-3 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
+            <button onClick={() => { apply(); setFiltersOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-3 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
           </div>
         }
       >

@@ -84,12 +84,12 @@ function MissingSourcesDialog({ missing, onClose }: { missing: MissingSources; o
   return (
     <Modal onDismiss={onClose}>
       <h2 className="text-base font-bold text-text">{t("deviceSync.missing.title")}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">{t("deviceSync.missing.hint")}</p>
-      <div className="mt-4 max-h-[50vh] space-y-1.5 overflow-y-auto">
+      <p className="mt-2 text-sm leading-relaxed text-muted">{t("deviceSync.missing.hint")}</p>
+      <div className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto">
         {available.map((item) => {
           const pending = install.isPending && install.variables?.some(({ extension }) => extension.id === item.extension.id);
           return (
-            <div key={item.extension.id} className="flex items-center gap-2.5 rounded-xl bg-text/[.04] px-3 py-2">
+            <div key={item.extension.id} className="flex items-center gap-3 rounded-xl bg-text/[.04] px-3 py-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-text/[.06]">
                 {item.extension.iconUrl ? <img src={item.extension.iconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-4 w-4 text-muted" strokeWidth={2} />}
               </div>
@@ -107,8 +107,8 @@ function MissingSourcesDialog({ missing, onClose }: { missing: MissingSources; o
       {unavailable > 0 && <p className="mt-2 text-xs text-muted">{t("deviceSync.missing.notFound", { count: unavailable })}</p>}
       {install.isError && <p className="mt-2 select-text text-xs text-rose-500">{(install.error as Error).message}</p>}
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("deviceSync.missing.later")}</button>
-        <button type="button" onClick={() => install.mutate(available)} disabled={install.isPending} className="inline-flex items-center gap-1.5 rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-60">
+        <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("deviceSync.missing.later")}</button>
+        <button type="button" onClick={() => install.mutate(available)} disabled={install.isPending} className="inline-flex items-center gap-2 rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-60">
           {install.isPending && install.variables?.length === available.length && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.25} />}
           {t(available.length > 1 ? "deviceSync.missing.installAll" : "deviceSync.missing.install")}
         </button>
@@ -125,13 +125,13 @@ export function MissingSourcesNotice() {
   const available = missing.data?.available.length ?? 0;
   if (available === 0 && (missing.data?.unavailable.length ?? 0) === 0) return null;
   return (
-    <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/[.06] px-3 py-2.5">
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" strokeWidth={2} />
+    <div className="mt-3 flex items-start gap-3 rounded-xl border border-amber-400/25 bg-amber-400/[.06] px-3 py-3">
+      <TriangleAlert className="mt-1 h-4 w-4 shrink-0 text-amber-500" strokeWidth={2} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-text">{t("deviceSync.missing.noticeTitle")}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{t("deviceSync.missing.noticeText")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{t("deviceSync.missing.noticeText")}</p>
         {available > 0 && (
-          <button type="button" onClick={() => setOpen(true)} className="mt-2 rounded-lg bg-text/[.08] px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-text/[.14] mobile:rounded-full">
+          <button type="button" onClick={() => setOpen(true)} className="mt-2 rounded-lg bg-text/[.08] px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-text/[.14] mobile:rounded-full">
             {t("deviceSync.missing.show")}
           </button>
         )}

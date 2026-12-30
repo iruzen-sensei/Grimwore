@@ -110,9 +110,16 @@ large text ≥ 3:1. On tinted or translucent surfaces, measure against the compo
 
 ## Typography
 
-One family: **Inter** (system fallbacks; no webfont — CSP `script-src 'self'`), set to Apple's
-ladder: **300/400/600/700 — weight 500 does not exist** (no `font-medium`; Apple's own scale
-skips it).
+Two voices, the "cutesy premium" pairing: a **rounded display face** for headings, hero
+titles and big numerals, and a **neutral body face** for everything else. On Apple hardware
+these resolve to the real SF Pro Rounded (`ui-rounded`) and SF Pro; everywhere else their
+bundled OFL-licensed stand-ins render instead — **Nunito Variable** (display) and
+**Inter Variable** (body), both bundled so they work offline and under the CSP. Apple's SF
+license forbids shipping SF fonts inside non-Apple apps, which is why the stack is
+platform-first rather than bundled.
+
+The ladder is Apple's: **300/400/600/700 — weight 500 does not exist** (no `font-medium`;
+Apple's own scale skips it).
 
 | Role | Size | Weight | Notes |
 |---|---|---|---|
@@ -172,14 +179,15 @@ soft neutral scrims. Zero-offset colored glows are decoration — banned.
 ## Shapes
 
 - **4px** badges, chips, kind tags
-- **8px** buttons, inputs, rows, controls
-- **14px** cards, poster frames, panels (`rounded-xl` — Tailwind's `xl` is overridden to
-  `0.875rem` for this)
-- **16px** sheets, dialogs, the phone tab bar pill
+- **8px** small controls (buttons, inputs, rows)
+- **16px** the smaller containers inside a card — inner tiles, thumbnails, dialog and sheet
+  corners, big controls (`rounded-2xl`)
+- **24px** cards, poster frames, panels (`rounded-xl` — Tailwind's `xl` is overridden to
+  `1.5rem` for this)
 - **Pills** (9999px) only for: the tab bar, status dots, the slider track, small badges.
   Not everything is a pill.
-- **Nested radius:** inner = outer − padding, never below 4. A 14px card with 8px padding
-  holds 6px-radius items.
+- **Nested radius:** inner = outer − padding, never below 4. A 24px card with 8px padding
+  holds 16px-radius items.
 
 ## Pills & chips (Apple scale)
 

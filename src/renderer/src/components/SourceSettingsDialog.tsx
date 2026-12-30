@@ -122,7 +122,7 @@ function RowHeader({ row }: { row: SourceSetting }) {
   return (
     <div className="min-w-0 flex-1">
       <p className="text-sm font-semibold text-text">{title}</p>
-      {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+      {description && <p className="mt-1 text-xs text-muted">{description}</p>}
     </div>
   );
 }
@@ -161,13 +161,13 @@ function ValueRow({ sourceId, row }: { sourceId: string; row: SourceSetting }) {
     return (
       <div className="flex flex-col gap-2">
         <RowHeader row={row} />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {options.map((option) => (
             <button
               key={option.id}
               onClick={() => save.mutate(option.id)}
               className={cn(
-                "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                "rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                 option.id === current ? "border-accent bg-accent text-accent-fg" : "border-border text-text/80 hover:bg-text/[.06]",
               )}
             >
@@ -276,7 +276,7 @@ function AccountRow({ sourceId, row }: { sourceId: string; row: SourceSetting })
             <button
               onClick={() => signOut.mutate()}
               disabled={busy}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={2} />
               {t("sources.accountSignOut")}
@@ -322,7 +322,7 @@ function AccountRow({ sourceId, row }: { sourceId: string; row: SourceSetting })
             <button
               type="submit"
               disabled={busy || login.trim().length === 0 || password.length === 0}
-              className="self-end rounded-lg bg-text px-3 py-1.5 text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="self-end rounded-lg bg-text px-3 py-2 text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {t("sources.accountSignIn")}
             </button>
@@ -484,7 +484,7 @@ function LibrarySyncRow({ sourceId, row }: { sourceId: string; row: SourceSettin
                 <>
                   {/* The only choice that deletes, so it says how many and asks again. */}
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" strokeWidth={2} />
+                    <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-rose-400" strokeWidth={2} />
                     <p className="text-sm text-rose-400">
                       {t("sources.syncPullWarning", { count: plans.pull.removeLocal.length })}
                     </p>
@@ -630,11 +630,11 @@ function SyncChoice({
   return (
     <button
       onClick={onClick}
-      className="flex items-start gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-text/[.06]"
+      className="flex items-start gap-3 rounded-lg border border-border px-3 py-3 text-left transition-colors hover:bg-text/[.06]"
     >
       <span
         className={cn(
-          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+          "mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
           danger ? "bg-rose-400/[.12] text-rose-400" : "bg-text/[.06] text-muted",
         )}
       >
@@ -642,7 +642,7 @@ function SyncChoice({
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-text">{title}</span>
-        <span className="mt-0.5 block text-xs text-muted">{description}</span>
+        <span className="mt-1 block text-xs text-muted">{description}</span>
       </span>
     </button>
   );
@@ -653,7 +653,7 @@ function SyncButton({ label, onClick, danger = false }: { label: string; onClick
     <button
       onClick={onClick}
       className={cn(
-        "self-start rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+        "self-start rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
         danger ? "border-rose-400/40 text-rose-400 hover:bg-rose-400/10" : "border-border text-text/80 hover:bg-text/[.06]",
       )}
     >

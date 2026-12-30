@@ -11,6 +11,13 @@ import { startNetworkSync } from "./lib/networkSync";
 import { startAiSync } from "./lib/aiSync";
 import { startNewEpisodeChecks } from "./lib/newEpisodes";
 import { startActiveDownloads } from "./stores/activeDownloadsStore";
+// The two bundled families (OFL-licensed): Inter as SF Pro's stand-in body font, Nunito as SF
+// Pro Rounded's stand-in display font. On Apple hardware the stacks in globals.css put the real
+// SF Pro / SF Pro Rounded (ui-rounded) ahead of them, so the genuine fonts render there and
+// these cover Android, Windows and Linux. Bundled rather than linked, so they work offline and
+// under the CSP's default-src 'self'.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/nunito";
 import "./styles/globals.css";
 
 const queryClient = new QueryClient({
@@ -85,11 +92,11 @@ function RouteErrorComponent({ error, reset }: { error: unknown; reset: () => vo
         <h1 className="text-xl font-bold text-text">{t("errors.title")}</h1>
         <p className="mt-3 text-sm leading-6 text-muted">{t("errors.hint")}</p>
         <div className="mt-6 flex items-center justify-center gap-3">
-          <button type="button" onClick={() => reset()} className="flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-fg active:opacity-90">
+          <button type="button" onClick={() => reset()} className="flex min-h-11 items-center gap-2 rounded-2xl bg-accent px-5 text-sm font-semibold text-accent-fg active:opacity-90">
             <RotateCw className="h-4 w-4" strokeWidth={2.25} />
             {t("errors.retry")}
           </button>
-          <a href="#/" className="flex min-h-11 items-center rounded-xl bg-text/[.07] px-5 text-sm font-semibold text-text active:bg-text/[.12]">
+          <a href="#/" className="flex min-h-11 items-center rounded-2xl bg-text/[.07] px-5 text-sm font-semibold text-text active:bg-text/[.12]">
             {t("errors.home")}
           </a>
         </div>

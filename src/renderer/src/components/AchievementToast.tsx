@@ -49,7 +49,7 @@ export function AchievementToast() {
             // that overshoot while staying under critical, so it still eases in with a little
             // give - it just no longer bounces past its resting position first.
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3 shadow-2xl"
+            className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-2xl"
           >
             <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15">
               {/* A one-shot ring "burst" out from the icon on entrance, not a looping effect - it's
@@ -67,7 +67,7 @@ export function AchievementToast() {
               <p className="text-[11px] font-semibold text-accent-text">{t("achievements.unlockedToast")}</p>
               <p className="truncate text-sm font-semibold text-text">{t(current.titleKey)}</p>
             </div>
-            <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-accent/10 px-2.5 text-xs font-semibold text-accent-text">
+            <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-accent/10 px-3 text-xs font-semibold text-accent-text">
               +{current.xp} {t("profile.xp")}
             </span>
           </motion.div>

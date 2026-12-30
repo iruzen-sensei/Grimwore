@@ -231,7 +231,7 @@ function SpotlightPanel() {
             )}
             style={popoverTheme}
           />
-          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-2">
             {value && (
               <button onClick={() => { setValue(""); inputRef.current?.focus(); }} aria-label={t("search.clear")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.08] hover:text-text">
                 <X className="h-4 w-4" strokeWidth={2.25} />
@@ -240,7 +240,7 @@ function SpotlightPanel() {
             {filterDefs.length > 0 ? (
               <FiltersControl count={count} open={filtersOpen} onToggle={() => setFiltersOpen((v) => !v)} onClear={() => setFilters({})} />
             ) : (
-              !isMobile && <kbd className="rounded-md border border-border px-1.5 py-0.5 text-[11px] font-semibold text-muted">Esc</kbd>
+              !isMobile && <kbd className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted">Esc</kbd>
             )}
           </div>
         </div>
@@ -258,8 +258,10 @@ function SpotlightPanel() {
               className="overflow-hidden"
             >
               <div style={popoverTheme} className="mt-2 rounded-2xl border border-border bg-app-popover shadow-2xl">
-                <div className="flex items-center justify-between px-4 pb-1 pt-3">
-                  <p className="text-[11px] font-semibold text-muted">{t("search.filters.button")}</p>
+                {/* No "Filters" heading here: the Filters button that opened this panel is still
+                    on screen right above it (and the page under the overlay can carry its own) -
+                    a second label states the same information twice. */}
+                <div className="flex items-center justify-end px-4 pb-1 pt-3">
                   <div className="flex items-center gap-1">
                     <button onClick={() => setFilters({})} disabled={count === 0} className="rounded-lg px-2 py-1 text-xs font-semibold text-muted transition-colors hover:text-text disabled:opacity-40">{t("search.filters.reset")}</button>
                     <button onClick={() => setFiltersOpen(false)} aria-label={t("search.filters.done")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.08] hover:text-text">
@@ -289,7 +291,7 @@ function SpotlightPanel() {
               setSelected(0);
             }}
             className={cn(
-              "no-scrollbar mt-2 overflow-y-auto rounded-2xl border border-border bg-app-popover p-1.5 shadow-2xl",
+              "no-scrollbar mt-2 overflow-y-auto rounded-2xl border border-border bg-app-popover p-2 shadow-2xl",
               // Phone: the list takes the rest of the screen above the keyboard, flat on the page.
               "mobile:max-h-none mobile:min-h-0 mobile:flex-1 mobile:border-0 mobile:bg-transparent mobile:p-0 mobile:shadow-none",
               filtersOpen ? "max-h-[28vh]" : "max-h-[56vh]",
@@ -309,7 +311,7 @@ function SpotlightPanel() {
                     onClick={() => { setValue(query); inputRef.current?.focus(); }}
                     onContextMenu={(e) => { e.preventDefault(); removeRecent(query); }}
                     title={t("search.removeRecent")}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-text transition-colors", selected === index && "bg-text/[.08]")}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-text transition-colors", selected === index && "bg-text/[.08]")}
                   >
                     <Clock className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
                     <span className="min-w-0 flex-1 truncate">{query}</span>
@@ -324,26 +326,26 @@ function SpotlightPanel() {
             {items.map((anime, index) => {
               const meta = [anime.type ? anime.type.toUpperCase() : null, anime.year || null].filter(Boolean).join(" · ");
               return (
-                <button key={`${anime.sourceId}:${anime.id}`} data-row={index} onMouseMove={() => pointAt(index)} onClick={() => openTitle(anime)} className={cn("flex w-full items-center gap-3.5 rounded-xl px-2.5 py-2 text-left transition-colors", effectiveSelected === index && "bg-text/[.08]")}>
+                <button key={`${anime.sourceId}:${anime.id}`} data-row={index} onMouseMove={() => pointAt(index)} onClick={() => openTitle(anime)} className={cn("flex w-full items-center gap-4 rounded-2xl px-3 py-2 text-left transition-colors", effectiveSelected === index && "bg-text/[.08]")}>
                   <div className="h-[54px] w-9 shrink-0 overflow-hidden rounded-md bg-surface ring-1 ring-border">
                     {anime.posterUrl && <SmoothImage lazy src={anime.posterUrl} srcSet={posterSrcSet(anime.posterVariants)} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 text-sm font-semibold text-text">{animeTitle(anime)}</p>
-                    {meta && <p className="mt-0.5 line-clamp-1 text-xs text-muted">{meta}</p>}
+                    {meta && <p className="mt-1 line-clamp-1 text-xs text-muted">{meta}</p>}
                   </div>
                   {effectiveSelected === index && <CornerDownLeft className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />}
                 </button>
               );
             })}
             {hasAll && (
-              <button data-row={items.length} onMouseMove={() => pointAt(items.length)} onClick={openAll} className={cn("mt-1 flex w-full items-center gap-3.5 rounded-xl px-2.5 py-2 text-left transition-colors", effectiveSelected === items.length && "bg-text/[.08]")}>
+              <button data-row={items.length} onMouseMove={() => pointAt(items.length)} onClick={openAll} className={cn("mt-1 flex w-full items-center gap-4 rounded-2xl px-3 py-2 text-left transition-colors", effectiveSelected === items.length && "bg-text/[.08]")}>
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent-text">
                   <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-text">{t("search.allResults")}</p>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted">{longEnough ? `«${settled}»` : t("search.filteredResults")}</p>
+                  <p className="mt-1 line-clamp-1 text-xs text-muted">{longEnough ? `«${settled}»` : t("search.filteredResults")}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-muted" strokeWidth={2.25} />
               </button>

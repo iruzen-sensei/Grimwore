@@ -172,8 +172,8 @@ export function DownloadsPage() {
                       })}
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setPendingRemoval(null)} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-              <button onClick={() => void confirmRemoval(pendingRemoval)} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">{t("downloads.remove")}</button>
+              <button onClick={() => setPendingRemoval(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
+              <button onClick={() => void confirmRemoval(pendingRemoval)} className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">{t("downloads.remove")}</button>
             </div>
           </Modal>
         )}
@@ -199,14 +199,14 @@ function TitleCard({ group, locale, onRemoveEpisode, onRemoveTitle }: {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
-      <div className="flex items-center gap-3.5 p-3.5 pb-3">
-        <Link to="/anime/$sourceId/$animeId" params={{ sourceId: group.sourceId, animeId: group.animeId }} className="group flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex items-center gap-4 p-4 pb-3">
+        <Link to="/anime/$sourceId/$animeId" params={{ sourceId: group.sourceId, animeId: group.animeId }} className="group flex min-w-0 flex-1 items-center gap-4">
           <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
             {group.animePosterUrl && <PosterImage lazy src={group.animePosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 text-[15px] font-bold leading-snug text-text transition-colors group-hover:text-accent-text">{group.animeTitle}</span>
-            <span className="mt-1.5 flex items-center gap-3 text-[12px] tabular-nums text-muted">
+            <span className="mt-2 flex items-center gap-3 text-[12px] tabular-nums text-muted">
               <span className="flex items-center gap-1"><Clapperboard className="h-3.5 w-3.5" strokeWidth={2} />{t("downloads.episodes", { count: group.episodes.length })}</span>
               <span className="flex items-center gap-1"><HardDrive className="h-3.5 w-3.5" strokeWidth={2} />{formatBytes(totalBytes)}</span>
             </span>
@@ -234,7 +234,7 @@ function EpisodeRow({ episode, progress, locale, onRemove }: { episode: Download
   const percent = !watched && progress && progress.durationMs > 0 ? Math.min(100, (progress.positionMs / progress.durationMs) * 100) : 0;
   const minutes = episode.durationMs ? Math.max(1, Math.round(episode.durationMs / 60_000)) : null;
   return (
-    <motion.div layout exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="group flex items-center gap-3 px-3.5 py-2.5">
+    <motion.div layout exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="group flex items-center gap-3 px-4 py-3">
       <Link
         to="/watch/$sourceId/$animeId/$groupId/$episodeId"
         params={{ sourceId: episode.sourceId, animeId: episode.animeId, groupId: episode.groupId, episodeId: episode.episodeId }}
@@ -255,7 +255,7 @@ function EpisodeRow({ episode, progress, locale, onRemove }: { episode: Download
         </span>
         <span className="relative min-w-0 flex-1">
           <span className={cn("block truncate text-[14px] font-semibold", watched ? "text-text/60" : "text-text/90")}>{episode.episodeLabel}</span>
-          <span className="mt-0.5 flex items-center gap-2.5 text-[12px] tabular-nums text-muted">
+          <span className="mt-1 flex items-center gap-3 text-[12px] tabular-nums text-muted">
             {minutes !== null && <span className="flex items-center gap-1"><Clock className="h-3 w-3" strokeWidth={2.2} />{t("downloads.minutes", { count: minutes })}</span>}
             <span>{formatBytes(episode.fileSizeBytes)}</span>
             <span className="truncate">{new Date(episode.downloadedAt).toLocaleDateString(locale, { day: "numeric", month: "short" })}</span>
@@ -294,14 +294,14 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-text/[.03]">
-      <div className="flex items-center gap-3.5 p-3.5 pb-3">
-        <Link to="/manga/$sourceId/$mangaId" params={{ sourceId: group.sourceId, mangaId: group.mangaId }} className="group flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex items-center gap-4 p-4 pb-3">
+        <Link to="/manga/$sourceId/$mangaId" params={{ sourceId: group.sourceId, mangaId: group.mangaId }} className="group flex min-w-0 flex-1 items-center gap-4">
           <span className="h-[72px] w-[50px] shrink-0 overflow-hidden rounded-lg bg-text/[.06] ring-1 ring-border">
             {group.mangaPosterUrl && <PosterImage lazy src={group.mangaPosterUrl} alt="" className="h-full w-full object-cover" />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 text-[15px] font-bold leading-snug text-text transition-colors group-hover:text-accent-text">{group.mangaTitle}</span>
-            <span className="mt-1.5 flex items-center gap-3 text-[12px] tabular-nums text-muted">
+            <span className="mt-2 flex items-center gap-3 text-[12px] tabular-nums text-muted">
               <span className="flex items-center gap-1"><BookOpen className="h-3.5 w-3.5" strokeWidth={2} />{t("manga.chapters")}: {group.chapters.length}</span>
               <span className="flex items-center gap-1"><HardDrive className="h-3.5 w-3.5" strokeWidth={2} />{formatBytes(totalBytes)}</span>
             </span>
@@ -326,14 +326,14 @@ function MangaCard({ group, onRemoveChapter, onRemoveTitle }: {
 function ChapterRow({ chapter, progress, onRemove }: { chapter: DownloadedChapter; progress?: ReadProgress; onRemove: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-3 px-3.5 py-2.5">
-      <Link to="/read/$sourceId/$mangaId/$chapterId" params={{ sourceId: chapter.sourceId, mangaId: chapter.mangaId, chapterId: chapter.chapterId }} className="group flex min-w-0 flex-1 items-center gap-2.5">
+    <div className="flex items-center gap-3 px-4 py-3">
+      <Link to="/read/$sourceId/$mangaId/$chapterId" params={{ sourceId: chapter.sourceId, mangaId: chapter.mangaId, chapterId: chapter.chapterId }} className="group flex min-w-0 flex-1 items-center gap-3">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-text/[.06] text-muted transition-colors group-hover:bg-accent/15 group-hover:text-accent-text">
           <BookOpen className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("line-clamp-1 select-text text-[13.5px] font-semibold", progress?.read ? "text-text/55" : "text-text/90")}>{chapter.chapterTitle || t("manga.chapter", { number: chapter.chapterNumber })}</span>
-          <span className="mt-0.5 block text-[11px] tabular-nums text-muted">
+          <span className="mt-1 block text-[11px] tabular-nums text-muted">
             {t("manga.pagesCount", { count: chapter.pageCount })} \u00b7 {formatBytes(chapter.fileSizeBytes)}
           </span>
         </span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MarketplaceExtension } from "@shared/types";
 import { hibiki } from "@/lib/hibiki";
+import { isMarketplaceExtensionInstalled, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
 import { isExtensionUpdateAvailable } from "@/lib/version";
 
 /**
@@ -30,33 +31,31 @@ export function useSourceUpdateCount(): number {
     void queryClient.invalidateQueries({ queryKey: ["installedVersions"] });
   }), [queryClient]);
 
-  const mergedExtensions = useMemo(() => {
-    const seen = new Set<string>();
-    const merged: MarketplaceExtension[] = [];
-    for (const url of repositories.data ?? []) {
-      const result = (marketplace.data ?? []).find((r) => r.url === url);
-      if (!result?.ok) continue;
-      for (const extension of result.extensions) {
-        if (seen.has(extension.id)) continue;
-        seen.add(extension.id);
-        merged.push(extension);
-      }
-    }
-    return merged;
-  }, [repositories.data, marketplace.data]);
+  const mergedExtensions = useMemo(
+    () => mergeMarketplaceExtensions(repositories.data ?? [], new Map((marketplace.data ?? []).map((r) => [r.url, r]))),
+    [repositories.data, marketplace.data],
+  );
 
   const installedVersions = useMemo(
     () => new Map(Object.entries(installed.data?.sources ?? {})),
     [installed.data],
   );
+  // One installed Android package is one installed extension, whichever of its per-language
+  // sources the marketplace card's id happens to match.
+  const installedPackageSources = useMemo(
+    () => new Set(Object.values(installed.data?.packages ?? {})),
+    [installed.data],
+  );
+  const isInstalled = (extension: MarketplaceExtension) =>
+    isMarketplaceExtensionInstalled(extension, installedVersions, installedPackageSources);
 
   return useMemo(
     () =>
       mergedExtensions
-        .filter((extension) => extension.type === "source" && installedVersions.has(extension.id))
+        .filter((extension) => extension.type === "source" && isInstalled(extension))
         .filter((extension) =>
           isExtensionUpdateAvailable(extension, installedVersions, installed.data?.resolvers ?? {}, mergedExtensions),
         ).length,
-    [mergedExtensions, installedVersions, installed.data],
+    [mergedExtensions, isInstalled],
   );
 }

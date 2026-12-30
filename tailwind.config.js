@@ -22,7 +22,9 @@ export default {
         "accent-solid-fg": "rgb(var(--color-accent-solid-fg) / <alpha-value>)",
       },
       borderRadius: {
-        xl: "0.875rem",
+        // The card corner (Structured's language): 24px for cards, 16px for the smaller
+        // containers inside them (Tailwind's 2xl, un-overridden below).
+        xl: "1.5rem",
       },
     },
   },

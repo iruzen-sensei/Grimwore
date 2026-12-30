@@ -312,7 +312,7 @@ function toHeroSlide(anime: AnimeTitle, openLabel: string, sourceIconUrl?: strin
     rating: anime.ratings?.[0] ? { value: anime.ratings[0].value, source: anime.ratings[0].source } : null,
     action: (
       <Link to={titleRoute(anime).to} params={titleRoute(anime).params} className={HERO_ACTION_CLASS}>
-        <Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />
+        <Play className="ml-1 h-4 w-4 fill-current" strokeWidth={0} />
         {openLabel}
       </Link>
     ),
@@ -321,7 +321,7 @@ function toHeroSlide(anime: AnimeTitle, openLabel: string, sourceIconUrl?: strin
 
 // `eyebrow`: a quiet line above the heading, for a heading that is a title's name ("because you
 // watched" over it) - the name keeps the whole line, so the phone truncates only the name.
-function Section({ title, eyebrow, action, to, children }: { title: string; eyebrow?: string; action?: string; to?: "/catalog" | "/history"; children: React.ReactNode }) { return <section><div className="mb-5 flex items-center justify-between gap-3 mobile:mb-3"><div className="min-w-0">{eyebrow && <p className="mb-1 text-sm font-semibold text-muted mobile:mb-0.5 mobile:text-[13px]">{eyebrow}</p>}<h2 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[19px]">{title}</h2></div>{action && to && <Link to={to} className="flex min-h-11 items-center text-sm font-semibold text-muted transition-colors hover:text-accent-text mobile:shrink-0 mobile:text-[13px]">{action} →</Link>}</div>{children}</section>; }
+function Section({ title, eyebrow, action, to, children }: { title: string; eyebrow?: string; action?: string; to?: "/catalog" | "/history"; children: React.ReactNode }) { return <section><div className="mb-5 flex items-center justify-between gap-3 mobile:mb-3"><div className="min-w-0">{eyebrow && <p className="mb-1 text-sm font-semibold text-muted mobile:mb-1 mobile:text-[13px]">{eyebrow}</p>}<h2 className="text-2xl font-bold tracking-[-.02em] text-text mobile:truncate mobile:text-[19px]">{title}</h2></div>{action && to && <Link to={to} className="flex min-h-11 items-center text-sm font-semibold text-muted transition-colors hover:text-accent-text mobile:shrink-0 mobile:text-[13px]">{action} →</Link>}</div>{children}</section>; }
 // A grid on desktop; on the phone a row the thumb scrolls sideways, so a section stays one screen-line tall.
 // On the phone the two kinds of section read differently: a feed of what is new (latest episodes,
 // continuations) is a row the thumb runs through, while a selection (for you, popular, a genre) is a
@@ -352,7 +352,7 @@ function HeroSkeleton() {
         <div className="skeleton mt-3 h-3 w-2/5 rounded-full" />
         <div className="mt-4 flex items-center justify-between">
           <div className="skeleton h-10 w-32 rounded-full" />
-          <div className="flex gap-1.5"><div className="skeleton h-1 w-6 rounded-full" /><div className="skeleton h-1 w-1.5 rounded-full" /><div className="skeleton h-1 w-1.5 rounded-full" /></div>
+          <div className="flex gap-2"><div className="skeleton h-1 w-6 rounded-full" /><div className="skeleton h-1 w-1.5 rounded-full" /><div className="skeleton h-1 w-1.5 rounded-full" /></div>
         </div>
       </div>
     </div>;
@@ -378,13 +378,13 @@ function SourceUnavailable({ name, error, retrying, onRetry }: { name: string; e
       <h1 className="text-xl font-bold text-text">{t("catalog.sourceUnavailableTitle", { source: name })}</h1>
       <p className="mt-3 text-sm leading-6 text-muted">{cloudflare ?? (offline ? t("common.offlineHint") : t("catalog.sourceUnavailableText"))}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <CloudflareCheckButton error={error} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110 mobile:rounded-full mobile:px-5" />
-        <button onClick={onRetry} disabled={retrying} className="inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60 mobile:rounded-full mobile:px-5">
+        <CloudflareCheckButton error={error} className="rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110 mobile:rounded-full mobile:px-5" />
+        <button onClick={onRetry} disabled={retrying} className="inline-flex items-center gap-2 rounded-2xl bg-text/[.08] px-4 py-3 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60 mobile:rounded-full mobile:px-5">
           <RefreshCw className={cn("h-4 w-4", retrying && "animate-spin")} strokeWidth={2} />{t("common.retry")}
         </button>
-        {offline && <Link to="/downloads" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-text mobile:rounded-full">{t("common.openDownloads")}</Link>}
+        {offline && <Link to="/downloads" className="rounded-xl px-4 py-3 text-sm font-semibold text-muted transition-colors hover:text-text mobile:rounded-full">{t("common.openDownloads")}</Link>}
       </div>
     </div>
   </div>;
 }
-function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center p-8"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }
+function EmptySources() { const { t } = useTranslation(); return <div className="flex min-h-[calc(100vh-76px)] items-center justify-center p-8"><div className="max-w-sm text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-text/[.06]"><Radio className="h-6 w-6 text-muted" strokeWidth={1.75} /></div><h1 className="text-xl font-bold text-text">{t("catalog.emptySourcesTitle")}</h1><p className="mt-3 text-sm leading-6 text-muted">{t("catalog.emptySourcesText")}</p><Link to="/sources" className="mt-6 inline-block rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-fg">{t("catalog.openSources")}</Link></div></div>; }

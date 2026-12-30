@@ -133,7 +133,7 @@ export function HeroCarousel({ slides, label, sourceName }: { slides: HeroSlide[
         <Hero slide={current} label={label} sourceName={sourceName} paused={paused} onHeightChange={handleHeightChange} />
       </motion.div>
     </AnimatePresence>
-    {slides.length > 1 && <div className="absolute bottom-8 right-8 z-10 flex items-center gap-1.5">
+    {slides.length > 1 && <div className="absolute bottom-8 right-8 z-10 flex items-center gap-2">
       {/* The dots' hit box is the button (40px tall); the visible 6x24 bar is an inner span,
           so the dot-to-dot target is honest without the bar itself growing. */}
       {slides.map((slide, i) => (
@@ -217,7 +217,7 @@ function Hero({ slide, label, sourceName, paused, onHeightChange }: { slide: Her
       ].join(", ") }} />
     </div>
     <div className="max-w-2xl">
-      <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-3 pr-3 text-[11px] font-semibold text-accent-text">
+      <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-3 pr-3 text-[11px] font-semibold text-accent-text">
         {label}
         <span className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15">
           {slide.sourceIconUrl ? <img src={slide.sourceIconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-2.5 w-2.5 text-zinc-300" strokeWidth={2} />}

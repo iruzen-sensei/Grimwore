@@ -89,13 +89,13 @@ export function SignInPromptProvider({ children }: { children: ReactNode }) {
                 <div className="mt-5 flex justify-end gap-2">
                   <button
                     onClick={close}
-                    className="rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06]"
+                    className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text/80 transition-colors hover:bg-text/[.06]"
                   >
                     {t("common.cancel")}
                   </button>
                   <button
                     onClick={() => setSettingsOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
+                    className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
                   >
                     <LogIn className="h-4 w-4" strokeWidth={2.25} />
                     {t("sources.accountSignIn")}

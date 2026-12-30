@@ -73,7 +73,7 @@ export function FilterControl({ def, value, onChange }: { def: SearchFilterDef; 
         type="text"
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full rounded-lg border border-border bg-text/[.04] px-2.5 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
+        className="h-10 w-full rounded-lg border border-border bg-text/[.04] px-3 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
       />
     );
   }
@@ -178,7 +178,7 @@ export function FilterControl({ def, value, onChange }: { def: SearchFilterDef; 
     <div className="flex flex-col gap-3">
       {visible.map((group) => (
         <div key={group.letter}>
-          <p className="mb-1.5 text-xs font-semibold text-muted">{group.letter}</p>
+          <p className="mb-2 text-xs font-semibold text-muted">{group.letter}</p>
           {chips(group.options)}
         </div>
       ))}
@@ -254,7 +254,7 @@ function FilterChip({ state, mark = null, icon: Icon, onClick, children }: { sta
   return (
     <button data-density="chip"
       onClick={onClick}
-      className={cn("inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors duration-200 mobile:min-h-9 mobile:px-3.5 mobile:text-[13px]", CHIP_TONE[state])}
+      className={cn("inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors duration-200 mobile:min-h-9 mobile:px-4 mobile:text-[13px]", CHIP_TONE[state])}
     >
       {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={2} />}
       <AnimatePresence initial={false} mode="popLayout">
@@ -283,7 +283,7 @@ function ConnectedToggle({ options, pressed, label, onPress }: { options: Search
   return (
     // A grid, not a flex row: every button gets exactly the same width whatever its label, so the
     // row stays symmetric.
-    <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((opt, index) => {
         const on = opt.id === pressed;
         const Icon = optionIcon(opt)!;
@@ -434,7 +434,7 @@ function RangeNumberInput({ min, max, value, base, onChange }: { min: number; ma
           const parsed = Number(raw);
           onChange(Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : null);
         }}
-        className="no-spinner min-w-0 flex-1 bg-transparent pl-1.5 text-center text-xs text-text outline-none"
+        className="no-spinner min-w-0 flex-1 bg-transparent pl-2 text-center text-xs text-text outline-none"
       />
       {/* data-density="sub": the ± halves of this one 44px control - the sweep holds them to a
           20px sub-control floor, not the 40px whole-control floor. */}
@@ -465,7 +465,7 @@ export function LongList({ def, value, onChange }: { def: SearchFilterDef; value
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search.filters.findOption")}
-          className="h-10 w-full rounded-lg border border-border bg-text/[.04] pl-8 pr-2.5 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
+          className="h-10 w-full rounded-lg border border-border bg-text/[.04] pl-8 pr-3 text-xs text-text outline-none focus:border-accent/70 mobile:h-11"
         />
       </div>
       <div className="no-scrollbar max-h-[40vh] overflow-y-auto">

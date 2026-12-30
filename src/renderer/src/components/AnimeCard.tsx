@@ -49,8 +49,8 @@ export function PosterRowSkeleton({ count = 4 }: { count?: number }) {
 export function SkeletonCard() {
   return <div>
     <div className="skeleton aspect-[2/3] rounded-xl" />
-    <div className="skeleton mt-2.5 h-3.5 w-4/5 rounded" />
-    <div className="skeleton mt-1.5 h-3 w-2/5 rounded" />
+    <div className="skeleton mt-3 h-3.5 w-4/5 rounded" />
+    <div className="skeleton mt-2 h-3 w-2/5 rounded" />
   </div>;
 }
 
@@ -78,7 +78,7 @@ export function SourceBadge({ source }: { source?: AnimeCardSource }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute left-2 top-2 z-10 flex max-w-[calc(100%-16px)] items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 shadow-sm backdrop-blur-sm transition-opacity duration-200",
+        "pointer-events-none absolute left-2 top-2 z-10 flex max-w-[calc(100%-16px)] items-center gap-2 rounded-full py-1 pl-1 pr-3 shadow-sm backdrop-blur-sm transition-opacity duration-200",
         source.missing ? "bg-rose-500/20 opacity-100" : "bg-black/70 opacity-0 group-hover:opacity-100",
       )}
     >
@@ -139,9 +139,9 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-1.5 p-3 opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100">
         {genres && genres.length > 0 && (
-          <div className="mb-1.5 flex flex-wrap gap-1">
+          <div className="mb-2 flex flex-wrap gap-1">
             {genres.slice(0, 3).map((genre) => (
-              <span key={genre} className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">{genre}</span>
+              <span key={genre} className="rounded-md bg-white/20 px-2 py-1 text-[11px] font-semibold text-white shadow-sm">{genre}</span>
             ))}
           </div>
         )}
@@ -153,15 +153,16 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
           // than it delivered. The type/year/rating line already sits below every card regardless
           // of what the source provides, so it's always there to fall back on here too.
           <p className="line-clamp-2 select-text text-xs font-semibold leading-relaxed text-zinc-300">{meta}</p>
-        ) : !genres?.length ? (
-          <p className="line-clamp-2 select-text text-base font-semibold leading-snug text-white">{title}</p>
         ) : null}
+        {/* Never the title here: it already stands under the poster, and showing it in both
+            places is the same information twice (DESIGN.md). No description, no genres, no
+            meta - the reveal simply shows less. */}
       </div>
       {progress !== undefined && <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15 opacity-0 transition-opacity duration-300 group-hover:opacity-100"><div className="h-full bg-red-500" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} /></div>}
     </div>
     <p className="mt-3 line-clamp-2 select-text text-base font-semibold leading-snug tracking-[-.01em] text-text/90 transition-colors group-hover:text-text mobile:mt-2 mobile:text-[13px] mobile:leading-[1.25]">{title}</p>
-    <div className="mt-1 flex items-center gap-1.5 mobile:mt-0.5">
-      {type && <span className="shrink-0 rounded-md bg-text/10 px-1.5 py-0.5 text-[11px] font-semibold text-muted mobile:hidden">{type}</span>}
+    <div className="mt-1 flex items-center gap-2 mobile:mt-1">
+      {type && <span className="shrink-0 rounded-md bg-text/10 px-2 py-1 text-[11px] font-semibold text-muted mobile:hidden">{type}</span>}
       <p className="line-clamp-1 text-sm text-muted mobile:text-[11.5px]">{meta || t("common.anime")}</p>
     </div>
   </>;

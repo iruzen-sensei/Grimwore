@@ -113,9 +113,12 @@ function apkIndexEntries(indexUrl: string, entries: AniyomiIndexEntry[]): Market
     if (!entry.pkg || !entry.apk) return [];
     const extensionName = entry.name.replace(/^(Aniyomi|Tachiyomi): /, "");
     const sources = entry.sources?.length ? entry.sources : [];
-    // One card per distinct source name: the language variants of one source (AnimeWorld India in
-    // nine languages) are one source to pick, not nine look-alike rows - the package installs them
-    // all anyway. The card stands for the variant in no particular language, else English, else the first.
+    // One card per distinct source name, and never more than one per name even when the package
+    // lists that name under several language variants (AnimeWorld India in nine languages - one
+    // source to pick, not nine look-alike rows; the package installs them all anyway). MangaDex
+    // is the loud case: one package, one source name, FIFTY language ids - without the package
+    // scoped to the name, the same "MangaDex" card appeared once per id. The card stands for the
+    // variant in no particular language, else English, else the first.
     const byName = new Map<string, typeof sources>();
     for (const source of sources) byName.set(source.name, [...(byName.get(source.name) ?? []), source]);
     const distinctNames = byName.size;

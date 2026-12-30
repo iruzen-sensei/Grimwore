@@ -89,6 +89,22 @@ describe("Aniyomi/Mihon array index", () => {
     expect(entries[0].manifestUrl).toBe("https://repo.test/apk/animexin.apk");
     expect(entries[0].iconUrl).toBe("https://repo.test/icon/eu.kanade.tachiyomi.animeextension.all.animexin.png");
   });
+
+  it("gives one card to a source listed under many language ids (MangaDex's fifty)", async () => {
+    // The real MangaDex package lists the same source name under ~50 language ids; before the
+    // name-scoped rule that produced fifty identical "MangaDex" cards - the same information
+    // shown fifty times over. One card, standing for the "all" variant.
+    const langs = ["all", "en", "ru", "uk", "ja", "de"];
+    withIndex(JSON.stringify([
+      { name: "MangaDex", pkg: "eu.kanade.tachiyomi.extension.all.mangadex", apk: "mangadex.apk", version: "1.10",
+        sources: langs.map((lang, i) => ({ id: String(1000 + i), name: "MangaDex", lang })) },
+    ]));
+    const entries = await fetchRepositoryIndex("https://repo.test/index.min.json");
+    expect(entries).toHaveLength(1);
+    expect(entries[0].id).toBe("apk:1000"); // the "all" variant's id
+    expect(entries[0].lang).toBe("all");
+    expect(entries[0].name).toBe("MangaDex");
+  });
 });
 
 describe("Komikku index (extensionList)", () => {

@@ -28,7 +28,7 @@ const navigation = [
   { to: "/catalog", labelKey: "nav.catalog", icon: LayoutGrid },
   { to: "/search", labelKey: "nav.search", icon: Search },
   { to: "/library", labelKey: "library.title", icon: Bookmark },
-  { to: "/downloads", labelKey: "downloads.title", icon: Download },
+  { to: "/downloads", labelKey: "library.segments.downloads", icon: Download },
   { to: "/sources", labelKey: "nav.sources", icon: Radio },
 ] as const;
 
@@ -91,8 +91,8 @@ export function Sidebar() {
         setMenu({ x: event.clientX, y: event.clientY });
       }}
     >
-      <nav aria-label="Primary" className="flex flex-col gap-0.5">{navigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.labelKey} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} badgeCount={item.to === "/sources" ? sourceUpdateCount : 0} />)}</nav>
-      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
+      <nav aria-label="Primary" className="flex flex-col gap-1">{navigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.labelKey} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} badgeCount={item.to === "/sources" ? sourceUpdateCount : 0} />)}</nav>
+      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
         {bottomNavigation.filter((item) => !hiddenNav.includes(item.to)).map((item) => <NavLink key={item.to} to={item.to} label={t(item.labelKey)} icon={item.icon} compact={compact} />)}
       </nav>
       <div
@@ -221,7 +221,7 @@ function NavMenu({ at, onClose }: { at: { x: number; y: number }; onClose: () =>
       style={{ ...popoverTheme, top, left, transformOrigin: "top left" }}
       className="fixed z-50 w-56 overflow-hidden rounded-xl border border-border bg-app-popover py-1 shadow-2xl"
     >
-      <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold text-muted">{t("nav.customize")}</p>
+      <p className="px-4 pb-1 pt-2 text-[11px] font-semibold text-muted">{t("nav.customize")}</p>
       {items.map((item) => {
         const shown = !hiddenNav.includes(item.to);
         const locked = item.to === ALWAYS_SHOWN;
@@ -230,7 +230,7 @@ function NavMenu({ at, onClose }: { at: { x: number; y: number }; onClose: () =>
             key={item.to}
             disabled={locked}
             onClick={() => setNavHidden(item.to, shown)}
-            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-text transition-colors hover:bg-text/[.06] disabled:opacity-50 disabled:hover:bg-transparent"
+            className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-text transition-colors hover:bg-text/[.06] disabled:opacity-50 disabled:hover:bg-transparent"
           >
             <item.icon className="h-4 w-4 text-muted" strokeWidth={2} />
             <span className="flex-1 truncate">{t(item.labelKey)}</span>

@@ -84,7 +84,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
         className={cn(
           "inline-flex h-[46px] items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
           // Phone: a chip that sits in the line of scores, not a button of its own.
-          "mobile:h-7 mobile:gap-1 mobile:rounded-full mobile:px-2.5 mobile:text-xs",
+          "mobile:h-7 mobile:gap-1 mobile:rounded-full mobile:px-3 mobile:text-xs",
           current != null
             ? "border-amber-400/40 bg-amber-400/15 text-amber-500 dark:text-amber-300"
             : "border-border bg-text/[.05] text-muted hover:bg-text/[.09] mobile:border-text/15 mobile:bg-text/[.09] mobile:text-text/85",
@@ -118,7 +118,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
                 </span>
               </div>
 
-              <div className="flex gap-0.5">
+              <div className="flex gap-1">
                 {Array.from({ length: maxRating }, (_, index) => index + 1).map((value) => {
                   // Filled up to whatever is being considered - the hovered value while a pointer is
                   // in the row, the saved one otherwise. A rating scale that only lights the single
@@ -153,7 +153,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
                 {current != null && sync && !sync.synced && sync.reason === "signed-out" ? (
                   <button
                     onClick={() => promptSignIn(source)}
-                    className="rounded-lg px-1 py-0.5 text-left text-[11px] font-semibold text-accent-text transition-colors hover:bg-text/[.06]"
+                    className="rounded-lg px-1 py-1 text-left text-[11px] font-semibold text-accent-text transition-colors hover:bg-text/[.06]"
                   >
                     {t("detail.rating.localOnly.signed-out")}
                   </button>
