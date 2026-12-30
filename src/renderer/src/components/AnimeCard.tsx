@@ -141,7 +141,7 @@ export function PosterCard({ title, posterUrl, posterSrcSet, type, year, episode
         {genres && genres.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1">
             {genres.slice(0, 3).map((genre) => (
-              <span key={genre} className="rounded-md bg-white/20 px-2 py-1 text-[11px] font-semibold text-white shadow-sm">{genre}</span>
+              <span key={genre} className="rounded-md bg-white/20 px-2 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">{genre}</span>
             ))}
           </div>
         )}

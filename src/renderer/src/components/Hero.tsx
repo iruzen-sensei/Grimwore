@@ -238,9 +238,9 @@ function Hero({ slide, label, sourceName, paused, onHeightChange }: { slide: Her
             {formatHeroRating(slide.rating.value)}
           </span>
         )}
-        <span className="rounded-md bg-white/15 px-2 py-1">{slide.type?.toUpperCase() || t("common.typeFallback")}</span>
-        {slide.year ? <span className="rounded-md bg-white/15 px-2 py-1">{slide.year}</span> : null}
-        {slide.episodeCount ? <span className="rounded-md bg-white/15 px-2 py-1">{t("common.episodesShort", { count: slide.episodeCount })}</span> : null}
+        <span className="rounded-md bg-white/15 px-2 py-1 backdrop-blur-md">{slide.type?.toUpperCase() || t("common.typeFallback")}</span>
+        {slide.year ? <span className="rounded-md bg-white/15 px-2 py-1 backdrop-blur-md">{slide.year}</span> : null}
+        {slide.episodeCount ? <span className="rounded-md bg-white/15 px-2 py-1 backdrop-blur-md">{t("common.episodesShort", { count: slide.episodeCount })}</span> : null}
         {genres.map((genre) => (
           <GenreChip key={genre} genre={genre} sourceId={slide.sourceId} className={HERO_GENRE_CHIP_CLASS} />
         ))}
