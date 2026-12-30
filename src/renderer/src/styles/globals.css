@@ -68,11 +68,14 @@
 }
 
 .dark {
-  --color-bg: 12 12 15;
+  /* The Figma file's palette (Hibiki ui page): a pure black canvas and #0C0C0C surfaces, one
+     step apart - depth by layering, never by outlines. Same 12-step gap the old 20/12 pair had,
+     so every muted/border contrast above holds. */
+  --color-bg: 0 0 0;
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
-  --color-surface: 20 20 24;
+  --color-surface: 12 12 12;
   --color-border: 39 39 45;
   --color-text: 244 244 245;
   --color-muted: 161 161 170;

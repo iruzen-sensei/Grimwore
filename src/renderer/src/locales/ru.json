@@ -192,7 +192,8 @@
       "watched": "Просмотрено",
       "progress": "Просмотрено {{percent}}%",
       "next": "Следующая",
-      "downloaded": "Скачано"
+      "downloaded": "Скачано",
+      "queued": "В очереди"
     },
     "relatedHere": "Вы здесь",
     "relatedShowMore": "Показать ещё {{count}}",
@@ -209,7 +210,12 @@
       "continuesAfter": " из вашей истории",
       "genres": "В ваших жанрах: {{genres}}",
       "taste": "Подобрано под ваш вкус"
-    }
+    },
+    "showInfo": "Об аниме",
+    "episodeCount_one": "{{count}} серия",
+    "episodeCount_few": "{{count}} серии",
+    "episodeCount_many": "{{count}} серий",
+    "episodeCount_other": "{{count}} серии"
   },
   "watch": {
     "loadingLink": "Загрузка ссылки…",

@@ -192,7 +192,8 @@
       "watched": "Переглянуто",
       "progress": "Переглянуто {{percent}}%",
       "next": "Наступна",
-      "downloaded": "Завантажено"
+      "downloaded": "Завантажено",
+      "queued": "У черзі"
     },
     "relatedHere": "Ви тут",
     "relatedShowMore": "Показати ще {{count}}",
@@ -209,7 +210,12 @@
       "continuesAfter": " з вашої історії",
       "genres": "У ваших жанрах: {{genres}}",
       "taste": "Підібрано під ваш смак"
-    }
+    },
+    "showInfo": "Про аніме",
+    "episodeCount_one": "{{count}} серія",
+    "episodeCount_few": "{{count}} серії",
+    "episodeCount_many": "{{count}} серій",
+    "episodeCount_other": "{{count}} серії"
   },
   "watch": {
     "loadingLink": "Завантаження посилання…",

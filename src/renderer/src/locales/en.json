@@ -190,7 +190,8 @@
       "watched": "Watched",
       "progress": "{{percent}}% watched",
       "next": "Up next",
-      "downloaded": "Downloaded"
+      "downloaded": "Downloaded",
+      "queued": "Queued"
     },
     "relatedHere": "You are here",
     "relatedShowMore": "Show {{count}} more",
@@ -205,7 +206,10 @@
       "continuesAfter": " you watched",
       "genres": "In your genres: {{genres}}",
       "taste": "Picked for your taste"
-    }
+    },
+    "showInfo": "Show info",
+    "episodeCount_one": "{{count}} Episode",
+    "episodeCount_other": "{{count}} Episodes"
   },
   "watch": {
     "loadingLink": "Loading link…",

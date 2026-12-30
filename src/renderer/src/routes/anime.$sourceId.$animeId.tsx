@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { ArrowDown01, ArrowDown10, ArrowLeft, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Bookmark, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowDown01, ArrowDown10, ArrowUpDown, Bell, BellOff, Captions, Sparkles, LayoutGrid, List, Mic, Play, Bookmark, Check, ChevronDown, Clock, Download, Eraser, ExternalLink, Eye, Heart, Pause, Trash2, TriangleAlert, X, ChevronLeft } from "lucide-react";
 import { CommentsSection } from "@/components/CommentsSection";
 import { CloudflareCheckButton, useCloudflareText } from "@/components/CloudflareCheck";
 import { cloudflareCheckOf } from "@shared/cloudflare";
@@ -370,11 +370,10 @@ function AnimeDetailPage() {
   // swapping to it here while keeping the hardcoded text would silently break light mode's
   // contrast the moment a background theme also happens to be on. A flat, theme-independent dark
   // tint keeps that existing contrast intact while still letting the gradient show through it.
-  return <div className={cn("relative isolate min-h-full pb-16 mobile:pb-6", backgroundTheme && "bg-black/70 mobile:bg-transparent")}>
-    {/* The phone's version of the backdrop: the poster across the top of the page, under the status
-        bar, scrolling away with it - plus the way back and out, floating over it. */}
+  return <div className={cn("relative isolate min-h-full pb-16 mobile:pb-28", backgroundTheme && "bg-black/70 mobile:bg-transparent")}>
+    {/* The phone's version of the chrome (the Figma's flat top): no poster backdrop, the way back
+        in the flow below, and only the bell and the site link floating over the page. */}
     {isMobile && <MobileTitleChrome
-      posterUrl={anime?.posterUrl}
       siteUrl={anime ? anime.pageUrl || source?.website : undefined}
       bell={anime ? <NewEpisodesBell sourceId={sourceId} animeId={animeId} ongoing={anime.status === "ongoing" || /^announce/i.test(anime.status ?? "")} inWatching={libraryEntry?.category === "watching"} /> : null}
     />}
@@ -409,44 +408,28 @@ function AnimeDetailPage() {
     {animeQuery.isLoading && <DetailSkeleton />}
     {animeQuery.isError && <div className="p-8"><ErrorBanner message={(animeQuery.error as Error).message} /></div>}
     {anime && <>
-      <Overview anime={anime} libraryCategory={libraryEntry?.category ?? null} onSetLibraryCategory={setLibraryCategory} onRemoveFromLibrary={removeFromLibrary} onPosterClick={() => setPosterPreviewOpen(true)} continueTarget={continueTarget ? { groupId: activeGroup!.id, episodeId: continueTarget.episode.id, label: continueTarget.label } : undefined} sourceId={sourceId} animeId={animeId} source={source} related={related} />
+      <Overview anime={anime} libraryCategory={libraryEntry?.category ?? null} onSetLibraryCategory={setLibraryCategory} onRemoveFromLibrary={removeFromLibrary} onPosterClick={() => setPosterPreviewOpen(true)} continueTarget={continueTarget ? { groupId: activeGroup!.id, episodeId: continueTarget.episode.id, label: continueTarget.label } : undefined} sourceId={sourceId} animeId={animeId} source={source} related={related} groups={groups} activeGroupId={activeGroup?.id ?? null} onSelectGroup={setActiveGroupId} />
       <div className="px-8 pt-6 mobile:px-4 mobile:pt-5">
         {isMobile ? (
-          // Phone: the heading with the view and order as two small icons beside it, and the dub as a
-          // chip under it - controls the size of what they control, not the size of buttons.
-          <div className="mb-3">
-            <div className="flex items-center gap-2">
-              <h2 className="flex shrink-0 items-baseline gap-2 text-lg font-bold tracking-[-.02em] text-text">
-                {t("detail.episodes")}
-                {activeGroup && <span className="text-sm font-semibold tabular-nums text-muted">{activeGroup.episodes.length}</span>}
-              </h2>
-              <div className="flex min-w-0 flex-1">
-                {groups.length > 1 && <GroupDropdown groups={groups} activeGroupId={activeGroup?.id} onSelect={setActiveGroupId} />}
-                {groups.length === 1 && !isGenericDubTitle(groups[0].title) && (
-                  <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-text/[.06] px-3 py-2 text-[13px] font-semibold text-muted">
-                    <Mic className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                    <span className="truncate">{groups[0].title}{groups[0].qualityLabel ? ` · ${groups[0].qualityLabel}` : ""}</span>
-                  </span>
-                )}
-              </div>
-              {activeGroup && activeGroup.episodes.length > 0 && (
-                <div className="flex shrink-0 items-center">
-                  {activeGroup.episodes.length > 1 && <>
-                  {([["tiles", LayoutGrid], ["list", List]] as const).map(([view, Icon]) => (
-                    <button key={view} onClick={() => setEpisodesView(view)} aria-label={t(`detail.episodesView.${view}`)} className={cn("flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11", episodesView === view ? "bg-text/[.1] text-text" : "text-muted")}>
-                      <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
-                    </button>
-                  ))}
-                  <button onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)} aria-label={episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
-                    {episodesNewestFirst ? <ArrowDown10 className="h-[18px] w-[18px]" strokeWidth={2} /> : <ArrowDown01 className="h-[18px] w-[18px]" strokeWidth={2} />}
-                  </button>
-                  </>}
-                  <button onClick={() => setDownloadEpisode("all")} aria-label={t("detail.downloadDialog.titleAll")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
-                    <Download className="h-[18px] w-[18px]" strokeWidth={2} />
-                  </button>
-                </div>
-              )}
-            </div>
+          // Phone (the Figma's page): the heading and the two list-wide controls - order and
+          // download-all. The dub/season choice lives in the show card's pill (SeasonPill), and
+          // the one view is the file's own row, so neither control is needed here.
+          <div className="mb-3 flex items-center gap-2">
+            <h2 className="flex shrink-0 items-baseline gap-2 text-lg font-bold tracking-[-.02em] text-text">
+              {t("detail.episodes")}
+              {activeGroup && <span className="text-sm font-semibold tabular-nums text-muted">{activeGroup.episodes.length}</span>}
+            </h2>
+            <div className="flex min-w-0 flex-1" />
+            {activeGroup && activeGroup.episodes.length > 1 && (
+              <button onClick={() => setEpisodesNewestFirst(!episodesNewestFirst)} aria-label={episodesNewestFirst ? t("detail.episodesNewestFirst") : t("detail.episodesOldestFirst")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
+                {episodesNewestFirst ? <ArrowDown10 className="h-[18px] w-[18px]" strokeWidth={2} /> : <ArrowDown01 className="h-[18px] w-[18px]" strokeWidth={2} />}
+              </button>
+            )}
+            {activeGroup && activeGroup.episodes.length > 0 && (
+              <button onClick={() => setDownloadEpisode("all")} aria-label={t("detail.downloadDialog.titleAll")} className="flex h-10 w-10 items-center justify-center rounded-full mobile:h-11 mobile:w-11 text-muted active:bg-text/[.08]">
+                <Download className="h-[18px] w-[18px]" strokeWidth={2} />
+              </button>
+            )}
           </div>
         ) : <div className="mb-4 flex flex-wrap items-center justify-between gap-3 mobile:mb-3 mobile:gap-2">
           <h2 className="flex items-baseline gap-2 text-xl font-bold tracking-[-.02em] text-text">
@@ -501,7 +484,52 @@ function AnimeDetailPage() {
         {groupsQuery.isLoading && <div className="text-sm text-muted">{t("detail.loadingEpisodes")}</div>}
         {groupsQuery.isError && <ErrorBanner message={(groupsQuery.error as Error).message} />}
         {groups.length === 0 && !groupsQuery.isLoading && !groupsQuery.isError && <div className="text-sm text-muted">{t("detail.noEpisodesYet")}</div>}
-        {activeGroup && <div className={cn("grid gap-3 mobile:gap-2", episodesView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(72px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
+        {activeGroup && (isMobile ? (
+          // The phone's one view: the Figma's episode rows (see EpisodeChip, view "rows").
+          <div className="flex flex-col gap-6">
+            {foldEpisodes(orderEpisodes(activeGroup.episodes, episodesNewestFirst), "rows", episodesExpanded).map((ep) => (
+              <EpisodeChip
+                key={ep.id}
+                sourceId={sourceId}
+                animeId={animeId}
+                groupId={activeGroup.id}
+                episode={ep}
+                isNext={continueTarget?.episode.id === ep.id}
+                view="rows"
+                progress={progressByEpisode.get(ep.id)}
+                download={downloads[ep.id]}
+                isDownloaded={downloadedEpisodeIds.has(ep.id)}
+                onRemoveDownload={async () => {
+                  await hibiki.downloads.remove(sourceId, animeId, ep.id);
+                  queryClient.invalidateQueries({ queryKey: ["downloadedEpisodes"] });
+                }}
+                onDownload={() => setDownloadEpisode(ep)}
+                onMarkWatched={async () => {
+                  const existing = progressByEpisode.get(ep.id);
+                  await hibiki.progress.upsert({
+                    ...existing,
+                    sourceId,
+                    titleId: animeId,
+                    episodeId: ep.id,
+                    episodeNumber: ep.number,
+                    groupId: activeGroup.id,
+                    positionMs: existing?.positionMs ?? 0,
+                    durationMs: existing?.durationMs ?? 0,
+                    watched: true,
+                    updatedAt: Date.now(),
+                    watchedDeltaMs: 0,
+                  });
+                  invalidateProgress(ep.id);
+                }}
+                onClearProgress={async () => {
+                  await hibiki.progress.removeEpisode(sourceId, animeId, ep.id);
+                  invalidateProgress(ep.id);
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className={cn("grid gap-3", episodesView === "tiles" ? "grid-cols-[repeat(auto-fill,minmax(112px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]")}>
           {foldEpisodes(orderEpisodes(activeGroup.episodes, episodesNewestFirst), episodesView, episodesExpanded).map((ep) => (
             <EpisodeChip
               key={ep.id}
@@ -544,13 +572,13 @@ function AnimeDetailPage() {
               }}
             />
           ))}
-        </div>}
-        {isMobile && activeGroup && activeGroup.episodes.length > foldedCount(episodesView) && (
+        </div>))}
+        {isMobile && activeGroup && activeGroup.episodes.length > foldedCount("rows") && (
           <button
             onClick={() => setEpisodesExpanded((open) => !open)}
             className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-text/15 bg-text/[.06] py-3 text-[13px] font-semibold text-text/85 active:bg-text/[.1]"
           >
-            {episodesExpanded ? t("detail.relatedShowLess") : t("detail.relatedShowMore", { count: activeGroup.episodes.length - foldedCount(episodesView) })}
+            {episodesExpanded ? t("detail.relatedShowLess") : t("detail.relatedShowMore", { count: activeGroup.episodes.length - foldedCount("rows") })}
             <ChevronDown className={cn("h-4 w-4 transition-transform", episodesExpanded && "rotate-180")} strokeWidth={2.25} />
           </button>
         )}
@@ -595,8 +623,8 @@ function AnimeDetailPage() {
           transition moves the page's box, which carries fixed children along with it - they blinked
           out and back on every switch between titles. */}
       {isMobile && createPortal(
-        // The page's two actions, pinned under the thumb: keep it (library), and watch. They need the
-        // title, so they arrive with it - rising in rather than popping up.
+        // The page's one pinned action: watch. The library action lives in the show card's like
+        // circle now (the Figma's composition) - a second one here was the same control twice.
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -604,7 +632,6 @@ function AnimeDetailPage() {
           className="fixed inset-x-3 z-40 flex items-center gap-3"
           style={{ bottom: "calc(0.75rem + var(--safe-bottom))" }}
         >
-          <LibraryButton category={libraryEntry?.category ?? null} onSelect={setLibraryCategory} onRemove={removeFromLibrary} />
           {continueTarget && activeGroup ? (
             <Link
               to="/watch/$sourceId/$animeId/$groupId/$episodeId"
@@ -647,7 +674,7 @@ function AnimeDetailPage() {
 const GENERIC_EPISODE_TITLE = /^(эпизод|серия|серія|episode|ep\.?)\s*\d+$/i;
 
 /** How many episodes a folded list shows on the phone: two full rows of tiles (four across), or six rows. */
-function foldedCount(view: "tiles" | "list"): number {
+function foldedCount(view: "tiles" | "list" | "rows"): number {
   return view === "tiles" ? 8 : 6;
 }
 
@@ -667,7 +694,7 @@ function orderEpisodes(episodes: Episode[], newestFirst: boolean): Episode[] {
  * as the order says. (It once jumped to the episode to watch next, which read as a broken sort -
  * "oldest first" opening on episode 286; that episode is the Continue button's anyway.)
  */
-function foldEpisodes(episodes: Episode[], view: "tiles" | "list", expanded: boolean): Episode[] {
+function foldEpisodes(episodes: Episode[], view: "tiles" | "list" | "rows", expanded: boolean): Episode[] {
   const count = foldedCount(view);
   if (!isMobile || expanded || episodes.length <= count) return episodes;
   return episodes.slice(0, count);
@@ -694,7 +721,7 @@ function EpisodeChip({
   episode: Episode;
   // The episode "continue" leads to: where the viewer left off.
   isNext: boolean;
-  view: "tiles" | "list";
+  view: "tiles" | "list" | "rows";
   progress?: WatchProgress;
   download?: DownloadProgress;
   // Persisted (survives a reload, a re-visit, this component never having mounted before) -
@@ -732,6 +759,150 @@ function EpisodeChip({
     if (downloading) hibiki.downloads.pause(sourceId, animeId, episode.id);
     else hibiki.downloads.resume(sourceId, animeId, episode.id);
   };
+
+  // The context menu, shared by every view of the episode (tiles, list, rows). `forceMount` on
+  // both Portal and Content hands the actual mount/unmount timing to our own AnimatePresence
+  // instead of Radix's default (instant show/hide) - same "no `scale`" reasoning as the
+  // LibraryButton dropdown above (Chromium re-rasterizes scaled text at a slightly different
+  // subpixel size every frame), just a plain fade+slide instead.
+  const menuContent = (
+    <AnimatePresence>
+      {menuOpen && (
+        <ContextMenu.Content asChild forceMount>
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ type: "spring", stiffness: 500, damping: 45 }}
+            className="z-50 w-56 overflow-hidden rounded-xl border border-border bg-surface shadow-2xl"
+          >
+            {(downloading || paused || queued) ? (
+              <>
+                {!queued && (
+                  <ContextMenu.Item
+                    onSelect={() => (downloading ? hibiki.downloads.pause(sourceId, animeId, episode.id) : hibiki.downloads.resume(sourceId, animeId, episode.id))}
+                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                  >
+                    {downloading ? <Pause className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} /> : <Play className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />}
+                    {(downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload"))} · {downloadPercent}%
+                  </ContextMenu.Item>
+                )}
+                <ContextMenu.Item
+                  onSelect={() => hibiki.downloads.cancel(sourceId, animeId, episode.id)}
+                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+                >
+                  <X className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  {t("detail.episodeMenu.cancelDownload")}
+                </ContextMenu.Item>
+              </>
+            ) : isDownloaded ? (
+              <ContextMenu.Item
+                onSelect={onRemoveDownload}
+                className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
+                {t("detail.episodeMenu.removeDownload")}
+              </ContextMenu.Item>
+            ) : (
+              <ContextMenu.Item
+                onSelect={onDownload}
+                className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+              >
+                <Download className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
+                {t("detail.episodeMenu.download")}
+              </ContextMenu.Item>
+            )}
+            <ContextMenu.Item
+              onSelect={() => toggleFavorite(favoriteKey)}
+              className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+            >
+              <Heart className={cn("h-4 w-4 shrink-0", isFavorite ? "fill-rose-400 text-rose-400" : "text-muted")} strokeWidth={2} />
+              {isFavorite ? t("detail.episodeMenu.favoriteRemove") : t("detail.episodeMenu.favoriteAdd")}
+            </ContextMenu.Item>
+            {/* Marking is offered only while the episode isn't already marked, and clearing
+                only while there is something to clear - an item that does nothing is worse
+                than an item that isn't there. */}
+            {!watched && (
+              <ContextMenu.Item
+                onSelect={onMarkWatched}
+                className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+              >
+                <Eye className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
+                {t("detail.episodeMenu.markWatched")}
+              </ContextMenu.Item>
+            )}
+            {progress && (
+              <ContextMenu.Item
+                onSelect={onClearProgress}
+                className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
+              >
+                <Eraser className="h-4 w-4 shrink-0" strokeWidth={2} />
+                {t("detail.episodeMenu.clearProgress")}
+              </ContextMenu.Item>
+            )}
+          </motion.div>
+        </ContextMenu.Content>
+      )}
+    </AnimatePresence>
+  );
+
+  // The Figma's episode row ("Hibiki ui page"): the episode number in a circle OUTSIDE the card -
+  // a left rail of numbers - and the card itself carrying a square play tile (sources hand us no
+  // per-episode art; the tile is the affordance until they do), the name, and what became of it.
+  // The file's own spacing snapped to the grid: card 96 tall, 24 between rows, 12 inside.
+  if (view === "rows") return (
+    <ContextMenu.Root onOpenChange={setMenuOpen}>
+      <ContextMenu.Trigger asChild>
+        <Link
+          to="/watch/$sourceId/$animeId/$groupId/$episodeId"
+          params={{ sourceId, animeId, groupId, episodeId: episode.id }}
+          className={cn("group flex items-center gap-6 transition-opacity", watched && "opacity-60 hover:opacity-100")}
+        >
+          <span className={cn("flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full text-base font-semibold tabular-nums transition-colors", isNext || percent > 0 ? "bg-accent text-accent-fg" : "bg-surface text-text/85")}>{episode.number}</span>
+          <span className={cn("flex min-h-24 min-w-0 flex-1 items-center gap-4 rounded-xl bg-surface p-3 transition-colors group-hover:bg-text/[.06]", isNext && "ring-1 ring-accent/40")}>
+            <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-text/[.05]">
+              <Play className="h-5 w-5 fill-current text-text/50 transition-colors group-hover:text-accent-text" strokeWidth={0} />
+              {(downloading || paused) ? (
+                <span className="absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><span className={cn("block h-full bg-accent transition-[width]", paused && "opacity-50")} style={{ width: `${downloadPercent}%` }} /></span>
+              ) : percent > 0 ? (
+                <span className="absolute inset-x-0 bottom-0 h-[3px] bg-text/10"><span className="block h-full bg-accent" style={{ width: `${percent}%` }} /></span>
+              ) : null}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col text-left">
+              <span className="line-clamp-1 select-text text-base font-semibold text-text/90">{subtitle ?? t("detail.episodeFallback", { number: episode.number })}</span>
+              {/* What became of it, in words (the Figma's label line): one short line. */}
+              {(watched || percent > 0 || isNext || isDownloaded || download?.status === "done" || downloading || paused || queued) && (
+                <span className="mt-1 line-clamp-1 text-xs font-semibold text-muted">
+                  {watched ? t("detail.episodeStatus.watched") : (downloading || paused) ? `${downloadPercent}%` : percent > 0 ? t("detail.episodeStatus.progress", { percent: Math.round(percent) }) : isNext ? t("detail.episodeStatus.next") : queued ? t("detail.episodeStatus.queued") : t("detail.episodeStatus.downloaded")}
+                </span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              {isFavorite && <Heart className="h-3 w-3 shrink-0 fill-rose-400 text-rose-400" strokeWidth={0} />}
+              {queued && <Clock className="h-3.5 w-3.5 text-muted" strokeWidth={2.25} />}
+              {(download?.status === "error" || download?.status === "unsupported") && <TriangleAlert className="h-3.5 w-3.5 text-rose-400" strokeWidth={2.5} />}
+              {(downloading || paused) && (
+                <>
+                  <span className="text-[11px] font-semibold tabular-nums text-accent-text">{downloadPercent}%</span>
+                  <button
+                    type="button"
+                    onClick={onTogglePause}
+                    aria-label={downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload")}
+                    className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 text-accent-text transition-colors hover:bg-accent/25"
+                  >
+                    {downloading ? <Pause className="h-3 w-3 fill-current" strokeWidth={0} /> : <Play className="h-3 w-3 fill-current" strokeWidth={0} />}
+                  </button>
+                </>
+              )}
+              {!downloading && !paused && (isDownloaded || download?.status === "done") && <Download className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.5} />}
+              {watched && <Check className="h-3.5 w-3.5 text-muted" strokeWidth={2.5} />}
+            </span>
+          </span>
+        </Link>
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal forceMount>{menuContent}</ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
 
   return (
     <ContextMenu.Root onOpenChange={setMenuOpen}>
@@ -815,96 +986,15 @@ function EpisodeChip({
           ) : null}
         </Link>
       </ContextMenu.Trigger>
-      <ContextMenu.Portal forceMount>
-        {/* `forceMount` on both Portal and Content hands the actual mount/unmount timing to our
-            own AnimatePresence instead of Radix's default (instant show/hide) - same "no `scale`"
-            reasoning as the LibraryButton dropdown above (Chromium re-rasterizes scaled text at a
-            slightly different subpixel size every frame), just a plain fade+slide instead. */}
-        <AnimatePresence>
-          {menuOpen && (
-            <ContextMenu.Content asChild forceMount>
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ type: "spring", stiffness: 500, damping: 45 }}
-                className="z-50 w-56 overflow-hidden rounded-xl border border-border bg-surface shadow-2xl"
-              >
-                {(downloading || paused || queued) ? (
-                  <>
-                    {!queued && (
-                      <ContextMenu.Item
-                        onSelect={() => (downloading ? hibiki.downloads.pause(sourceId, animeId, episode.id) : hibiki.downloads.resume(sourceId, animeId, episode.id))}
-                        className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                      >
-                        {downloading ? <Pause className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} /> : <Play className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />}
-                        {(downloading ? t("detail.episodeMenu.pauseDownload") : t("detail.episodeMenu.resumeDownload"))} · {downloadPercent}%
-                      </ContextMenu.Item>
-                    )}
-                    <ContextMenu.Item
-                      onSelect={() => hibiki.downloads.cancel(sourceId, animeId, episode.id)}
-                      className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                    >
-                      <X className="h-4 w-4 shrink-0" strokeWidth={2} />
-                      {t("detail.episodeMenu.cancelDownload")}
-                    </ContextMenu.Item>
-                  </>
-                ) : isDownloaded ? (
-                  <ContextMenu.Item
-                    onSelect={onRemoveDownload}
-                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                  >
-                    <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-                    {t("detail.episodeMenu.removeDownload")}
-                  </ContextMenu.Item>
-                ) : (
-                  <ContextMenu.Item
-                    onSelect={onDownload}
-                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                  >
-                    <Download className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
-                    {t("detail.episodeMenu.download")}
-                  </ContextMenu.Item>
-                )}
-                <ContextMenu.Item
-                  onSelect={() => toggleFavorite(favoriteKey)}
-                  className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                >
-                  <Heart className={cn("h-4 w-4 shrink-0", isFavorite ? "fill-rose-400 text-rose-400" : "text-muted")} strokeWidth={2} />
-                  {isFavorite ? t("detail.episodeMenu.favoriteRemove") : t("detail.episodeMenu.favoriteAdd")}
-                </ContextMenu.Item>
-                {/* Marking is offered only while the episode isn't already marked, and clearing
-                    only while there is something to clear - an item that does nothing is worse
-                    than an item that isn't there. */}
-                {!watched && (
-                  <ContextMenu.Item
-                    onSelect={onMarkWatched}
-                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-text outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                  >
-                    <Eye className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
-                    {t("detail.episodeMenu.markWatched")}
-                  </ContextMenu.Item>
-                )}
-                {progress && (
-                  <ContextMenu.Item
-                    onSelect={onClearProgress}
-                    className="flex cursor-default items-center gap-3 px-4 py-3 text-sm text-rose-300 outline-none transition-colors data-[highlighted]:bg-text/[.06]"
-                  >
-                    <Eraser className="h-4 w-4 shrink-0" strokeWidth={2} />
-                    {t("detail.episodeMenu.clearProgress")}
-                  </ContextMenu.Item>
-                )}
-              </motion.div>
-            </ContextMenu.Content>
-          )}
-        </AnimatePresence>
-      </ContextMenu.Portal>
+      <ContextMenu.Portal forceMount>{menuContent}</ContextMenu.Portal>
     </ContextMenu.Root>
   );
 }
 
-function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLibrary, onPosterClick, continueTarget, sourceId, animeId, source, related }: { anime: AnimeTitle; libraryCategory: LibraryCategory | null; onSetLibraryCategory: (category: LibraryCategory) => void; onRemoveFromLibrary: () => void; onPosterClick: () => void; continueTarget?: { groupId: string; episodeId: string; label: string }; sourceId: string; animeId: string; source: SourceInfo | undefined; related: RelatedAnimeTitle[] }) {
+function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLibrary, onPosterClick, continueTarget, sourceId, animeId, source, related, groups, activeGroupId, onSelectGroup }: { anime: AnimeTitle; libraryCategory: LibraryCategory | null; onSetLibraryCategory: (category: LibraryCategory) => void; onRemoveFromLibrary: () => void; onPosterClick: () => void; continueTarget?: { groupId: string; episodeId: string; label: string }; sourceId: string; animeId: string; source: SourceInfo | undefined; related: RelatedAnimeTitle[]; groups: PlaybackGroup[]; activeGroupId: string | null; onSelectGroup: (id: string) => void }) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const navigate = useNavigate();
   const title = animeTitle(anime);
   // The logo replaces the text heading (see titleHeading); a logo that fails to load gives the text back.
   const { logo, pending: logoPending } = useTitleLogo(sourceId, animeId, true);
@@ -949,47 +1039,82 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
       alt=""
       onError={() => setLogoFailure({ url: shownLogo.url, stage: logoStage === 0 ? 1 : 2 })}
       style={shownLogo.aspect ? { aspectRatio: String(shownLogo.aspect) } : undefined}
-      className={cn("hidden w-auto max-w-[min(100%,26rem)] object-contain drop-shadow-[0_2px_14px_rgba(0,0,0,.55)] dark:block", isMobile ? "h-16 object-center" : "h-20 object-left")}
+      className={cn("hidden w-auto max-w-[min(100%,26rem)] object-contain drop-shadow-[0_2px_14px_rgba(0,0,0,.55)] dark:block", isMobile ? "h-12 object-center" : "h-20 object-left")}
     />
   </> : <span className={cn(logoPending && "dark:invisible")}>{title}</span>;
-  const headingReserve = logoPending ? (isMobile ? "dark:min-h-16" : "dark:min-h-20") : "";
+  const headingReserve = logoPending ? (isMobile ? "dark:min-h-12" : "dark:min-h-20") : "";
 
   // Phone: the same composition as the desktop - the cover beside the title and its facts, over the artwork
   // above (MobileTitleChrome) - then the rest at full width and the franchise as a strip of small covers.
   // Watching is the pinned button at the bottom of the page, and the site link floats over the artwork, so
   // neither is repeated here.
-  if (isMobile) return <section className="px-4 pb-1 pt-[7rem]">
-    <div className="flex items-end gap-4">
-      <TitleCover anime={anime} title={title} onPosterClick={onPosterClick} className="w-[34vw] max-w-[9rem]" />
-      <div className="flex min-w-0 flex-1 flex-col items-start text-left">
-      <h1 className={cn("flex select-text items-center text-[22px] font-bold leading-[1.12] tracking-[-.02em] text-text", headingReserve)}>{titleHeading}</h1>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
-        {anime.year ? <span>{anime.year}</span> : null}
-        {anime.type && <>{anime.year ? <Dot /> : null}<span className="uppercase">{anime.type}</span></>}
-        {episodesLabel && <><Dot /><span>{episodesLabel}</span></>}
-        {/* The status belongs with the year and type: a badge on a line of its own read as stranded. */}
-        {statusLabel && <span className={cn("ml-1 rounded-md px-2 py-1 text-[11px] font-semibold", anime.status === "ongoing" ? "bg-accent/15 text-accent-text" : "bg-text/10 text-muted")}>{statusLabel}</span>}
+  // The phone, per the Figma file ("Hibiki ui page", iPhone 17 frame): a flat black page, the way
+  // back as plain text in the flow, and the title as ONE show card - poster, name, the like
+  // circle, the season/episodes pill - over genre pills and a centered "Show info" section. The
+  // file's own spacing is snapped to the 4px grid and its 10px type to the 11px floor (the guide
+  // binds both); its #3D3D3D description color is 1.9:1 on black, so the dim voice is the theme's
+  // muted token instead - the intent (clearly dimmer than the title) kept, legibly.
+  if (isMobile) return <section className="px-4 pb-4 pt-1">
+    {/* The way back (the Figma's flat top): the word and a chevron, in the flow, scrolling away. */}
+    <button
+      type="button"
+      aria-label={t("detail.back")}
+      onClick={() => {
+        // Opened straight onto this page (a deep link) there is nothing behind it: home instead.
+        const index = (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
+        if (index > 0) router.history.back();
+        else void navigate({ to: "/" });
+      }}
+      className="-ml-2 flex min-h-11 items-center gap-0.5 pr-2 text-base font-bold text-text active:opacity-70"
+    >
+      <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
+      {t("detail.back")}
+    </button>
+
+    {/* The show card: the Figma's "show card" - 24px radius, no border (depth by layering, never
+        outlines), the poster squared at 16, everything else around it. */}
+    <div className="relative mt-1 rounded-xl bg-surface p-3">
+      <div className="flex gap-4">
+        <TitleCover anime={anime} title={title} onPosterClick={onPosterClick} square className="w-[116px] shrink-0" />
+        <div className={cn("flex min-w-0 flex-1 flex-col items-start py-1 pr-16 text-left")}>
+          <h1 className={cn("flex select-text items-center text-[20px] font-semibold leading-[1.2] tracking-[-.01em] text-text", headingReserve)}>{titleHeading}</h1>
+          {/* The title's facts, one quiet line - the episode count lives in the pill, not here. */}
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-muted">
+            {anime.year ? <span>{anime.year}</span> : null}
+            {anime.type && <>{anime.year ? <Dot /> : null}<span className="uppercase">{anime.type}</span></>}
+            {statusLabel && <span>{statusLabel}</span>}
+          </div>
+        </div>
       </div>
-      {/* The crowd's scores belong with the title's facts, so even a single one reads as part of
-          them - a line of its own below looked stranded on the many sources with no Rate button. */}
-      {(anime.ratings?.length ?? 0) > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
-        <SourceRatings ratings={anime.ratings ?? []} />
-      </div>}
-      {/* This user's own score (a chip, first so its star panel opens on screen), the next episode. */}
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs empty:hidden">
-        {source && <RatingButton source={source} animeId={animeId} />}
-        <TrackerLinkButton sourceId={sourceId} animeId={animeId} searchName={anime.englishName || anime.originalName || title} inLibrary={libraryCategory !== null} />
-        {nextEpisodeLabel && <span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-2 py-1 text-[11px] font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span>}
+      {/* The like circle (the Figma's 40px black circle, top right): this is the library action. */}
+      <div className="absolute right-3 top-3">
+        <LibraryButton category={libraryCategory} onSelect={onSetLibraryCategory} onRemove={onRemoveFromLibrary} />
       </div>
+      {/* The season/episodes pill (the Figma's r16 black pill, bottom right): what the episode
+          list below is showing, and - when there is a choice - the way to change it. */}
+      <div className="absolute bottom-3 right-3">
+        <SeasonPill groups={groups} activeGroupId={activeGroupId} onSelectGroup={onSelectGroup} />
       </div>
     </div>
-    {/* One line the thumb scrolls, instead of genres wrapping into a block of chips. */}
-    {anime.genres && anime.genres.length > 0 && <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={GENRE_CHIP_CLASS} />)}</div>}
+
+    {/* Genre pills (the Figma's stadium pills): one line the thumb scrolls. */}
+    {anime.genres && anime.genres.length > 0 && <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [&>*]:shrink-0">{anime.genres.map((g) => <GenreChip key={g} genre={g} sourceId={sourceId} className={SHOW_GENRE_CHIP_CLASS} />)}</div>}
     <RecommendationNote sourceId={sourceId} animeId={animeId} className="mt-3 text-left" />
-    {anime.description && <div className="mt-4 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
-      <p ref={descriptionRef} className="select-text text-[13.5px] leading-[1.55] text-muted">{anime.description}</p>
+
+    <div className="my-4 h-px bg-text/[.12]" />
+
+    {/* The Figma's centered "Show info", then the description and the title's quieter actions. */}
+    <h2 className="text-center text-sm font-semibold text-text">{t("detail.showInfo")}</h2>
+    {anime.description && <div className="mt-3 overflow-hidden transition-[max-height] duration-300 ease-in-out" style={{ maxHeight }}>
+      <p ref={descriptionRef} className="select-text text-sm leading-5 text-muted">{anime.description}</p>
     </div>}
     {anime.description && <button onClick={() => setDescriptionOpen((v) => !v)} className="mt-1 flex min-h-11 items-center gap-1 py-1 text-xs font-semibold text-text/70">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-300", descriptionOpen && "rotate-180")} strokeWidth={2.5} /></button>}
+    <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+      {(anime.ratings?.length ?? 0) > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted"><SourceRatings ratings={anime.ratings ?? []} /></div>}
+      {source && <RatingButton source={source} animeId={animeId} />}
+      <TrackerLinkButton sourceId={sourceId} animeId={animeId} searchName={anime.englishName || anime.originalName || title} inLibrary={libraryCategory !== null} />
+      {nextEpisodeLabel && <span className="flex items-center gap-1 rounded-md bg-emerald-400/15 px-2 py-1 text-[11px] font-semibold text-emerald-500 dark:text-emerald-400"><Clock className="h-3 w-3" strokeWidth={2.5} />{nextEpisodeLabel}</span>}
+    </div>
     <FranchiseStrip related={related} sourceId={sourceId} animeId={animeId} />
   </section>;
 
@@ -1055,14 +1180,19 @@ function Overview({ anime, libraryCategory, onSetLibraryCategory, onRemoveFromLi
 }
 
 // The open title's cover: a button that opens the full-size picture.
-function TitleCover({ anime, title, onPosterClick, className }: { anime: AnimeTitle; title: string; onPosterClick: () => void; className?: string }) {
+function TitleCover({ anime, title, onPosterClick, className, square }: { anime: AnimeTitle; title: string; onPosterClick: () => void; className?: string; square?: boolean }) {
   const { t } = useTranslation();
   return <div className={cn("shrink-0", className)}>
     <button
       type="button"
       onClick={onPosterClick}
       disabled={!anime.posterUrl}
-      className="group block aspect-[2/3] w-full overflow-hidden rounded-2xl bg-surface text-left shadow-[0_20px_50px_rgba(0,0,0,.5)] ring-2 ring-accent/70 transition-[transform,box-shadow] hover:scale-[1.015] hover:shadow-[0_24px_56px_rgba(0,0,0,.58)] focus-visible:outline-none focus-visible:ring-accent disabled:cursor-default disabled:hover:scale-100"
+      className={cn(
+        "group block w-full overflow-hidden rounded-2xl bg-surface text-left transition-[transform,box-shadow] focus-visible:outline-none disabled:cursor-default disabled:hover:scale-100",
+        // The show card's own cover (the Figma's square crop, framed by the card itself - no ring,
+        // no poster-sized shadow) beside the franchise strip's ringed 2:3 covers.
+        square ? "aspect-square ring-0 hover:scale-[1.015]" : "aspect-[2/3] shadow-[0_20px_50px_rgba(0,0,0,.5)] ring-2 ring-accent/70 hover:scale-[1.015] hover:shadow-[0_24px_56px_rgba(0,0,0,.58)] focus-visible:ring-accent",
+      )}
     >
       {anime.posterUrl ? <PosterImage src={anime.posterUrl} alt={title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-3 text-center text-xs text-muted">{t("common.noPoster")}</div>}
     </button>
@@ -1175,10 +1305,13 @@ function LibraryButton({ category, onSelect, onRemove }: { category: LibraryCate
   if (isMobile) {
     return (
       <>
+        {/* The Figma's like circle (40px, top-right of the show card): borderless, a shade darker
+            than the card it sits on, the icon carrying it - a filled shape only when it CAN be
+            filled (the eye/clock/check icons would blob). */}
         <button
           onClick={() => setOpen(true)}
           aria-label={category ? t("detail.removeFromLibrary") : t("detail.addToLibrary")}
-          className={cn("flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-95", category ? "border-accent/40 bg-[rgb(var(--color-accent)/0.22)] text-accent-text" : "border-border bg-app-popover text-text")}
+          className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:scale-95", category ? "bg-accent/20 text-accent-text" : "bg-text/[.08] text-text dark:bg-black")}
         >
           {/* Filled only where the shape is made to be filled: an eye, a clock or a check in a circle
               filled solid turned into a blob. */}
@@ -1446,20 +1579,34 @@ function ErrorBanner({ message }: { message: string }) { const { t } = useTransl
 // Phone: the shape of the phone's own layout (MobileOverview) - the desktop one's big poster and
 // right-hand column ran off the side of the screen.
 function MobileDetailSkeleton() {
-  return <div className="animate-pulse px-4 pb-12 pt-[9.5rem]">
-    <div className="flex items-end gap-4">
-      <div className="aspect-[2/3] w-[104px] shrink-0 rounded-xl bg-text/[.07]" />
-      <div className="min-w-0 flex-1 pb-1">
-        <div className="h-5 w-4/5 rounded bg-text/[.08]" />
-        <div className="mt-2 h-5 w-3/5 rounded bg-text/[.08]" />
-        <div className="mt-3 h-3 w-2/5 rounded bg-text/[.06]" />
-        <div className="mt-3 h-5 w-20 rounded-md bg-text/[.06]" />
+  // The new phone layout's own shapes (the Figma's show card, pills, rows), so the load reads as
+  // the page arranging itself rather than swapping for something else.
+  return <div className="animate-pulse px-4 pb-12 pt-1">
+    <div className="h-11 w-24 rounded bg-text/[.06]" />
+    <div className="mt-1 rounded-xl bg-surface p-3">
+      <div className="flex gap-4">
+        <div className="aspect-square w-[116px] shrink-0 rounded-2xl bg-text/[.07]" />
+        <div className="min-w-0 flex-1 py-1 pr-16">
+          <div className="h-5 w-4/5 rounded bg-text/[.08]" />
+          <div className="mt-2.5 h-5 w-3/5 rounded bg-text/[.08]" />
+          <div className="mt-3 h-3 w-2/5 rounded bg-text/[.06]" />
+        </div>
       </div>
+      <div className="mt-3 flex justify-end"><div className="h-9 w-40 rounded-2xl bg-text/[.06]" /></div>
     </div>
-    <div className="mt-4 flex gap-2">{[64, 88, 56, 72].map((w) => <div key={w} className="h-7 rounded-full bg-text/[.06]" style={{ width: w }} />)}</div>
-    <div className="mt-4 space-y-2"><div className="h-3 w-full rounded bg-text/[.06]" /><div className="h-3 w-full rounded bg-text/[.06]" /><div className="h-3 w-2/3 rounded bg-text/[.06]" /></div>
-    <div className="mt-7 h-5 w-32 rounded bg-text/[.08]" />
-    <div className="mt-3 grid grid-cols-4 gap-2">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-square rounded-xl bg-text/[.06]" />)}</div>
+    <div className="mt-4 flex gap-2">{[64, 88, 56, 72].map((w) => <div key={w} className="h-8 rounded-full bg-surface" style={{ width: w }} />)}</div>
+    <div className="my-4 h-px bg-text/[.12]" />
+    <div className="mx-auto h-4 w-20 rounded bg-text/[.08]" />
+    <div className="mt-3 space-y-2"><div className="h-3.5 w-full rounded bg-text/[.06]" /><div className="h-3.5 w-full rounded bg-text/[.06]" /><div className="h-3.5 w-2/3 rounded bg-text/[.06]" /></div>
+    <div className="mt-6 flex flex-col gap-6">{Array.from({ length: 3 }, (_, i) => (
+      <div key={i} className="flex items-center gap-6">
+        <div className="h-[29px] w-[29px] shrink-0 rounded-full bg-surface" />
+        <div className="flex min-h-24 flex-1 items-center gap-4 rounded-xl bg-surface p-3">
+          <div className="h-[72px] w-[72px] shrink-0 rounded-2xl bg-text/[.06]" />
+          <div className="min-w-0 flex-1"><div className="h-4 w-3/4 rounded bg-text/[.08]" /><div className="mt-2 h-3 w-1/3 rounded bg-text/[.06]" /></div>
+        </div>
+      </div>
+    ))}</div>
   </div>;
 }
 
@@ -1530,44 +1677,15 @@ function NewEpisodesBell({ sourceId, animeId, ongoing, inWatching }: { sourceId:
   </>);
 }
 
-function MobileTitleChrome({ posterUrl, siteUrl, bell }: { posterUrl?: string | null; siteUrl?: string | null; bell?: React.ReactNode }) {
+function MobileTitleChrome({ siteUrl, bell }: { siteUrl?: string | null; bell?: React.ReactNode }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const navigate = useNavigate();
   // Dense enough to read over the page's text once it scrolls underneath, not only over artwork.
   const button = "flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/10 backdrop-blur-md active:bg-black/80";
   return <>
-    {/* Dissolves into whatever is behind the page (a mask, as the profile banner does) - a fade to the
-        plain background colour cut off hard against a background theme's own tint. */}
-    <div
-      className="absolute inset-x-0 -z-10 overflow-hidden"
-      style={{
-        top: "calc(-1 * var(--safe-top))",
-        height: "calc(19rem + var(--safe-top))",
-        maskImage: "linear-gradient(to bottom, #000 50%, transparent)",
-        WebkitMaskImage: "linear-gradient(to bottom, #000 50%, transparent)",
-      }}
-    >
-      {posterUrl && <PosterImage src={posterUrl} alt="" className="h-full w-full object-cover object-[center_22%] opacity-75" />}
-      {/* Dark only at the top, behind the status bar and the round buttons; below, a wash of the page's
-          own colour, so the title over it reads in either theme. */}
-      <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(var(--color-bg) / 0.3) 40%, rgb(var(--color-bg) / 0.65))" }} />
-    </div>
-    {createPortal(<div className="pointer-events-none fixed inset-x-0 z-40 flex justify-between px-3" style={{ top: "calc(0.375rem + var(--safe-top))" }}>
-      <button
-        type="button"
-        aria-label={t("detail.back")}
-        className={cn(button, "pointer-events-auto")}
-        onClick={() => {
-          // Opened straight onto this page (a deep link) there is nothing behind it: home instead.
-          const index = (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
-          if (index > 0) router.history.back();
-          else void navigate({ to: "/" });
-        }}
-      >
-        <ArrowLeft className="h-5 w-5" strokeWidth={2.25} />
-      </button>
-      {/* Known once the title has loaded: fade in then, beside the back button that is always there. */}
+    {/* The Figma's phone page (Hibiki ui page): a flat black top with the way back as plain text
+        in the flow - no poster backdrop, nothing floating on the left. The bell and the site link
+        stay floating on the right; they are secondary and belong over content. */}
+    {createPortal(<div className="pointer-events-none fixed inset-x-0 z-40 flex justify-end px-3" style={{ top: "calc(0.375rem + var(--safe-top))" }}>
       <div className="flex gap-2">
       {bell}
       {siteUrl && <motion.a
@@ -1610,4 +1728,35 @@ function RecommendationNote({ sourceId, animeId, className }: { sourceId: string
 // The title page's own look for a genre chip - see GenreChip for the shared open-the-catalog logic.
 // Phone: a denser fill and edge, or the chips melted into a background theme (and artwork) behind them.
 const GENRE_CHIP_CLASS = "border border-border bg-text/[.03] text-xs font-medium text-text/75 hover:border-accent/50 hover:bg-accent/[.06] hover:text-text mobile:border-text/15 mobile:bg-text/[.09] mobile:text-[13px] mobile:text-text/85";
+
+// The phone's title page keeps the Figma file's own genre pill: a borderless stadium of the
+// surface color (its "genre tag pill"), 11px semibold - the floor the type ladder allows.
+const SHOW_GENRE_CHIP_CLASS = "border-0 bg-surface text-[11px] font-semibold text-text mobile:min-h-8 mobile:px-3 hover:bg-surface";
+
+/**
+ * The show card's season/episodes pill (the Figma's r16 black pill, "26 Episodes | Season 3"):
+ * what the episode list below is showing, and - when the source offers a choice of dubs or
+ * seasons - the way to change it, in place. One group is not a choice: a plain pill, not a button.
+ */
+function SeasonPill({ groups, activeGroupId, onSelectGroup }: { groups: PlaybackGroup[]; activeGroupId: string | null; onSelectGroup: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  useBackHandler(open, () => setOpen(false));
+  const active = groups.find((g) => g.id === activeGroupId) ?? null;
+  if (!active) return null;
+  // A generic group title ("Original") is not information; the count alone says it all then.
+  const label = active.title && !isGenericDubTitle(active.title) ? `${active.title}${active.qualityLabel ? ` · ${active.qualityLabel}` : ""}` : null;
+  const body = <span className="flex items-center gap-2 text-[11px] font-semibold text-text">
+    {t("detail.episodeCount", { count: active.episodes.length })}
+    {label && <span className="h-3 w-px bg-text/[.25]" />}
+    {label}
+  </span>;
+  if (groups.length <= 1) return <span className="flex h-9 items-center rounded-2xl bg-text/[.08] px-3 dark:bg-black">{body}</span>;
+  return <>
+    <button onClick={() => setOpen(true)} aria-label={t("detail.downloadDialog.translation")} className="flex h-9 items-center rounded-2xl bg-text/[.08] px-3 transition-colors active:bg-text/[.14] dark:bg-black dark:active:bg-black/60">{body}</button>
+    <BottomSheet open={open} onClose={() => setOpen(false)} title={<span className="flex items-baseline gap-2">{t("detail.downloadDialog.translation")}<span className="text-sm font-semibold tabular-nums text-muted">{groups.length}</span></span>}>
+      {groups.map((g) => <SheetOption key={g.id} label={g.title} detail={g.qualityLabel ?? undefined} selected={g.id === active.id} onClick={() => { onSelectGroup(g.id); setOpen(false); }} />)}
+    </BottomSheet>
+  </>;
+}
 

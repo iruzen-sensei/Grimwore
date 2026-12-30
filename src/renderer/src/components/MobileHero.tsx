@@ -149,7 +149,7 @@ export function MobileHero({ slides, label, sourceName }: { slides: HeroSlide[];
           </span>
           <span className="truncate">{sourceName}</span>
         </div>
-        <h1 className="line-clamp-2 text-[28px] font-bold leading-[1.08] tracking-[-.03em] text-text">{current.title}</h1>
+        <h1 className="line-clamp-2 text-[28px] font-bold leading-[1.08] tracking-[-.02em] text-text">{current.title}</h1>
         <div className="mt-2 flex items-center gap-2 overflow-hidden whitespace-nowrap text-[13px] text-text/75">
           {current.rating && <span className="flex shrink-0 items-center gap-1 font-semibold text-accent-text"><Star className="h-3 w-3 fill-current" strokeWidth={0} />{formatRating(current.rating.value)}</span>}
           {[current.type?.toUpperCase() || t("common.typeFallback"), current.year, ...(current.genres ?? []).slice(0, 2)].filter(Boolean).map((part, i) => (
