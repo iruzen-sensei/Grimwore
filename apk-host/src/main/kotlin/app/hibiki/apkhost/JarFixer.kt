@@ -307,19 +307,29 @@ object JarFixer {
      *  initializes (the JVM's "wrong initialization method" check), which for an inlined
      *  constructor means the rewritten class - synthesized on it if the jar has no such <init>. */
     private fun rewritePairedCtor(newInsn: TypeInsnNode, wasOwner: String, dexOwner: String, pendingCtors: MutableList<Pair<String, String>>, jarClasses: Map<String, ClassNode>) {
-        // The allocation's ctor call can sit past ANOTHER allocation's own ctor (R8 orders
-        // `new A; new B; B.<init>; A.<init>`), so the pairing follows the ctor that still names
-        // the class this allocation used to be, not merely the next one in line.
+        // The allocation's ctor call can sit past its ARGUMENTS, and an argument can carry whole
+        // allocations of its own - a Select filter's values array stacks a hundred `new Pair`
+        // / `Pair.<init>` pairs between `new b0` and b0's own ctor. The walk tracks depth so
+        // those inner pairs are stepped over, and pairs with the ctor that still names the
+        // class this allocation used to be, not merely the next one in line. A label ends it:
+        // a construction window never spans control flow (see DexGroundTruth.followingCtorInsn).
         var scan: AbstractInsnNode? = newInsn.next
         var hops = 0
-        while (scan != null && hops++ < 80) {
+        var depth = 1
+        while (scan != null && hops++ < 4000) {
+            if (scan is LabelNode) return
             when {
+                scan is TypeInsnNode && scan.opcode == Opcodes.NEW -> depth++
                 scan is MethodInsnNode && scan.opcode == Opcodes.INVOKESPECIAL && scan.name == "<init>" -> {
-                    if (scan.owner == dexOwner) return // already consistent with the rewrite
-                    if (scan.owner == wasOwner) {
-                        scan.owner = dexOwner
-                        if (!memberResolves(dexOwner, scan.name, scan.desc, jarClasses)) pendingCtors += dexOwner to scan.desc
-                        return
+                    if (depth == 1) {
+                        if (scan.owner == dexOwner) return // already consistent with the rewrite
+                        if (scan.owner == wasOwner) {
+                            scan.owner = dexOwner
+                            if (!memberResolves(dexOwner, scan.name, scan.desc, jarClasses)) pendingCtors += dexOwner to scan.desc
+                            return
+                        }
+                    } else {
+                        depth--
                     }
                 }
             }
@@ -327,13 +337,28 @@ object JarFixer {
         }
     }
 
-    /** The allocation a constructor call initializes: the NEW the call's arguments were stacked
-     *  on, i.e. the nearest preceding NEW. Null when there is none in sight. */
+    /** The allocation a constructor call initializes: the NEW the call's receiver was stacked on -
+     *  the nearest preceding NEW *not already consumed by an inner constructor*. An argument can
+     *  carry allocations of its own (`new Filter$Select(name, arrayOf(Pair(...), Pair(...)))`
+     *  stacks a NEW Pair inside the argument window, each closed by its own <init>): the nearest
+     *  preceding NEW is then an argument's, and rewriting the outer ctor's owner to it produced
+     *  `NEW v2 ... INVOKESPECIAL kotlin/Pair."<init>":(Ljava/lang/String;[Lkotlin/Pair;)V` - a
+     *  ctor no class has, and the extension dead at load ("Call to wrong <init> method"). Every
+     *  completed inner ctor owns exactly one NEW, so the walk skips those pairs and returns the
+     *  first unconsumed NEW: the receiver. Null when there is none in sight. The hop budget must
+     *  match rewritePairedCtor's: a values array of a hundred-odd Pairs put 1333 instructions
+     *  between a NEW and its ctor, and a walk that gave up earlier fell back to the dex's owner -
+     *  reverting the very rewrite the forward pass had just made. */
     private fun feedingNew(call: MethodInsnNode): TypeInsnNode? {
         var scan: AbstractInsnNode? = call.previous
         var hops = 0
-        while (scan != null && hops++ < 40) {
-            if (scan is TypeInsnNode && scan.opcode == Opcodes.NEW) return scan
+        var innerCtors = 0
+        while (scan != null && hops++ < 4000) {
+            if (scan is MethodInsnNode && scan.opcode == Opcodes.INVOKESPECIAL && scan.name == "<init>") {
+                innerCtors++
+            } else if (scan is TypeInsnNode && scan.opcode == Opcodes.NEW) {
+                if (innerCtors > 0) innerCtors-- else return scan
+            }
             scan = scan.previous
         }
         return null
@@ -1005,9 +1030,35 @@ object JarFixer {
                 if (failure == null) break
                 val node = jarClasses[className] ?: break
                 if (failure.contains("Call to wrong <init>")) {
-                    // This one carries no location: instead of one site, every allocation whose
-                    // consuming ctor names a different class is repaired - the allocation becomes
-                    // what its own constructor says it is.
+                    // With a location, the verifier has already done the dataflow: its Reason
+                    // names the receiver's own class and the ctor's owner ("Type 'x0' ... is not
+                    // assignable to 'java/lang/Object'" - R8 pointed the ctor at a base class,
+                    // Object itself when the whole chain inlined away), and the receiver can
+                    // reach the call through an astore/aload pair no allocation-adjacent walk can
+                    // follow. Re-point the call at the class the value actually is, when that
+                    // class carries the ctor the descriptor asks for.
+                    val site = location.find(failure)
+                    val reason = Regex("Type '([^']+)'[^\\n]*is not assignable to '([^']+)'").find(failure)
+                    if (site != null && reason != null) {
+                        val methodName = site.groupValues[2].substringBefore('(')
+                        val bci = site.groupValues[3].toIntOrNull()
+                        val method = node.methods.firstOrNull { it.name == methodName }
+                        val receiverClass = reason.groupValues[1]
+                        val target = if (method != null && bci != null) instructionAt(jarBytes["$className.class"], node.name, method, bci) else null
+                        val insn = target?.let { t -> method!!.instructions.toArray().filter { i -> i.opcode != -1 }.getOrNull(t) }
+                        if (insn is MethodInsnNode && insn.opcode == Opcodes.INVOKESPECIAL && insn.name == "<init>" &&
+                            insn.owner == reason.groupValues[2] && receiverClass != insn.owner &&
+                            memberResolves(receiverClass, "<init>", insn.desc, jarClasses)
+                        ) {
+                            insn.owner = receiverClass
+                            patchedAny = true
+                            jarBytes["$className.class"] = writeClass(node, renames)
+                            continue
+                        }
+                    }
+                    // Without one: instead of one site, every allocation whose consuming ctor
+                    // names a different class is repaired - the allocation becomes what its own
+                    // constructor says it is.
                     if (repairWrongInitAllocations(node)) {
                         patchedAny = true
                         jarBytes["$className.class"] = writeClass(node, renames)
@@ -1060,7 +1111,37 @@ object JarFixer {
                     is FieldInsnNode -> if (insn.opcode == Opcodes.GETSTATIC || insn.opcode == Opcodes.PUTSTATIC) null else insn.owner
                     else -> null
                 }
-                if (owner != expected) break
+                // The same merged-register family in an ARGUMENT position: "Type 'java/lang/Object'
+                // (current frame, stack[1]) is not assignable to 'java/time/ZoneId'" at an
+                // `atZone(zone)` call - the receiver is fine, the zone on top of the stack is the
+                // merged register. When the failing slot IS the top of the operand stack, the cast
+                // goes directly before the instruction, on that value; the verifier asked for
+                // exactly this type at exactly this point, and the dex guaranteed it on this path.
+                // Validated against the call's own descriptor (or the field's, or the array's
+                // component) so a wrong cast can never be inserted on a guess.
+                if (owner != expected) {
+                    val slot = Regex("\\(current frame, stack\\[(\\d+)\\]\\)").find(failure)?.groupValues?.get(1)?.toIntOrNull()
+                    val depth = Regex("stack: \\{([^}]*)\\}").find(failure)?.groupValues?.get(1)
+                        ?.let { frame -> frame.trim().ifEmpty { null }?.split(",")?.size } ?: -1
+                    val onTop = slot != null && depth > 0 && slot == depth - 1
+                    val castable = when {
+                        insn is MethodInsnNode -> {
+                            val args = org.objectweb.asm.Type.getArgumentTypes(insn.desc)
+                            args.isNotEmpty() && args.last().sort == org.objectweb.asm.Type.OBJECT && args.last().internalName == expected
+                        }
+                        insn is FieldInsnNode && insn.opcode == Opcodes.PUTFIELD ->
+                            insn.desc.startsWith("L") && insn.desc.removePrefix("L").removeSuffix(";") == expected
+                        insn.opcode == Opcodes.AASTORE -> true
+                        else -> false
+                    }
+                    if (onTop && castable) {
+                        method.instructions.insertBefore(insn, TypeInsnNode(Opcodes.CHECKCAST, expected))
+                        patchedAny = true
+                        jarBytes["$className.class"] = writeClass(node, renames)
+                        continue
+                    }
+                    break
+                }
                 val producer = receiverProducer(method, insn) ?: break
                 method.instructions.insert(producer, TypeInsnNode(Opcodes.CHECKCAST, expected))
                 patchedAny = true
@@ -1084,9 +1165,7 @@ object JarFixer {
         var index = 0
         var offset = 0
         while (offset < bci) {
-            val size = encodedSize(code, offset) ?: run {
-                return null
-            }
+            val size = encodedSize(code, offset) ?: return null
             offset += size
             index++
         }
@@ -1181,10 +1260,14 @@ object JarFixer {
             0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 0x90, 0x91, 0x92, 0x93,
             0x94, 0x95, 0x96, 0x97, 0x98,
             0xbe, 0xbf, 0xc2, 0xc3, 0xac, 0xad, 0xae, 0xaf, 0xb0, 0xb1 -> 1
-            0x10, 0x12, 0x15, 0x16, 0x17, 0x18, 0x19, 0x36, 0x37, 0x38, 0x39, 0x3a, 0xbc, 0xc4 -> if (opcode == 0xc4) 4 else 2
+            0x10, 0x12, 0x15, 0x16, 0x17, 0x18, 0x19, 0x36, 0x37, 0x38, 0x39, 0x3a, 0xbc -> 2
+            // wide: loads/stores carry one operand byte (4 total), wide iinc two more (6).
+            0xc4 -> if (code[offset + 1].toInt() and 0xff == 0x84) 6 else 4
             0x11, 0x13, 0x14, 0x84, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9,
-            0xc0, 0xc6, 0xc7, 0xbb, 0xbd, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8 -> 3
-            0xc5, 0xc8, 0xc9 -> if (opcode == 0xc5) 4 else 5
+            0xc0, 0xc1, 0xc6, 0xc7, 0xbb, 0xbd, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8 -> 3
+            0xc8, 0xc9 -> 5
+            // multianewarray: two index bytes, the dimension count, then one byte per dimension.
+            0xc5 -> 4 + (code[offset + 3].toInt() and 0xff)
             0xb9, 0xba -> 5
             0xaa -> { // tableswitch: padding to a 4-byte boundary, then default, lo, hi, offsets
                 val pad = (4 - ((offset + 1) % 4)) % 4

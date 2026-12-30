@@ -46,10 +46,15 @@ async function getText(url: string, label: string): Promise<string> {
 /** The Aniyomi APK repository the Android build starts with, beside DEFAULT_REPOSITORY_URL. */
 export const DEFAULT_APK_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.min.json";
 
-/** Yūzōnō's manga repository (Mihon-format index) and their cursed-manga one (Komikku format):
- * together they carry the manga extensions the reader can use, preinstalled the same way the
- * anime repository is. The cursed one's index lives beside APKs released on GitHub Releases. */
+/** Yūzōnō's manga repository (Mihon-format index), preinstalled in earlier builds. RETIRED: the
+ * index it serves now holds only Mihon's deprecation notices ("Outdated App", "Update to Mihon
+ * 0.20.1+"), whose APKs it no longer hosts - every card in it installed to a Download failed:
+ * HTTP 404. No longer seeded; installations that still list it drop it once (see
+ * api/repositories.ts). Kept for that retirement and for the tests that pin its spelling. */
 export const DEFAULT_APK_MANGA_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/manga-repo/repo/index.min.json";
+/** Yūzōnō's cursed-manga repository (Komikku format): the manga extensions the reader can use,
+ * preinstalled the same way the anime repository is. Its index lives beside APKs released on
+ * GitHub Releases. */
 export const DEFAULT_APK_CURSED_REPOSITORY_URL = "https://raw.githubusercontent.com/yuzono/cursed-manga-repo/repo/index.json";
 
 /** Keiyoushi's extensions repository - the largest manga catalogue (1700+ Mihon extensions, Komikku

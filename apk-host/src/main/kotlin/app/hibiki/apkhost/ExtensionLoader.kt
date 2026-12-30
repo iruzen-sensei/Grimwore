@@ -24,8 +24,12 @@ object ExtensionLoader {
      *  Filter$Select subclasses failed verification at first use, surfacing on the catalog page as
      *  "Failed to load: ... needs something the app does not provide"), and the flush of every jar
      *  converted while repairs changed without a bump (015e6be changed the ground-truth pass under
-     *  version 4). ANY change to JarFixer/DexGroundTruth/convert must bump this. */
-    const val CONVERTER_VERSION = 5
+     *  version 4). 5 -> 6: feedingNew skips allocations consumed by inner constructors (a filter
+     *  built as `Select(name, arrayOf(Pair(...)))` had its ctor owner rewritten to the argument's
+     *  kotlin/Pair allocation - "Call to wrong <init> method", and every newer keiyoushi manga
+     *  extension installed and then never loaded). ANY change to JarFixer/DexGroundTruth/convert
+     *  must bump this. */
+    const val CONVERTER_VERSION = 6
 
     /** Class files for [apk], converted now unless an up-to-date copy is in [cacheDir]. */
     fun jarFor(extension: InstalledApkExtension, cacheDir: File): File {

@@ -16,6 +16,9 @@ const APK_MANGA_REPOSITORIES_SEEDED = "apk-manga-repositories-seeded";
 // Keiyoushi's arrived in a later build than the other manga repositories, so installs that
 // already seeded the first batch get this one through a marker of its own.
 const APK_KEIYOUSHI_REPOSITORY_SEEDED = "apk-keiyoushi-repository-seeded";
+// Yūzōnō's manga-repo went dead (only deprecation notices, APKs that 404): installations that
+// seeded it before that drop it once, through this marker.
+const APK_YUZONO_MANGA_REPOSITORY_RETIRED = "apk-yuzono-manga-repository-retired";
 
 /** Adds each preinstalled repository once, sharing one marker between them: a marker is only
  * written after every seed of its group has run, so the group seeds together or not at all -
@@ -32,6 +35,18 @@ async function seedOnce(urlOrUrls: string | string[], markerName: string): Promi
   await files.writeText(marker, "1");
 }
 
+/** Removes a preinstalled repository once, remembered by a marker of its own: for a repository
+ * that died (its index went to deprecation notices and its APKs to 404s), so installations that
+ * seeded it before stop offering cards that cannot install. */
+async function retireOnce(url: string, markerName: string): Promise<void> {
+  const { files, paths } = getPlatform();
+  const marker = files.join(paths.userData, markerName);
+  if (await files.exists(marker)) return;
+  await getDb().delete(sourceRepositories).where(eq(sourceRepositories.url, url)).run();
+  await files.writeText(marker, "1");
+  logger.info("sources", `retired preinstalled repository removed: ${url}`);
+}
+
 async function listRepositoryUrls(): Promise<string[]> {
   // hibiki-sources first, so on a fresh install it heads the list (the first repository to list an
   // id owns it); the APK repositories only where APK sources run.
@@ -39,10 +54,12 @@ async function listRepositoryUrls(): Promise<string[]> {
   if (getPlatform().apkSources) {
     await seedOnce(DEFAULT_APK_REPOSITORY_URL, APK_REPOSITORY_SEEDED);
     // Manga alongside the anime one: the reader exists on both platforms, so a fresh install
-    // starts with manga sources to browse instead of an empty reader. Both share one marker, so
-    // a user who removes one manga repository is not asked again - and keeps the other.
-    await seedOnce([DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL], APK_MANGA_REPOSITORIES_SEEDED);
+    // starts with manga sources to browse instead of an empty reader. Yūzōnō's manga-repo left
+    // this group when it died (see DEFAULT_APK_MANGA_REPOSITORY_URL); installs that seeded it
+    // while it lived drop it once, right here.
+    await seedOnce(DEFAULT_APK_CURSED_REPOSITORY_URL, APK_MANGA_REPOSITORIES_SEEDED);
     await seedOnce(DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL, APK_KEIYOUSHI_REPOSITORY_SEEDED);
+    await retireOnce(DEFAULT_APK_MANGA_REPOSITORY_URL, APK_YUZONO_MANGA_REPOSITORY_RETIRED);
   }
   const rows = await getDb().select().from(sourceRepositories).all();
   // One URL per repository: copies saved before add() compared addresses (another spelling of the

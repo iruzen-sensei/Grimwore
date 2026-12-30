@@ -29,7 +29,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { hibiki } from "@/lib/hibiki";
-import { isMarketplaceExtensionInstalled, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
+import { isMarketplaceExtensionInstalled, marketplaceVersionIndex, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
 import { useUiStore } from "@/stores/uiStore";
 import { Switch } from "@/components/Switch";
 import { cn } from "@/lib/cn";
@@ -276,23 +276,26 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
     queryKey: ["installedVersions"],
     queryFn: () => hibiki.sources.installedVersions(),
   });
+  // The version index marketplace cards look themselves up by (see marketplaceVersionIndex):
+  // the raw sources map alone answers no "apk:" card, because an installed APK source's own id
+  // reads "apkm:" - the two spellings never meet without the aliases the index adds.
   const installedVersions = useMemo(
-    () => new Map(Object.entries(installed.data?.sources ?? {})),
+    () => marketplaceVersionIndex(installed.data ?? { sources: {}, packages: {}, resolvers: {} }),
     [installed.data],
   );
   // One installed APK package is one row, whichever of its (possibly ~50, one per language)
   // sources the marketplace card happens to match - the package is the extension the person
   // chose; its language variants are settings of it, not fifty look-alike installs.
-  const installedApkSources = useMemo(
-    () => new Set(Object.values(installed.data?.packages ?? {})),
+  const installedApkPackages = useMemo(
+    () => new Set(Object.keys(installed.data?.packages ?? {})),
     [installed.data],
   );
   /** A marketplace card is installed when its own id is, or when the Android package it points
    *  at has any source installed: the card's id is one language variant of the package, and the
    *  package is what the person actually installed. */
   const isInstalledExtension = useCallback(
-    (extension: MarketplaceExtension) => isMarketplaceExtensionInstalled(extension, installedVersions, installedApkSources),
-    [installedVersions, installedApkSources],
+    (extension: MarketplaceExtension) => isMarketplaceExtensionInstalled(extension, installedVersions, installedApkPackages),
+    [installedVersions, installedApkPackages],
   );
 
   // The Extensions tab lists only what is installed; everything a repository offers is under that

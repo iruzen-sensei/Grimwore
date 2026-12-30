@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MarketplaceExtension } from "@shared/types";
 import { hibiki } from "@/lib/hibiki";
-import { isMarketplaceExtensionInstalled, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
+import { isMarketplaceExtensionInstalled, marketplaceVersionIndex, mergeMarketplaceExtensions } from "@/lib/marketplaceMerge";
 import { isExtensionUpdateAvailable } from "@/lib/version";
 
 /**
@@ -37,17 +37,18 @@ export function useSourceUpdateCount(): number {
   );
 
   const installedVersions = useMemo(
-    () => new Map(Object.entries(installed.data?.sources ?? {})),
+    () => marketplaceVersionIndex(installed.data ?? { sources: {}, packages: {}, resolvers: {} }),
     [installed.data],
   );
   // One installed Android package is one installed extension, whichever of its per-language
-  // sources the marketplace card's id happens to match.
-  const installedPackageSources = useMemo(
-    () => new Set(Object.values(installed.data?.packages ?? {})),
+  // sources the marketplace card's id happens to match - the package names are the keys
+  // (InstalledVersions.packages), not the source ids its values carry.
+  const installedPackages = useMemo(
+    () => new Set(Object.keys(installed.data?.packages ?? {})),
     [installed.data],
   );
   const isInstalled = (extension: MarketplaceExtension) =>
-    isMarketplaceExtensionInstalled(extension, installedVersions, installedPackageSources);
+    isMarketplaceExtensionInstalled(extension, installedVersions, installedPackages);
 
   return useMemo(
     () =>

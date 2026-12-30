@@ -49,13 +49,12 @@ async function install(options: { apk: boolean; markers?: string[]; repositories
 
 describe("preinstalled repositories", () => {
   it("start a fresh install with hibiki-sources, then the APK repositories where APK sources run", async () => {
-    // The manga repositories (Mihon's index and the cursed Komikku one) join the anime APK
-    // repository, then keiyoushi's (the largest manga catalogue): the reader ships on both
-    // platforms, so it starts with sources to browse.
+    // The cursed Komikku manga repository joins the anime APK repository, then keiyoushi's (the
+    // largest manga catalogue): the reader ships on both platforms, so it starts with sources to
+    // browse. Yūzōnō's manga-repo is no longer among them - it died (see the retirement test).
     expect(await (await install({ apk: true })).list()).toEqual([
       DEFAULT_REPOSITORY_URL,
       DEFAULT_APK_REPOSITORY_URL,
-      DEFAULT_APK_MANGA_REPOSITORY_URL,
       DEFAULT_APK_CURSED_REPOSITORY_URL,
       DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL,
     ]);
@@ -63,8 +62,9 @@ describe("preinstalled repositories", () => {
   });
 
   it("seed keiyoushi on an install that already seeded, or removed, the first manga batch", async () => {
-    // The manga pair and keiyoushi have separate markers (keiyoushi arrived in a later build),
-    // so an install that already seeded the first batch still gets keiyoushi exactly once.
+    // The manga repositories and keiyoushi have separate markers (keiyoushi arrived in a later
+    // build), so an install that already seeded the first batch still gets keiyoushi exactly
+    // once. The dead manga-repo this install seeded before the retirement is dropped by it.
     const repositories = await install({
       apk: true,
       markers: ["apk-repository-seeded", "apk-manga-repositories-seeded"],
@@ -72,7 +72,6 @@ describe("preinstalled repositories", () => {
     });
     expect(await repositories.list()).toEqual([
       DEFAULT_APK_REPOSITORY_URL,
-      DEFAULT_APK_MANGA_REPOSITORY_URL,
       DEFAULT_APK_CURSED_REPOSITORY_URL,
       DEFAULT_REPOSITORY_URL,
       DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL,
@@ -85,7 +84,26 @@ describe("preinstalled repositories", () => {
       markers: ["apk-repository-seeded", "apk-manga-repositories-seeded", "apk-keiyoushi-repository-seeded"],
       repositories: [DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL],
     });
-    expect(await repositories.list()).toEqual([DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL, DEFAULT_REPOSITORY_URL]);
+    expect(await repositories.list()).toEqual([DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL, DEFAULT_REPOSITORY_URL]);
+  });
+
+  it("retire Yūzōnō's dead manga repository once, and nothing beside it", async () => {
+    // The index it serves now holds only Mihon's deprecation notices, whose APKs it no longer
+    // hosts - every card in it installed to a 404. An installation that seeded it while it
+    // lived drops it on the next list, exactly once, and keeps everything else.
+    const repositories = await install({
+      apk: true,
+      markers: ["apk-repository-seeded", "apk-manga-repositories-seeded", "apk-keiyoushi-repository-seeded"],
+      repositories: [DEFAULT_APK_REPOSITORY_URL, DEFAULT_APK_MANGA_REPOSITORY_URL, DEFAULT_APK_CURSED_REPOSITORY_URL, DEFAULT_APK_KEIYOUSHI_REPOSITORY_URL],
+    });
+    expect(await repositories.list()).not.toContain(DEFAULT_APK_MANGA_REPOSITORY_URL);
+    // A re-added copy stays: the retirement ran once, and what the person adds after it is theirs.
+    const platform = getPlatform() as unknown as Record<string, unknown>;
+    platform.http = {
+      request: async ({ url }: { url: string }) => ({ status: 200, url, headers: {}, body: JSON.stringify({ extensions: [] }) }),
+    };
+    await repositories.add(DEFAULT_APK_MANGA_REPOSITORY_URL);
+    expect(await repositories.list()).toContain(DEFAULT_APK_MANGA_REPOSITORY_URL);
   });
 
   it("stay removed once removed", async () => {
