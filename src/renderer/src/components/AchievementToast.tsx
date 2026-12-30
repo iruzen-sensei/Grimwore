@@ -64,7 +64,7 @@ export function AchievementToast() {
               <current.icon className="h-[19px] w-[19px] text-accent-text" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-accent-text">{t("achievements.unlockedToast")}</p>
+              <p className="text-[11px] font-semibold text-accent-text">{t("achievements.unlockedToast")}</p>
               <p className="truncate text-sm font-semibold text-text">{t(current.titleKey)}</p>
             </div>
             <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-accent/10 px-2.5 text-xs font-semibold text-accent-text">

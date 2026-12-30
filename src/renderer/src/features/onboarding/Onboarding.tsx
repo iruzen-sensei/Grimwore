@@ -80,7 +80,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
       </div>
       <h1 className="mt-8 text-3xl font-bold text-text">{t("onboarding.welcome.title")}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">{t("onboarding.welcome.description")}</p>
-      <button onClick={onNext} className="mt-8 rounded-xl bg-accent px-6 py-3 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90">
+      <button onClick={onNext} className="mt-8 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90">
         {t("onboarding.getStarted")}
       </button>
     </div>
@@ -126,7 +126,7 @@ function OnboardingFooter({
           <span key={i} className={cn("h-1.5 rounded-full transition-all duration-300", i === index ? "w-6 bg-accent" : "w-1.5 bg-text/[.15]")} />
         ))}
       </div>
-      <button onClick={onNext} className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90">
+      <button onClick={onNext} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90">
         {isLast ? t("onboarding.done") : t("onboarding.next")}
       </button>
     </div>
@@ -196,8 +196,8 @@ function MobileWelcomeStep({ intro, onNext }: { intro: boolean; onNext: () => vo
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.08, ease: MOBILE_STEP_EASE }}
       >
-        <div className="mb-2 text-[11px] font-bold uppercase tracking-[.14em] text-accent-text">{t("onboarding.welcome.kicker")}</div>
-        <h1 className="text-[44px] font-bold leading-none tracking-[-.04em] text-text">hibiki</h1>
+        <div className="mb-2 text-[11px] font-semibold text-accent-text">{t("onboarding.welcome.kicker")}</div>
+        <h1 className="text-[44px] font-bold leading-none tracking-[-.02em] text-text">hibiki</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-text/75">{t("onboarding.welcome.lead")}</p>
         <p className="mt-4 flex gap-2.5 text-[12.5px] leading-snug text-muted">
           <Info className="mt-px h-4 w-4 shrink-0" strokeWidth={2} />
@@ -233,7 +233,7 @@ function MobileSourcesStep({ onBack, onComplete }: { onBack: () => void; onCompl
           >
             <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.25} />
           </button>
-          <h1 className="mt-2 text-[28px] font-bold leading-[1.08] tracking-[-.03em] text-text">{t("onboarding.sources.title")}</h1>
+          <h1 className="mt-2 text-[28px] font-bold leading-[1.08] tracking-[-.02em] text-text">{t("onboarding.sources.title")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">{t("onboarding.sources.mobileDescription")}</p>
         </div>
         <div className="mt-5">

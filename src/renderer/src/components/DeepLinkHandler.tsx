@@ -53,7 +53,7 @@ export function DeepLinkHandler() {
                   <Download className="h-5 w-5 text-muted" strokeWidth={1.75} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-text">{t("sources.installPrompt.title")}</p>
+                  <p className="text-sm font-semibold text-text">{t("sources.installPrompt.title")}</p>
                   {/* The bare source id, not a display name - a source that isn't installed has never
                       told this app its own name (see knownSourcesStore), so there is nothing else
                       honest to show here. */}
@@ -72,7 +72,7 @@ export function DeepLinkHandler() {
                 </button>
                 <button
                   onClick={() => { setMissingSourceId(null); void navigate({ to: "/sources" }); }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
                 >
                   <Download className="h-4 w-4" strokeWidth={2.25} />
                   {t("sources.installPrompt.action")}

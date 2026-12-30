@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  * having to own the route it points at. The accent glow on hover is the one place this otherwise
  * black-and-white block borrows the app's own colour, instead of staying entirely neutral. */
 export const HERO_ACTION_CLASS =
-  "inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-zinc-900 shadow-[0_0_0_0_rgb(var(--color-accent)/0)] transition-[transform,box-shadow] hover:scale-[1.02] hover:shadow-[0_10px_30px_-6px_rgb(var(--color-accent)/0.55)] active:scale-[0.98]";
+  "inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-900 shadow-[0_0_0_0_rgb(var(--color-accent)/0)] transition-[transform,box-shadow] hover:scale-[1.02] hover:shadow-[0_10px_30px_-6px_rgb(var(--color-accent)/0.55)] active:scale-[0.98]";
 
 const HERO_INTERVAL_MS = 7000;
 // A hero genre chip's own look - see GenreChip for the shared open-the-catalog logic.
@@ -217,7 +217,7 @@ function Hero({ slide, label, sourceName, paused, onHeightChange }: { slide: Her
       ].join(", ") }} />
     </div>
     <div className="max-w-2xl">
-      <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-3 pr-3 text-[11px] font-bold uppercase tracking-[.14em] text-accent-text">
+      <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-3 pr-3 text-[11px] font-semibold text-accent-text">
         {label}
         <span className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15">
           {slide.sourceIconUrl ? <img src={slide.sourceIconUrl} alt="" className="h-full w-full object-cover" /> : <Radio className="h-2.5 w-2.5 text-zinc-300" strokeWidth={2} />}
@@ -228,7 +228,7 @@ function Hero({ slide, label, sourceName, paused, onHeightChange }: { slide: Her
           two-line one, same as a short description costs less than a long one, and that's fine:
           HeroCarousel's own wrapper (see its `sectionHeight`) is what smooths the resulting height
           difference into a transition instead of a jump, not this. */}
-      <h1 className="line-clamp-2 max-w-xl select-text text-4xl font-bold leading-[1.05] tracking-[-.04em] text-white md:text-6xl">{title}</h1>
+      <h1 className="line-clamp-2 max-w-xl select-text text-4xl font-bold leading-[1.05] tracking-[-.02em] text-white md:text-6xl">{title}</h1>
       <p className={cn("mt-5 max-w-lg select-text text-sm leading-6 text-zinc-200", !descriptionOpen && "line-clamp-3")}>{description}</p>
       {slide.description && <button onClick={() => setDescriptionOpen((value) => !value)} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-zinc-300 transition hover:text-white">{descriptionOpen ? t("common.hideDescription") : t("common.readDescription")}<ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${descriptionOpen ? "rotate-180" : ""}`} strokeWidth={2.5} /></button>}
       <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-200">

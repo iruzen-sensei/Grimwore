@@ -259,7 +259,7 @@ function SpotlightPanel() {
             >
               <div style={popoverTheme} className="mt-2 rounded-2xl border border-border bg-app-popover shadow-2xl">
                 <div className="flex items-center justify-between px-4 pb-1 pt-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("search.filters.button")}</p>
+                  <p className="text-[11px] font-semibold text-muted">{t("search.filters.button")}</p>
                   <div className="flex items-center gap-1">
                     <button onClick={() => setFilters({})} disabled={count === 0} className="rounded-lg px-2 py-1 text-xs font-semibold text-muted transition-colors hover:text-text disabled:opacity-40">{t("search.filters.reset")}</button>
                     <button onClick={() => setFiltersOpen(false)} aria-label={t("search.filters.done")} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted mobile:h-11 mobile:w-11 transition-colors hover:bg-text/[.08] hover:text-text">
@@ -298,7 +298,7 @@ function SpotlightPanel() {
             {showingRecent && (
               <>
                 <div className="flex items-center justify-between px-3 pb-1 pt-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("search.recent")}</p>
+                  <p className="text-[11px] font-semibold text-muted">{t("search.recent")}</p>
                   <button onClick={clearRecent} className="text-[11px] font-semibold text-muted transition-colors hover:text-text">{t("search.clearRecent")}</button>
                 </div>
                 {recent.map((query, index) => (

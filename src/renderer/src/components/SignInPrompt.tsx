@@ -79,7 +79,7 @@ export function SignInPromptProvider({ children }: { children: ReactNode }) {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-text">{t("sources.signInPrompt.title")}</p>
+                    <p className="text-sm font-semibold text-text">{t("sources.signInPrompt.title")}</p>
                     <p className="truncate text-xs text-muted">{source.name}</p>
                   </div>
                 </div>
@@ -95,7 +95,7 @@ export function SignInPromptProvider({ children }: { children: ReactNode }) {
                   </button>
                   <button
                     onClick={() => setSettingsOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110"
                   >
                     <LogIn className="h-4 w-4" strokeWidth={2.25} />
                     {t("sources.accountSignIn")}

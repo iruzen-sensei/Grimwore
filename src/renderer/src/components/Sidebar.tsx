@@ -174,7 +174,7 @@ function NavLink({
  */
 function NavBadge({ count }: { count: number }) {
   return (
-    <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white">
+    <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-semibold leading-none text-white">
       {count > 9 ? "9+" : count}
     </span>
   );
@@ -221,7 +221,7 @@ function NavMenu({ at, onClose }: { at: { x: number; y: number }; onClose: () =>
       style={{ ...popoverTheme, top, left, transformOrigin: "top left" }}
       className="fixed z-50 w-56 overflow-hidden rounded-xl border border-border bg-app-popover py-1 shadow-2xl"
     >
-      <p className="px-3.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-muted">{t("nav.customize")}</p>
+      <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold text-muted">{t("nav.customize")}</p>
       {items.map((item) => {
         const shown = !hiddenNav.includes(item.to);
         const locked = item.to === ALWAYS_SHOWN;

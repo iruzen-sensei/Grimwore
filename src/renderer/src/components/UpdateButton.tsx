@@ -145,7 +145,7 @@ function UpdatePanel({
         className="app-no-drag absolute right-0 top-9 z-50 w-[300px] rounded-2xl border border-border bg-surface p-4 shadow-2xl"
       >
         <div className="min-w-0">
-          <p className="text-sm font-bold text-text">{t("update.dialogTitle")}</p>
+          <p className="text-sm font-semibold text-text">{t("update.dialogTitle")}</p>
           <p className="mt-0.5 select-text text-xs text-muted">
             {t("update.versionLine", { version: update.version, size: formatBytes(update.sizeBytes) })}
           </p>

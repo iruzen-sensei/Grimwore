@@ -85,7 +85,7 @@ function RouteErrorComponent({ error, reset }: { error: unknown; reset: () => vo
         <h1 className="text-xl font-bold text-text">{t("errors.title")}</h1>
         <p className="mt-3 text-sm leading-6 text-muted">{t("errors.hint")}</p>
         <div className="mt-6 flex items-center justify-center gap-3">
-          <button type="button" onClick={() => reset()} className="flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg active:opacity-90">
+          <button type="button" onClick={() => reset()} className="flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-fg active:opacity-90">
             <RotateCw className="h-4 w-4" strokeWidth={2.25} />
             {t("errors.retry")}
           </button>

@@ -60,7 +60,7 @@ export function FiltersControl({ count, open, onToggle, onClear }: { count: numb
       >
         <SlidersHorizontal className="h-4 w-4" strokeWidth={2} />
         {t("search.filters.button")}
-        {count > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">{count}</span>}
+        {count > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-fg">{count}</span>}
       </button>
       <AnimatePresence initial={false}>
         {count > 0 && (
@@ -158,7 +158,7 @@ export function CatalogFilters({
           footer={
             <div className="flex items-center justify-between gap-2">
               <button onClick={reset} disabled={pickedCount(defs, draft) === 0} className="min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
-              <button onClick={() => { apply(); setOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-bold text-bg active:opacity-90">{t("search.filters.done")}</button>
+              <button onClick={() => { apply(); setOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
             </div>
           }
         >
@@ -217,7 +217,7 @@ export function CatalogFilters({
                   >
                     {t("search.filters.reset")}
                   </button>
-                  <button onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg bg-text px-5 py-1.5 text-sm font-bold text-bg transition-opacity hover:opacity-90">
+                  <button onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg bg-text px-5 py-1.5 text-sm font-semibold text-bg transition-opacity hover:opacity-90">
                     {t("search.filters.done")}
                   </button>
                 </div>

@@ -176,7 +176,7 @@ function MobileSearchPage() {
           {filterDefs.length > 0 && (
             <button onClick={() => setFiltersOpen(true)} aria-label={t("search.filters.button")} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-app-popover text-text active:bg-text/[.08]">
               <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">{count}</span>}
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-fg">{count}</span>}
             </button>
           )}
         </div>
@@ -185,7 +185,7 @@ function MobileSearchPage() {
       {showRecent && (
         <div>
           <div className="mb-1 flex items-center justify-between px-1">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{t("search.recent")}</p>
+            <p className="text-[11px] font-semibold text-muted">{t("search.recent")}</p>
             <button onClick={clearRecent} className="py-1 text-xs font-semibold text-muted">{t("search.clearRecent")}</button>
           </div>
           {recent.map((q) => (
@@ -227,7 +227,7 @@ function MobileSearchPage() {
         footer={
           <div className="flex items-center justify-between gap-2">
             <button onClick={reset} disabled={pickedCount(filterDefs, draft) === 0} className="min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold text-muted active:bg-text/[.06] disabled:opacity-40">{t("search.filters.reset")}</button>
-            <button onClick={() => { apply(); setFiltersOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-bold text-bg active:opacity-90">{t("search.filters.done")}</button>
+            <button onClick={() => { apply(); setFiltersOpen(false); }} className="min-h-11 rounded-full bg-text px-6 py-2.5 text-sm font-semibold text-bg active:opacity-90">{t("search.filters.done")}</button>
           </div>
         }
       >

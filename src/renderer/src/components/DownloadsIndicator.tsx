@@ -121,7 +121,7 @@ export function DownloadsButton({ variant, className }: { variant: "artwork" | "
                 transition={{ type: "spring", stiffness: 500, damping: 45 }}
                 className="app-no-drag absolute right-0 top-9 z-50 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
               >
-                <div className="px-4 pb-1 pt-3.5 text-sm font-bold text-text"><PanelHeader /></div>
+                <div className="px-4 pb-1 pt-3.5 text-sm font-semibold text-text"><PanelHeader /></div>
                 <div className="max-h-[min(68vh,560px)] overflow-y-auto px-4 pb-2">
                   <DownloadsPanel onNavigate={() => setOpen(false)} />
                 </div>
@@ -444,7 +444,7 @@ function FailedSection({ failed }: { failed: FailedDownload[] }) {
   const dismiss = useActiveDownloadsStore((s) => s.dismiss);
   return (
     <section className="mt-1 border-t border-border/70 pt-3">
-      <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-rose-400">
+      <p className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-rose-400">
         <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2.4} />
         {t("downloadsPanel.failed")}
       </p>

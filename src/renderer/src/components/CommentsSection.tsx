@@ -392,7 +392,7 @@ function Avatar({ name, url }: { name: string; url?: string | null }) {
       {url ? (
         <img src={url} alt="" className="h-full w-full object-cover" />
       ) : name ? (
-        <span className="text-sm font-bold text-muted">{name.slice(0, 1).toUpperCase()}</span>
+        <span className="text-sm font-semibold text-muted">{name.slice(0, 1).toUpperCase()}</span>
       ) : (
         <UserRound className="h-4 w-4 text-muted" strokeWidth={2} />
       )}

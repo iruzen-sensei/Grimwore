@@ -173,7 +173,7 @@ export function DownloadsPage() {
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button onClick={() => setPendingRemoval(null)} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-              <button onClick={() => void confirmRemoval(pendingRemoval)} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90">{t("downloads.remove")}</button>
+              <button onClick={() => void confirmRemoval(pendingRemoval)} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">{t("downloads.remove")}</button>
             </div>
           </Modal>
         )}

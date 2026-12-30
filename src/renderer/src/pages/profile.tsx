@@ -213,19 +213,19 @@ export function ProfilePage() {
 
           {hasHistory && (
             <section>
-              <h2 className="mb-3 text-sm font-bold text-text">{t("profile.continueWatchingTitle")}</h2>
+              <h2 className="mb-3 text-sm font-semibold text-text">{t("profile.continueWatchingTitle")}</h2>
               <ContinueWatchingRow limit={CONTINUE_LIMIT} sourceById={sourceById} />
             </section>
           )}
 
           <section>
-            <h2 className="mb-4 text-sm font-bold text-text">{t("profile.activityTitle")}</h2>
+            <h2 className="mb-4 text-sm font-semibold text-text">{t("profile.activityTitle")}</h2>
             <ActivityBars series={activitySeries} locale={i18n.language} />
           </section>
 
 
           <section>
-            <h2 className="mb-3 text-sm font-bold text-text">{t("profile.recentTitle")}</h2>
+            <h2 className="mb-3 text-sm font-semibold text-text">{t("profile.recentTitle")}</h2>
             {recent.length === 0 ? (
               <p className="text-sm text-muted">{t("profile.recentEmpty")}</p>
             ) : (
@@ -238,13 +238,13 @@ export function ProfilePage() {
 
         <div className="grid grid-cols-1 gap-8 lg:col-span-1 2xl:col-span-2 2xl:grid-cols-2">
           <section>
-            <h2 className="mb-3 text-sm font-bold text-text">{t("profile.achievementsTitle")}</h2>
+            <h2 className="mb-3 text-sm font-semibold text-text">{t("profile.achievementsTitle")}</h2>
             <AchievementGrid achievements={achievements} />
           </section>
 
           <section>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-text">{t("profile.xpHistoryTitle")}</h2>
+              <h2 className="text-sm font-semibold text-text">{t("profile.xpHistoryTitle")}</h2>
               {(xpEventsQuery.data ?? []).length > 0 && (
                 <button
                   onClick={() => setClearHistoryOpen(true)}
@@ -423,7 +423,7 @@ function MobileMenuRow({ icon: Icon, label, detail, badge, to, onClick }: { icon
     <>
       <Icon className="h-[19px] w-[19px] shrink-0 text-accent-text" strokeWidth={2} />
       <span className="min-w-0 flex-1 truncate text-[15px] text-text">{label}</span>
-      {badge ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{badge > 9 ? "9+" : badge}</span> : null}
+      {badge ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">{badge > 9 ? "9+" : badge}</span> : null}
       {detail ? <span className="text-sm tabular-nums text-muted">{detail}</span> : null}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted" strokeWidth={2.25} />
     </>
@@ -440,7 +440,7 @@ function ClearXpHistoryDialog({ onConfirm, onDismiss }: { onConfirm: () => void;
       <p className="mt-2 select-text text-sm leading-relaxed text-muted">{t("profile.xpHistoryClearConfirmMessage")}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button onClick={onDismiss} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-bold text-text transition-opacity hover:opacity-90">{t("profile.xpHistoryClear")}</button>
+        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("profile.xpHistoryClear")}</button>
       </div>
     </Modal>
   );
@@ -706,7 +706,7 @@ function LevelBar({ levelProgress }: { levelProgress: LevelProgress }) {
   return (
     <div className="mt-2.5 flex max-w-xs items-center gap-2.5 mobile:mt-0 mobile:max-w-none">
       <span
-        className={cn("relative shrink-0 rounded-md px-2 py-0.5 text-xs font-bold transition-colors duration-500", tier.legendary && "legendary-glow")}
+        className={cn("relative shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold transition-colors duration-500", tier.legendary && "legendary-glow")}
         style={{ background: tier.bg, color: tier.text }}
       >
         {tier.ring && <span className="pointer-events-none absolute -inset-[3px] rounded-md" style={{ border: `1.5px solid ${tier.text}`, opacity: 0.7 }} />}
@@ -984,7 +984,7 @@ function MobileActivityBars({ series, locale }: { series: DailyActivity[]; local
   return (
     <div>
       <div className="mb-3 flex min-h-[1.25rem] items-baseline justify-between gap-3">
-        <h2 className="text-sm font-bold text-text">{t("profile.activityTitleShort")}</h2>
+        <h2 className="text-sm font-semibold text-text">{t("profile.activityTitleShort")}</h2>
         {pickedDay ? (
           <span className="truncate text-xs text-muted">
             {shortDayLabel(pickedDay.date, locale)} · {t("common.episodesShort", { count: pickedDay.completedCount })} · {t("profile.activityMinutesShort", { count: Math.round(pickedDay.watchedMs / 60_000) })}

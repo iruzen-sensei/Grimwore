@@ -30,13 +30,20 @@ export class AndroidEvents implements EventsPort {
 
 // Playback goes through the native stream proxy (StreamProxy.java): every request of a session
 // carries its headers - whatever the origin, so registerHeaderOrigin has nothing to add - and the
-// proxy follows redirects itself, so there is nothing to pre-resolve either.
-function createPlayer(): PlayerPort {
+// proxy follows redirects itself, so there is nothing to pre-resolve either. Through the loopback
+// file server when it is up (a real http://127.0.0.1 response, off WebView's few interceptor
+// threads - the pipe that made seeks queue behind other intercepting requests, and that Chromium
+// issue 40739128 documents misbehaving for media at scale); the intercepted relative path stays as
+// the fallback when that server could not start.
+function createPlayer(loopbackBase: string | undefined): PlayerPort {
   return {
     registerHeaders: async (_url, headers) => (await HibikiNet.registerStream({ headers: headers ?? {} })).sid,
     registerHeaderOrigin: () => true,
     unregisterHeaders: (sid) => void HibikiNet.unregisterStream({ sid }),
-    playableUrl: (sid, url) => `/_hibiki/stream?sid=${encodeURIComponent(sid)}&u=${encodeURIComponent(url)}`,
+    playableUrl: (sid, url) => {
+      const query = `/_hibiki/stream?sid=${encodeURIComponent(sid)}&u=${encodeURIComponent(url)}`;
+      return loopbackBase ? `${loopbackBase}${query}` : query;
+    },
     resolveFinalUrl: async (url) => url,
   };
 }
@@ -74,7 +81,7 @@ export async function createAndroidPlatform(version: string): Promise<{ platform
     downloads: androidDownloadTransfer,
     db,
     browser: androidBrowser,
-    player: createPlayer(),
+    player: createPlayer(filesServerUrl),
     events,
     filesServerUrl,
     app: {

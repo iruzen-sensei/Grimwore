@@ -20,7 +20,7 @@ function OptionContent({ option }: { option: SelectDropdownOption }) {
     <span className="flex min-w-0 items-center gap-2.5">
       {option.icon && <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text/[.06]">{option.icon}</span>}
       <span className="truncate">{option.label}</span>
-      {option.badge && <span className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-bold tracking-wide text-muted">{option.badge}</span>}
+      {option.badge && <span className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-semibold text-muted">{option.badge}</span>}
     </span>
   );
 }

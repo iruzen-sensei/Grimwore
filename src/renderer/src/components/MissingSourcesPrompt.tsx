@@ -95,7 +95,7 @@ function MissingSourcesDialog({ missing, onClose }: { missing: MissingSources; o
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-text">{item.extension.name}</p>
-                <p className="text-xs uppercase text-muted">{item.extension.lang}</p>
+                <p className="text-xs text-muted">{item.extension.lang}</p>
               </div>
               <button type="button" onClick={() => install.mutate([item])} disabled={install.isPending} className="flex h-8 min-w-[5.5rem] shrink-0 items-center justify-center rounded-lg bg-text/[.08] px-3 text-xs font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60 mobile:rounded-full">
                 {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.25} /> : t("deviceSync.missing.install")}
@@ -108,7 +108,7 @@ function MissingSourcesDialog({ missing, onClose }: { missing: MissingSources; o
       {install.isError && <p className="mt-2 select-text text-xs text-rose-500">{(install.error as Error).message}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" onClick={onClose} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("deviceSync.missing.later")}</button>
-        <button type="button" onClick={() => install.mutate(available)} disabled={install.isPending} className="inline-flex items-center gap-1.5 rounded-lg bg-text px-3.5 py-2 text-sm font-bold text-bg transition-opacity hover:opacity-90 disabled:opacity-60">
+        <button type="button" onClick={() => install.mutate(available)} disabled={install.isPending} className="inline-flex items-center gap-1.5 rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-60">
           {install.isPending && install.variables?.length === available.length && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.25} />}
           {t(available.length > 1 ? "deviceSync.missing.installAll" : "deviceSync.missing.install")}
         </button>

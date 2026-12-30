@@ -52,6 +52,7 @@ import { barsCropScale, readBars, type Bars } from "@/lib/letterbox";
 import { audioTrackLabel, matchAudioTrack } from "@/lib/hlsAudio";
 import { proxiedHlsLoader, streamRequestUrl, usesStreamProxy } from "@/lib/streamProxy";
 import { createLoadActivity, type LoadActivity } from "@/lib/loadActivity";
+import { createFragmentPrefetcher, type FragmentPrefetcher } from "@/lib/fragmentPrefetch";
 import { createStreamRebase } from "@/lib/streamRebase";
 import { autoQualityCap, isCellular, playerBufferSeconds, recordThroughput, subscribeConnection } from "@/lib/connectionQuality";
 import { separateAudioMaster, syntheticManifestLoader } from "@/lib/hlsSeparateAudio";
@@ -504,7 +505,7 @@ function StyleChoices<T extends string | number>({ label, options, selected, onS
   render: (value: T) => React.ReactNode;
 }) {
   return <div className="px-2.5 py-1.5">
-    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</p>
+    <p className="mb-1.5 text-[11px] font-semibold text-zinc-500">{label}</p>
     <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {options.map((option) => (
         <button
@@ -1523,6 +1524,9 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
     if (!video || !link) return;
 
     let hls: Hls | null = null;
+    // The streaming segment prefetch (lib/fragmentPrefetch.ts), when this stream is not a
+    // downloaded copy; torn down with the player below.
+    let streamPrefetcher: FragmentPrefetcher | null = null;
     let dash: MediaPlayerClass | null = null;
     let cancelled = false;
     let headerSessionId: string | null = null;
@@ -1652,13 +1656,23 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
           // Outermost: a renewed token's directory has to be in place before the request is counted
           // or sent through the proxy.
           // Inside it, segments already on disk (lib/videoCache.ts) are answered without a request.
-          loader: rebase.hlsLoader(videoCache.hlsLoader(
-            loadActivity.hlsLoader(usesStreamProxy() || audioUrl ? hlsLoader(HlsEngine.DefaultConfig.loader) : HlsEngine.DefaultConfig.loader),
-            (context, bytes) => {
-              if ("frag" in context) cachedFragments.add(context.frag as object);
-              countVideoCacheHit(bytes, context.url);
-            },
-          )),
+          // The whole chain every request rides: token rebasing outermost, the disk cache, the
+          // traffic counting, then the host's proxy/pairing layer and hls.js's own loader.
+          loader: (() => {
+            const chain = rebase.hlsLoader(videoCache.hlsLoader(
+              loadActivity.hlsLoader(usesStreamProxy() || audioUrl ? hlsLoader(HlsEngine.DefaultConfig.loader) : HlsEngine.DefaultConfig.loader),
+              (context, bytes) => {
+                if ("frag" in context) cachedFragments.add(context.frag as object);
+                countVideoCacheHit(bytes, context.url);
+              },
+            ));
+            // Streaming (not a downloaded copy): the segments behind the playing one are fetched
+            // over connections of their own while the player buffers on - the download
+            // accelerator's window (lib/fragmentPrefetch.ts), so a seek lands on segments that
+            // are already whole instead of queueing one round-trip at a time behind the playhead.
+            streamPrefetcher = offlinePlayback ? null : createFragmentPrefetcher();
+            return streamPrefetcher ? streamPrefetcher.wrap(chain) : chain;
+          })(),
         });
         // Wi-Fi to mobile data mid-episode (or back): the read-ahead follows.
         const playerHls = hls;
@@ -1695,6 +1709,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         });
         hls.on(HlsEngine.Events.LEVEL_LOADED, (_event, data) => {
           trace(`level playlist loaded: level=${data.level}, fragments=${data.details.fragments.length}, live=${data.details.live}, url=${playbackUrlLabel(data.details.url)}`);
+          streamPrefetcher?.setPlaylist(data.details.fragments);
         });
         hls.on(HlsEngine.Events.FRAG_LOADING, (_event, data) => {
           if (data.frag.sn === "initSegment" || (typeof data.frag.sn === "number" && data.frag.sn < 3)) {
@@ -1970,6 +1985,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       playbackTimeoutRef.current = null;
       if (playbackTraceRef.current?.id === traceId) playbackTraceRef.current = null;
       if (hls) trace(`detaching hls: ${playbackUrlLabel(streamUrl)}`);
+      streamPrefetcher?.destroy();
       hls?.destroy();
       dash?.destroy();
       if (headerSessionId) void hibiki.player.unregisterHeaders(headerSessionId);
@@ -3197,7 +3213,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         {/* A tall strip to land a thumb on; the visible track stays thin, the thumb always shown. */}
         <div className="relative min-w-0 flex-1">
           {seeking && hoverRatio !== null && duration > 0 && (
-            <div className="absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-red-600 px-2 py-1 text-xs font-bold tabular-nums text-white shadow-lg" style={{ left: `${hoverRatio * 100}%` }}>
+            <div className="absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-red-600 px-2 py-1 text-xs font-semibold tabular-nums text-white shadow-lg" style={{ left: `${hoverRatio * 100}%` }}>
               {formatTime(hoverRatio * duration)}
             </div>
           )}
@@ -3609,7 +3625,7 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
         <div className="relative" onMouseMove={onSeekAreaMouseMove} onMouseLeave={onSeekAreaMouseLeave}>
           {hoverRatio !== null && duration > 0 && (
             <div
-              className="absolute bottom-full mb-2.5 -translate-x-1/2 select-text rounded-md bg-red-600 px-2 py-1 text-xs font-bold tabular-nums text-white shadow-lg"
+              className="absolute bottom-full mb-2.5 -translate-x-1/2 select-text rounded-md bg-red-600 px-2 py-1 text-xs font-semibold tabular-nums text-white shadow-lg"
               style={{ left: `${hoverRatio * 100}%` }}
               onClick={stop}
             >

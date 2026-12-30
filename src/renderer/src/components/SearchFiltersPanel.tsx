@@ -178,7 +178,7 @@ export function FilterControl({ def, value, onChange }: { def: SearchFilterDef; 
     <div className="flex flex-col gap-3">
       {visible.map((group) => (
         <div key={group.letter}>
-          <p className="mb-1.5 text-xs font-bold text-muted">{group.letter}</p>
+          <p className="mb-1.5 text-xs font-semibold text-muted">{group.letter}</p>
           {chips(group.options)}
         </div>
       ))}
@@ -205,7 +205,7 @@ export function FilterSection({ title, children }: { title: string; children: Re
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="mb-2 flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted transition-colors hover:text-text mobile:mb-1"
+        className="mb-2 flex min-h-11 items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-text mobile:mb-1"
       >
         {title}
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", !open && "-rotate-90")} strokeWidth={2.5} />

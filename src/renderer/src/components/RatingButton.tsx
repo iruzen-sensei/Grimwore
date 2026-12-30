@@ -82,7 +82,7 @@ export function RatingButton({ source, animeId }: { source: SourceInfo; animeId:
       <button
         onClick={() => (signedIn ? setOpen((value) => !value) : promptSignIn(source))}
         className={cn(
-          "inline-flex h-[46px] items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-colors",
+          "inline-flex h-[46px] items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
           // Phone: a chip that sits in the line of scores, not a button of its own.
           "mobile:h-7 mobile:gap-1 mobile:rounded-full mobile:px-2.5 mobile:text-xs",
           current != null

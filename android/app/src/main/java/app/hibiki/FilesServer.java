@@ -122,6 +122,17 @@ public final class FilesServer extends NanoHTTPD {
         if (session.getUri().startsWith(app.hibiki.apk.ApkImageProxy.PATH)) {
             return app.hibiki.apk.ApkImageProxy.serve(param(session, "s"), param(session, "u"));
         }
+        // The player's stream proxy: the same loopback-this-server-exists-for treatment. Every
+        // segment of a stream, five and six at a time beside the pages and the extension bridge,
+        // went through shouldInterceptRequest - each parking one of WebView's few request threads
+        // for the whole network fetch, so a seek's fragment queued behind whatever else was
+        // intercepting, and the intercepted pipe itself misbehaves for media at scale (the re-sent
+        // Range class behind Chromium issue 40739128: a seek that never finishes, a crashed
+        // renderer). Here each request gets one of NanoHTTPD's own threads, off WebView's.
+        if (session.getUri().startsWith(StreamProxy.PATH)) {
+            return StreamProxy.serve(param(session, "sid"), param(session, "u"),
+                session.getHeaders().get("range"));
+        }
         // getUri() already percent-decodes; the JS side's encodeFilePath round-trips through it.
         File file = resolve(session.getUri());
         if (file == null || !file.isFile()) {

@@ -146,11 +146,11 @@ function AchievementDetail({ achievement, onClose }: { achievement: Achievement;
             </div>
           </div>
           {achievement.unlocked && (
-            <span className="mt-4 inline-flex h-7 items-center rounded-full bg-accent px-3 text-xs font-bold text-accent-fg">{t("profile.achievementMaxed")}</span>
+            <span className="mt-4 inline-flex h-7 items-center rounded-full bg-accent px-3 text-xs font-semibold text-accent-fg">{t("profile.achievementMaxed")}</span>
           )}
           {tiers.length > 1 && (
             <>
-              <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-wide text-muted">{t("profile.achievementLevels")}</p>
+              <p className="mb-3 mt-6 text-xs font-semibold text-muted">{t("profile.achievementLevels")}</p>
               <div>
                 {tiers.map((tier, index) => {
                   const cleared = index < achievement.level;

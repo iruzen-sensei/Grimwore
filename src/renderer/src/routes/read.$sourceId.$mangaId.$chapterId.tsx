@@ -328,7 +328,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                   saveProgress(total, true);
                   goChapter(nextChapter);
                 }}
-                className="flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-white/20"
+                className="flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20"
               >
                 {t("manga.reader.nextChapter")}
                 <ChevronRight className="h-4 w-4" strokeWidth={2} />
@@ -393,7 +393,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
                 <List className="h-5 w-5" strokeWidth={2} />
               </button>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{chapterTitle}</p>
+                <p className="truncate text-sm font-semibold text-white">{chapterTitle}</p>
                 <p className="truncate text-xs text-white/60">
                   {total > 0 ? t("manga.reader.ofPages", { page: displayPage, pages: total }) : t("manga.reader.loadingPages")}
                 </p>
@@ -471,7 +471,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
 
       <BottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title={t("manga.reader.settings")}>
         <div className="px-1 pb-2">
-          <p className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.readingMode")}</p>
+          <p className="mb-2 px-3 text-xs font-semibold text-muted">{t("manga.reader.readingMode")}</p>
           <div className="grid grid-cols-2 gap-2">
             {(["webtoon", "paged"] as const).map((mode) => (
               <button
@@ -486,7 +486,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               </button>
             ))}
           </div>
-          <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.direction")}</p>
+          <p className="mb-2 mt-4 px-3 text-xs font-semibold text-muted">{t("manga.reader.direction")}</p>
           <div className="grid grid-cols-2 gap-2">
             {(["ltr", "rtl"] as const).map((direction) => (
               <button
@@ -501,7 +501,7 @@ function ReaderPage({ sourceId, mangaId, chapterId }: { sourceId: string; mangaI
               </button>
             ))}
           </div>
-          <p className="mb-2 mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t("manga.reader.fitTitle")}</p>
+          <p className="mb-2 mt-4 px-3 text-xs font-semibold text-muted">{t("manga.reader.fitTitle")}</p>
           <div className="grid grid-cols-2 gap-2">
             {FIT_VALUES.map((fit) => (
               <button
@@ -578,14 +578,14 @@ function ChapterSheetList({ chapters, currentId, readChapterIds, onPick }: {
             </span>
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{chapterLabel(chapter)}</span>
             {chapter.scanlator && <span className="max-w-[30%] shrink-0 truncate text-xs text-muted">{chapter.scanlator}</span>}
-            {isCurrent && <span className="shrink-0 text-xs font-bold text-accent-text">{t("manga.reader.currentChapter")}</span>}
+            {isCurrent && <span className="shrink-0 text-xs font-semibold text-accent-text">{t("manga.reader.currentChapter")}</span>}
           </button>
         );
       })}
       {windowed && (
         <button
           onClick={() => setShowAll(true)}
-          className="mt-1 w-full rounded-xl px-3 py-3 text-center text-sm font-bold text-accent-text transition-colors hover:bg-accent/10"
+          className="mt-1 w-full rounded-xl px-3 py-3 text-center text-sm font-semibold text-accent-text transition-colors hover:bg-accent/10"
         >
           {t("manga.reader.showAllChapters", { count: chapters.length })}
         </button>

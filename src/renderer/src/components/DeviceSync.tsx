@@ -139,7 +139,7 @@ function DeviceRow({ device }: { device: SyncDevice }) {
       {confirming && (
         <div className="mt-2 flex items-center gap-2">
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted">{t("deviceSync.forgetConfirm")}</p>
-          <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="shrink-0 rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60 mobile:rounded-full">
+          <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="shrink-0 rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60 mobile:rounded-full">
             {t("deviceSync.forgetAction")}
           </button>
         </div>
@@ -264,7 +264,7 @@ function ConnectToDevice({ paired }: { paired: boolean }) {
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold",
+          "flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold",
           paired ? "bg-text/[.08] text-text" : "bg-accent-solid text-accent-solid-fg",
         )}
       >

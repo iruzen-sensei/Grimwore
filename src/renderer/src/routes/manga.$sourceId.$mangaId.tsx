@@ -233,7 +233,7 @@ function MangaDetailPage() {
             <Link
               to="/read/$sourceId/$mangaId/$chapterId"
               params={{ sourceId, mangaId, chapterId: continueChapter.id }}
-              className="mt-4 inline-flex items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
+              className="mt-4 inline-flex items-center gap-2.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-lg transition-transform hover:scale-[1.02] active:scale-[.98]"
             >
               <BookOpen className="h-4 w-4" strokeWidth={2.25} />
               {progressByChapter.size > 0 ? t("manga.continueReading") : t("manga.startReading")}
@@ -504,7 +504,7 @@ function ChapterChip({
           <Link
             to="/read/$sourceId/$mangaId/$chapterId"
             params={{ sourceId, mangaId, chapterId: chapter.id }}
-            className="flex items-center gap-3 rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-fg"
+            className="flex items-center gap-3 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-fg"
             onClick={() => setSheetOpen(false)}
           >
             <BookOpen className="h-4 w-4" strokeWidth={2.25} /> {t("manga.readChapter")}

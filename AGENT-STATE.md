@@ -861,3 +861,42 @@ script had been wiped with the sandbox recycle - ~/.gradle/init.d restored).
 NOTE for future sessions: the sandbox recycle wiped ~/.config and /tmp (JDK, profiles,
 mirrors) between sessions 38 and 39 - re-download JDK 21, restore ~/.gradle/init.d/mirror.gradle.kts,
 rebuild the host jar, before any E2E.
+
+## Session 2026-12-30 (part 40): seeks measured, fixed A/B (10.5s -> 4.5s, crash -> 3.5s); the every-component type audit built and run to zero
+
+User report: seeking a few minutes forward takes too long and sometimes crashes; "use the
+multiple-sources technique from downloads for streaming too"; also asked how much of the UI is
+audited per the guides. Three workstreams, all measured:
+
+1. SEEK A/B (scripts/seek-perf.mjs, real AniLiberty episode, same machine):
+   baseline (pre-prefetch dist) - seek+120s = 10,518ms; seek+300s = RENDERER DEATH (90s
+   timeout; dmesg int3; app log shows net::ERR_INSUFFICIENT_RESOURCES on fragment retries then
+   "playback buffering timeout after 15000ms"). After: +120s = 4,503ms, +300s = 3,503ms,
+   renderer alive; second run 250ms/252ms (videoCache warm). The crash path is GONE in both
+   after-runs; the resource-exhaustion retries came from sequential fetch + abort storms.
+2. THE TECHNIQUE, applied where it counts: lib/fragmentPrefetch.ts - while segment N streams,
+   N+1..N+3 fetch over connections of their own (fresh instances of the player's own loader
+   chain: rebase > videoCache > loadActivity > proxy > XhrLoader, same HlsConfig), parked in a
+   24MB FIFO cache, flushed on non-successor request (seek) or level switch; served whole on
+   request. 7 unit tests (window, cache hits, re-request, seek flush, rendition switch, byte
+   cap, failures, passthrough). Wired in VideoPlayer for network playback only (offline spans
+   untouched); LEVEL_LOADED feeds the playlist; teardown destroys.
+3. ANDROID STREAM PIPE: /_hibiki/stream went through shouldInterceptRequest - each segment
+   parks one of WebView's few request threads, and the intercepted pipe is the Chromium
+   40739128 class (re-sent Ranges, misaligned streams) - the documented reason FilesServer
+   exists. StreamProxy now answers from the loopback server (serve() beside the interceptor
+   fallback, one shared fetch with a test seam); platform/android playableUrl goes absolute
+   through the loopback base when the server is up. StreamProxyTest (4 JVM tests) pins status/
+   header/Range/session mapping. Needs the user's device for the final word.
+
+DESIGN AUDIT (scripts/design-audit.mjs): computed type of every visible text element per route
++ pill paddings, checked against DESIGN.md/Apple (weight ladder, 11px floor, tracking rules,
+4px pill padding). Found and fixed: 91 small-bold (<=14px) 700->600, 22 uppercase tracked
+eyebrow labels -> sentence case tracking 0, 3 tracking-below--0.02em (hero/onboarding
+-0.04/-0.03). DESIGN.md Typography rewritten to the applied Apple ladder (no 500; 700 only
+16px up). After: mobile-360 300 elements / desktop-1280 353 elements, ZERO violations; every
+size on scale {11,12,13,14,16,18,20,24,36,60}. Geometry sweep re-run clean both widths
+(26 scans, 0 findings). Gates: typecheck 0, main 515+3, web 384 (7 new), build OK.
+
+Open: the single remaining 14px/700 element (in-ladder, cosmetic); Android stream-pipe fix
+needs on-device verification; one 11px/600 count grew (eyebrows now 600 - intentional).

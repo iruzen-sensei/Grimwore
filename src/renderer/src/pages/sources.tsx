@@ -451,7 +451,7 @@ export function SourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
                   <ToolbarButton onClick={() => setLanguageFilterOpen((v) => !v)} label={t("sources.filterLanguages")}>
                     <Filter className="h-4 w-4" strokeWidth={2} />
                     {selectedLanguages.size > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">
+                      <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-fg">
                         {selectedLanguages.size}
                       </span>
                     )}
@@ -672,7 +672,7 @@ function LanguageRows({ languages, selected, onToggle }: { languages: string[]; 
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-2 mt-6 flex items-center justify-between first:mt-0">
-      <h2 className="text-sm font-bold text-text">{title}</h2>
+      <h2 className="text-sm font-semibold text-text">{title}</h2>
       {action}
     </div>
   );
@@ -876,7 +876,7 @@ function ExtensionCard({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
-              <p className="select-text truncate text-[13px] font-bold text-text">{extension.name}</p>
+              <p className="select-text truncate text-[13px] font-semibold text-text">{extension.name}</p>
               <AnimatePresence>
                 {selected && (
                   <motion.span
@@ -901,9 +901,9 @@ function ExtensionCard({
                   at a glance, and "no way out of manga mode" was mostly nobody seeing which cards
                   belong to which section. Colored to the section's own accent (play = anime,
                   read = manga), sitting where the eye already is. */}
-              <span className={cn("shrink-0 rounded px-1 py-px text-[11px] font-bold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
+              <span className={cn("shrink-0 rounded px-1 py-px text-[11px] font-semibold tracking-wide", kindBadgeOf(extension) === "manga" ? "bg-accent/[.14] text-accent-text" : "bg-sky-500/[.14] text-sky-600 dark:text-sky-400")}>{t(KIND_BADGE_KEYS[kindBadgeOf(extension)])}</span>
               {/* An Aniyomi extension (Android): runs natively, installed as one package with its sibling sources. */}
-              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-bold tracking-wide text-muted">APK</span>}
+              {extension.apkPackage && <span title={extension.apkPackage} className="shrink-0 rounded bg-text/[.08] px-1 py-px text-[11px] font-semibold tracking-wide text-muted">APK</span>}
               {extension.capabilities.length > 0 && (
                 <div className="flex shrink-0 items-center gap-1">
                   {shownCapabilities.map((capability) => {
@@ -919,7 +919,7 @@ function ExtensionCard({
                     // grey glyphs nobody can tell apart at 12px anyway.
                     <span
                       title={hiddenCapabilities.map((capability) => t(CAPABILITY_LABEL_KEYS[capability])).join(", ")}
-                      className="text-[11px] font-bold text-muted"
+                      className="text-[11px] font-semibold text-muted"
                     >
                       +{hiddenCapabilities.length}
                     </span>
@@ -934,7 +934,7 @@ function ExtensionCard({
             onClick={onInstall}
             disabled={installing || needsNewerApp}
             title={needsNewerApp ? t("sources.needsNewerApp") : undefined}
-            className="shrink-0 rounded-lg bg-text px-2.5 py-1.5 text-xs font-bold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-text px-2.5 py-1.5 text-xs font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {t("sources.install")}
           </button>
@@ -943,7 +943,7 @@ function ExtensionCard({
             <button
               onClick={() => setMenuOpen((v) => !v)}
               disabled={installing}
-              className="min-h-10 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:min-h-11"
+              className="min-h-10 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-text/80 transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:min-h-11"
             >
               {t("sources.manage")}
             </button>
@@ -1038,7 +1038,7 @@ function RepositoryCard({ url, result, onOpen, onRemove }: { url: string; result
       <div className="flex items-start gap-3">
         <Globe className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text">{repositoryDisplayName(url)}</p>
+          <p className="truncate text-sm font-semibold text-text">{repositoryDisplayName(url)}</p>
           <p className={cn("mt-0.5 text-xs", result && !result.ok ? "text-rose-400" : "text-muted")}>{statusText}</p>
         </div>
         <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted" strokeWidth={1.75} />
@@ -1096,7 +1096,7 @@ function AddRepositoryDialog({ onAdd, onClose }: { onAdd: (url: string) => Promi
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("sources.repositoriesTrustMessage")}</p>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={() => setConfirming(false)} disabled={validating} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
-          <button onClick={submit} disabled={validating} className="rounded-lg bg-text px-3.5 py-2 text-sm font-bold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("sources.repositoriesTrustConfirm")}</button>
+          <button onClick={submit} disabled={validating} className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("sources.repositoriesTrustConfirm")}</button>
         </div>
       </Modal>
     );
@@ -1117,7 +1117,7 @@ function AddRepositoryDialog({ onAdd, onClose }: { onAdd: (url: string) => Promi
       {error && <p className="mt-2 select-text text-xs text-rose-400">{error}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button onClick={onClose} disabled={validating} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">{t("common.cancel")}</button>
-        <button onClick={submit} disabled={validating || !url.trim()} className="rounded-lg bg-text px-3.5 py-2 text-sm font-bold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("common.save")}</button>
+        <button onClick={submit} disabled={validating || !url.trim()} className="rounded-lg bg-text px-3.5 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-50">{t("common.save")}</button>
       </div>
     </Modal>
   );
@@ -1131,7 +1131,7 @@ function RemoveRepositoryDialog({ url, onConfirm, onDismiss }: { url: string; on
       <p className="mt-2 select-text text-sm leading-relaxed text-muted">{t("sources.repositoriesRemoveConfirmMessage", { name: repositoryDisplayName(url) })}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button onClick={onDismiss} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/[.06]">{t("common.cancel")}</button>
-        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-bold text-text transition-opacity hover:opacity-90">{t("sources.repositoriesRemove")}</button>
+        <button onClick={onConfirm} className="rounded-lg bg-rose-500 px-3.5 py-2 text-sm font-semibold text-text transition-opacity hover:opacity-90">{t("sources.repositoriesRemove")}</button>
       </div>
     </Modal>
   );

@@ -542,7 +542,7 @@ function BackupSection() {
               {t("settings.data.restoreConfirm")}
             </p>
             <div className="mt-2.5 flex gap-2">
-              <button onClick={handleRestore} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+              <button onClick={handleRestore} disabled={busy} className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
                 {t("settings.data.restoreConfirmAction")}
               </button>
               <button onClick={() => setConfirmingRestore(false)} disabled={busy} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50">
@@ -1198,7 +1198,7 @@ function AiSection() {
             type="button"
             onClick={() => void test()}
             disabled={status.kind === "testing" || !configured}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-[filter] hover:brightness-110 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" strokeWidth={2} />
             {status.kind === "testing" ? t("settings.ai.testing") : t("settings.ai.test")}
@@ -1216,7 +1216,7 @@ function AiSection() {
               type="button"
               onClick={() => void askSummary()}
               disabled={summaryBusy || !configured}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-bold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-text/[.08] px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-text/[.14] disabled:opacity-60"
             >
               {summaryBusy ? t("settings.ai.thinking") : t("settings.ai.askSummary")}
             </button>

@@ -110,20 +110,24 @@ large text ≥ 3:1. On tinted or translucent surfaces, measure against the compo
 
 ## Typography
 
-One family: **Inter** (system fallbacks; no webfont — CSP `script-src 'self'`).
+One family: **Inter** (system fallbacks; no webfont — CSP `script-src 'self'`), set to Apple's
+ladder: **300/400/600/700 — weight 500 does not exist** (no `font-medium`; Apple's own scale
+skips it).
 
 | Role | Size | Weight | Notes |
 |---|---|---|---|
-| Body / nav | 14 | 400–500 | line-height 1.5 (≈20px) |
-| Secondary / captions | 12–13 | 400 | muted color |
-| Meta / badges / counts | 11 | 400–500 | **the floor — nothing smaller** |
-| Section titles | 14–16 | 500–600 | |
-| Page/hero titles | 18–24+ | 500–600 | title text clamps to 2 lines |
+| Meta / badges / counts | 11 | 400–600 | **the floor — nothing smaller** |
+| Chips / captions / secondary | 12–13 | 400–600 | 13px is the phone caption size |
+| Body / nav | 14 | 400 | line-height 1.5 (≈20px) |
+| Titles on cards | 13–16 | 600 | never 700 at these sizes — Apple's emphasis is 600 |
+| Page/section titles | 18–24 | 600–700 | 700 only from 16px up; title text clamps to 2 lines |
+| Display (hero, onboarding) | 28–44 | 600–700 | tracking may tighten to −0.02em, never below |
 
 - Sentence case everywhere; no uppercase tracked labels, no italic emphasis.
 - Numbers in lists and stats use `tabular-nums` and one format per screen.
 - Letter-spacing 0 below 16px; only display sizes may tighten, never below −0.02em.
-- Weights: 400 body, 500 emphasis, 600 rare (headings). No 700+.
+- Weights: 400 body, 600 emphasis (the workhorse — chips, card titles, buttons), 700 only
+  display-size text (18px up). Nothing at 500, ever.
 - Titles wrap or clamp with the full text reachable (tooltip/expand); they never silently clip.
 
 ## Layout

@@ -53,7 +53,7 @@ export function TrackerLinkButton({ sourceId, animeId, searchName, inLibrary }: 
       <button
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex h-[46px] items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-colors",
+          "inline-flex h-[46px] items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
           "mobile:h-7 mobile:gap-1.5 mobile:rounded-full mobile:px-2.5 mobile:text-xs",
           data?.entry
             ? "border-text/20 bg-text/[.08] text-text mobile:border-text/25 mobile:bg-text/[.12]"
@@ -139,7 +139,7 @@ function TrackerLinkPanel({ link, sourceId, animeId, searchName, onDone }: {
             <div className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 dark:border-rose-400/20 dark:bg-rose-400/5">
               <p className="text-xs leading-relaxed text-rose-700 dark:text-rose-200">{t("tracking.link.removeConfirm", { title: link.media.title })}</p>
               <div className="mt-2.5 flex gap-2">
-                <button onClick={() => remove.mutate()} disabled={remove.isPending} className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2">
+                <button onClick={() => remove.mutate()} disabled={remove.isPending} className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2">
                   {t("tracking.link.removeAction")}
                 </button>
                 <button onClick={() => setConfirmingRemove(false)} disabled={remove.isPending} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-text/[.06] disabled:opacity-50 mobile:rounded-full mobile:px-4 mobile:py-2">
