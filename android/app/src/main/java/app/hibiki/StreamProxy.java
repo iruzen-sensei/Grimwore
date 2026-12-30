@@ -54,6 +54,23 @@ final class StreamProxy {
         fetcher = replacement;
     }
 
+    /** Logging seam: android.util.Log on the device, silent in JVM unit tests - where Log is a
+     *  not-mocked stub whose every call throws, which would turn a passing fetch into a crash. */
+    interface Logger {
+        void debug(String tag, String line);
+        void warn(String tag, String line, Throwable error);
+    }
+
+    private static volatile Logger logger = new Logger() {
+        @Override public void debug(String tag, String line) { Log.d(tag, line); }
+        @Override public void warn(String tag, String line, Throwable error) { Log.w(tag, line, error); }
+    };
+
+    /** Tests silence logging through this. */
+    static void setLogger(Logger replacement) {
+        logger = replacement;
+    }
+
     static String register(Map<String, String> headers) {
         String sid = UUID.randomUUID().toString();
         sessions.put(sid, headers);
@@ -122,11 +139,11 @@ final class StreamProxy {
             String contentType = response.header("Content-Type", "application/octet-stream");
             String mime = contentType.split(";")[0].trim();
             String reason = response.message().isEmpty() ? "OK" : response.message();
-            Log.d(TAG, response.code() + " " + upstream + " -> " + response.request().url());
+            logger.debug(TAG, response.code() + " " + upstream + " -> " + response.request().url());
             return new Answer(response.code(), reason, mime, headers, response.body().byteStream(),
                 response.body().contentLength());
         } catch (Exception e) {
-            Log.w(TAG, "failed " + upstream, e);
+            logger.warn(TAG, "failed " + upstream, e);
             return plain(502, "Bad Gateway", String.valueOf(e));
         }
     }

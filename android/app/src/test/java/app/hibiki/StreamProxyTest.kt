@@ -29,6 +29,11 @@ class StreamProxyTest {
     @Before
     fun script() {
         seen = null
+        // android.util.Log is a not-mocked stub in JVM unit tests - silent, not throwing.
+        StreamProxy.setLogger(object : StreamProxy.Logger {
+            override fun debug(tag: String, line: String) {}
+            override fun warn(tag: String, line: String, error: Throwable) {}
+        })
         StreamProxy.setFetcher { request ->
             seen = request
             Response.Builder()
@@ -47,6 +52,10 @@ class StreamProxyTest {
     fun restore() {
         // A later test in this JVM must not silently inherit the script.
         StreamProxy.setFetcher { throw IllegalStateException("the network fetch must not run in a unit test") }
+        StreamProxy.setLogger(object : StreamProxy.Logger {
+            override fun debug(tag: String, line: String) {}
+            override fun warn(tag: String, line: String, error: Throwable) {}
+        })
     }
 
     private fun readAll(input: java.io.InputStream): ByteArray {
