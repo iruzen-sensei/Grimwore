@@ -40,11 +40,11 @@ final class StreamProxy {
 
     /** The fetch itself, as a seam so tests can answer without the network. */
     interface Fetcher {
-        Response run(Request request);
+        Response run(Request request) throws java.io.IOException;
     }
 
     private static volatile Fetcher fetcher = new Fetcher() {
-        @Override public Response run(Request request) {
+        @Override public Response run(Request request) throws java.io.IOException {
             return Http.client.newCall(request).execute();
         }
     };
