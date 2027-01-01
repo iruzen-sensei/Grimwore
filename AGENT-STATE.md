@@ -26,6 +26,7 @@ preserved across any future upstream updates.
 
 | Date | Commit | What |
 | --- | --- | --- |
+| 2027-01-01 | `79d7231`+`815ea77` | The phone pass over the content routes (mobile player's top actions named, the anime title page's floating bar is its own nav landmark); then the rebuilt-extension break: keiyoushi/yuzono rotated their builds and CI's live-resolved fixtures moved to extensions-lib 18 - host coroutines 1.11 (the 4-param runBlockingK\$default does not exist in 1.10.2) + MPVStreamable added to the bundled source API; 98/98 host tests, all six fixtures load, CI green x2, artifacts delivered |
 | 2026-12-28 | `f477696`+`23dd4ca` | The campaign, pass two: coverage backlog (manga 94% / dispatch 100% / sources 95%) + the bug the new tests caught (a downloaded chapter's folder was derived twice - an upstream rename hid pages and orphaned them; the row records its folder now, migration 0025); the live content-route harness (`scripts/live-content-scan.mjs`) scanned reader/title/watch with REAL MangaDex + AniLiberty content, all clean; 9 unnamed player buttons named; sr-only h1s on reader + watch; JellySlider hardened (lostpointercapture, guarded release) |
 | 2026-12-19/20 | `de9d249`..`d58a378` | Offline/large-file playback fixes (4 iterations, see CONTEXT.md); download accelerator (parallel piece fetching, `src/core/api/downloadParallel.ts`); Windows build pipeline; custom keystore signing |
 | 2026-12-20 | `7c7b329` | Manga repos: Komikku index parsing, capability fix (`.animeextension.` = PLAYBACK else MANGA), preinstalled yuzono manga-repo + cursed-manga-repo; download speed readout (`speedBytesPerSecond`, `formatSpeed`) |
@@ -1342,6 +1343,36 @@ verified inside the APK. PUSHED to ui-audit-fixes + custom @ 9a7430d.
 
 Gates: tsc 0, eslint 0, design-lint + stylelint green, main 563 + 3 skips, web 389. CI green x2
 (23dd4ca); both artifacts delivered ("Player settings" verified inside the shipped APK bundle).
+
+## Session 2026-01-01/02 (part 34): the phone pass lands, then CI breaks on someone else's rebuild
+
+1. The --mobile pass's two findings fixed (mobile top actions named; the anime title page's
+   floating bar is a <nav aria-label> of its own, detail.pageActions x3 locales) - re-verified
+   clean live on the phone emulation. 79d7231.
+2. THE REBUILT-EXTENSION BREAK (815ea77): 79d7231's windows-installer failed - and so had the
+   PARALLEL foundation branch's runs (same root cause; that branch is someone else's Figma
+   rebuild of the detail page - its failures are NOT its own bugs). keiyoushi/yuzono rotated
+   their extension builds; the workflow resolves AchyManga/Cin.blue/MissAV LIVE from the
+   repos, so CI silently moved to fixtures built against extensions-lib 18:
+   - coroutines: the new builds call runBlockingK$default(context, fn, int, obj) - a 4-param
+     intrinsic. PROVEN by javap over both jars: 1.10.2 has no runBlockingK at all, 1.11.0 has
+     exactly that signature. Host -> coroutines 1.11.0.
+   - MPVStreamable: MissAV's newest build implements extensions-lib 18's new interface.
+     Added VERBATIM to the bundled source API (android/app/.../animesource/model/
+     MPVStreamable.kt, shared by the phone and the host; @AnimiruOnly left off - not
+     runtime-retained). Old extensions keep working (an additive interface changes nothing).
+   - Local proof before push: 98/98 host tests, all six fixtures load (AchyManga 2, Cin.blue 4,
+     MissAV 1, MangaDex 62, MangaMillion 108, WeebCentral 1). CI green x2; MPVStreamable
+     verified present in the SHIPPED APK's dex (a Kotlin class never shows in the JS-marker
+     check - grep the dex for it).
+   - ENVIRONMENT: Maven Central rate-limits this IP in bursts (429); scripts/mirror.init.gradle
+     (NOT part of the build) resolves gradle through Aliyun's mirror when it does. And the
+     recycle RESTORED previously-deleted files in download/ (a snapshot, not the live tree) -
+     re-clean superseded pairs after any recycle, do not trust the earlier rm.
+
+Gates at push (815ea77): tsc 0, eslint 0, design + stylelint green, main 560-563 (3-6
+environment-dependent skips), web 389, host 98/98. CI green x2. Artifacts delivered:
+Grimwore-3.4.0-815ea77.apk / -setup.exe.
 
 NEXT SESSIONS (the campaign continues):
 - coverage backlog, next tier: recommendations (53%), tracking (22%), skipTimes (31%),
