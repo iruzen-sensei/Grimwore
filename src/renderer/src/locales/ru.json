@@ -84,6 +84,7 @@
   },
   "detail": {
     "back": "Назад",
+    "pageActions": "Действия на странице",
     "episodes": "Эпизоды",
     "loadingEpisodes": "Загрузка эпизодов…",
     "noEpisodesYet": "Для этого тайтла пока нет эпизодов.",

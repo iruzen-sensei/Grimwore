@@ -84,6 +84,7 @@
   },
   "detail": {
     "back": "Назад",
+    "pageActions": "Дії на сторінці",
     "episodes": "Епізоди",
     "loadingEpisodes": "Завантаження епізодів…",
     "noEpisodesYet": "Для цього тайтла поки немає епізодів.",

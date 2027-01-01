@@ -84,6 +84,7 @@
   },
   "detail": {
     "back": "Back",
+    "pageActions": "Page actions",
     "episodes": "Episodes",
     "loadingEpisodes": "Loading episodes…",
     "noEpisodesYet": "This title has no episodes yet.",

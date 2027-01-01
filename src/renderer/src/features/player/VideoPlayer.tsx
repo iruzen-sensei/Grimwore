@@ -3122,17 +3122,18 @@ export function VideoPlayer({ link, availableLinks, offlinePlayback, dubOptions,
       onClick={(e) => { stop(e); setSelectedSubtitleId(selectedSubtitleId ? null : subtitleOptions[0].id); }}
       disabled={subtitleOptions.length === 0}
       aria-pressed={!!selectedSubtitleId}
+      aria-label={t("watch.settings.subtitles")}
       className={cn("relative flex h-10 w-10 items-center justify-center rounded-full", subtitleOptions.length === 0 ? "text-white/25" : "text-white active:bg-white/10")}
     >
       <Captions className="h-[22px] w-[22px]" strokeWidth={2} />
       <span className={cn("absolute bottom-1.5 h-[2px] w-4 rounded-full bg-accent transition-opacity", selectedSubtitleId ? "opacity-100" : "opacity-0")} />
     </button>
     {(episodesLoading || !episodes || episodes.length > 1) && (
-      <button onClick={(e) => { stop(e); onOpenEpisodes?.(); setSettingsOpen(false); setEpisodeListOpen(true); }} className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10">
+      <button onClick={(e) => { stop(e); onOpenEpisodes?.(); setSettingsOpen(false); setEpisodeListOpen(true); }} aria-label={t("detail.episodes")} className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10">
         <ListVideo className="h-[22px] w-[22px]" strokeWidth={2} />
       </button>
     )}
-    <button onClick={(e) => { stop(e); setEpisodeListOpen(false); setSettingsOpen(true); }} className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10">
+    <button onClick={(e) => { stop(e); setEpisodeListOpen(false); setSettingsOpen(true); }} aria-label={t("watch.player.settings")} className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10">
       <Settings className="h-[22px] w-[22px]" strokeWidth={2} />
     </button>
   </div>;

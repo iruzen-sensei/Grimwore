@@ -1328,6 +1328,18 @@ verified inside the APK. PUSHED to ui-audit-fixes + custom @ 9a7430d.
    (8) + the READER renders real pages; AniLiberty searches (5 titles) + playback groups + the
    watch route renders a real episode's player.
 
+6. THE PHONE PASS (--mobile on the same harness): manga-title, reader CLEAN; two more real
+   findings, both fixed: the mobile player's top actions (subtitles, episodes, settings) were
+   unnamed - named now; and the anime title page's floating top bar portals to body outside
+   every landmark - it is a <nav aria-label> now (detail.pageActions x3 locales; the section's
+   keys are NOT alphabetically ordered - insert with a text-level edit, a json round-trip with
+   sorted() reflows the whole section into a 111-line diff).
+   LESSON that keeps repeating: THE SANDBOX RECYCLED MID-SESSION again (hibiki/ wiped right
+   after a live scan; everything committed was safe on GitHub - only two unapplied fixes had
+   to be redone). Commit early, commit often; the harness scripts live in the repo for exactly
+   this reason. Also: a fresh clone's working tree can flip file modes (100755/644) - set
+   core.fileMode false or every diff shows 873 mode-churn files.
+
 Gates: tsc 0, eslint 0, design-lint + stylelint green, main 563 + 3 skips, web 389. CI green x2
 (23dd4ca); both artifacts delivered ("Player settings" verified inside the shipped APK bundle).
 

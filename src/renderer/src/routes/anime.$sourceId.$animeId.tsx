@@ -1600,7 +1600,7 @@ function MobileTitleChrome({ posterUrl, siteUrl, bell }: { posterUrl?: string | 
           own colour, so the title over it reads in either theme. */}
       <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(var(--color-bg) / 0.3) 40%, rgb(var(--color-bg) / 0.65))" }} />
     </div>
-    {createPortal(<div className="pointer-events-none fixed inset-x-0 z-40 flex justify-between px-3" style={{ top: "calc(0.375rem + var(--safe-top))" }}>
+    {createPortal(<nav aria-label={t("detail.pageActions")} className="pointer-events-none fixed inset-x-0 z-40 flex justify-between px-3" style={{ top: "calc(0.375rem + var(--safe-top))" }}>
       <button
         type="button"
         aria-label={t("detail.back")}
@@ -1628,7 +1628,7 @@ function MobileTitleChrome({ posterUrl, siteUrl, bell }: { posterUrl?: string | 
         className={cn(button, "pointer-events-auto")}
       ><ExternalLink className="h-[18px] w-[18px]" strokeWidth={2} /></motion.a>}
       </div>
-    </div>, document.body)}
+    </nav>, document.body)}
   </>;
 }
 
