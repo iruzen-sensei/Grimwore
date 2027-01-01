@@ -63,7 +63,7 @@ dependencies {
     implementation("org.json:json:20250517")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("org.mozilla:rhino:1.7.15")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.7.3")
@@ -71,7 +71,7 @@ dependencies {
     implementation("com.github.null2264.injekt:injekt-core:4135455a2a")
 
     testImplementation(kotlin("test"))
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("com.squareup.okhttp3:mockwebserver:5.3.2")
 }
 
